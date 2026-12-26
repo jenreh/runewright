@@ -1,8 +1,10 @@
 # Runewright: a concept for building ontologies from documents
 
-Status: draft for review, 26 December 2026. Based on runic 0.8.0 and checked with three sets of documents.
+Status: draft for review, 26 December 2026. Based on runic 0.8.0 and checked with three sets of documents. The changes for runic in section 11 are written and tested in a branch, but not released.
 
 Runewright reads a set of documents and proposes an ontology for them. An ontology is the list of the kinds of things that occur in the documents, their attributes, and the relations that are allowed between them. Your team edits the ontology as a graph, tests it with the small model that will later use it, and agrees on it with the customer in a workshop. The result is one versioned file that runic loads to build the Graph RAG system.
+
+Two other documents belong to this concept. The [UI spec](ui-spec.md) describes the screens of the app and the order in which we build them. The [design system](design-system.md) defines how the screens look.
 
 A wright is a person who makes something, so a runewright makes runes. The name shows that the tool belongs to runic.
 
@@ -17,7 +19,7 @@ The concept makes seven decisions:
 3. **Prose, tables and drawings are read in different ways.** All three produce the same kind of evidence record, so the later steps do not need to know the source.
 4. **The model never reads a large table row by row.** It sees the header, some rows and a profile of each column. Code then loads all values.
 5. **Drawings are used for their text.** Runewright reads title blocks, parts lists and room labels. It does not count symbols, because current models are not reliable at that.
-6. **runic changes, and its search comes first.** The full text search of runic 0.8.0 finds nothing for 180 of the 181 test questions, and no search looks at the passages directly. After this is repaired, runic gets the ontology with descriptions, a closed list of relations and stored attributes. Section 11 has five steps, and each step can be released alone.
+6. **runic changes, and its search comes first.** The full text search of runic 0.8.0 finds nothing for 180 of the 181 test questions, and no search looks at the passages directly. The changes in section 11 repair this. They also give runic the ontology with descriptions, a closed list of relations, and stored attributes and metadata. Every thing in the graph leads to the passages from which it was read. runic can also generate the classes and the pipeline from the ontology file.
 7. **The graph is never used alone.** Every answer uses passages from the text and facts from the graph together. In the tests, the graph alone missed details that were still in the text. Questions for lists and counts have their own step, in which code collects and counts.
 
 I built the steps as a [prototype](../prototype) and ran them on three sets of documents. Each set has its own ontology.
@@ -34,7 +36,9 @@ The same test shows a limit of the idea. A plain text search answered 57 of 67, 
 
 I expected a larger gain for questions that need a complete list or a count, so a third test asked 24 of them. Graph and text together gave 20 complete lists, and a good text search gave 18. The lists from the graph had more wrong entries. Twelve more questions about the STULZ manuals gave 11 complete lists with the graph and 10 with the text search. A clear gain for answers is therefore not shown for either kind of question.
 
-What remains is a checked structure that people can discuss, and no customer has tried this yet. This result also changed the plan for runic. The largest measured improvement there comes from the search and not from the ontology. In a check with runic itself, a repaired search found the passages for 147 of 181 questions. Section 3 has the results, including the limits that were missed. Section 14 lists what is still untested, and [`LESSONS-LEARNED.md`](../LESSONS-LEARNED.md) collects the experience from the tests.
+What remains is a checked structure that people can discuss, and no customer has tried this yet. This result also changed the plan for runic. The largest measured improvement there comes from the search and not from the ontology.
+
+The changes for runic are now written. With them, runic itself answers 176 of the 181 questions with graph and passages together, and 170 with the passages alone. 29 of 36 lists are complete, but only 21 of these have at most 10% wrong entries, which misses the limit. I used the same questions to improve the code, so new questions must confirm these numbers. Section 3 has the results. Section 14 lists what is still untested, and [`LESSONS-LEARNED.md`](../LESSONS-LEARNED.md) collects the experience from the tests.
 
 ## 2. Scope
 
@@ -350,7 +354,7 @@ The script also showed these points:
 | A name can get two types in one document. runic takes the first type for the key and stores the last one in the node. | This happens to 172 names. |
 | A relation can have several sources, but runic keeps one. | This concerns 573 of 12,297 relations. |
 
-**What this check does not show.** I had no embedding model, so the vector search is missing. The standard modes of runic use it, and they will find more than the first row. The passages were also cut by my reader and not by runic. The three sets are small, so 200 passages are 23% to 39% of a whole set. When only the best 50 were sorted again, 121 questions were found. A larger set therefore needs a better first search.
+**What this check does not show.** This check had no embedding model, so the vector search is missing. The standard modes of runic use it, and they will find more than the first row. The passages were also cut by my reader and not by runic. The three sets are small, so 200 passages are 23% to 39% of a whole set. When only the best 50 were sorted again, 121 questions were found. A larger set therefore needs a better first search.
 
 ### Check of facts corrected by hand
 
@@ -373,7 +377,90 @@ The check also showed these points:
 
 I also corrected the graph for one question that had a wrong answer, "Wie wird ein Diskrepanzfehler gelöscht?". The expected answer names a check of the sensors, but no relation connected this check with the fault. Adding the relation was not enough. The fault was in the graph twice, once inside "UE410 Safeguard Detector Box" and once inside "Sicherheits-Auswertemodul". The question only reached the first one, but the new relation belonged to the second one. After I had joined the two and added the relation, the check of the sensors was among the facts for the question. I did not ask the model for a new answer.
 
+The three graphs have 2,405 pairs of things with the same name in one document. I counted how the two things of a pair differ:
+
+| What I counted | SICK manuals | Policies | STULZ manuals | All |
+|---|---|---|---|---|
+| Pairs with the same type but different owners | 189 | 30 | 1,906 | 2,125 |
+| Of these, pairs in which both things have a value | 105 | 28 | 278 | 411 |
+| Of these, pairs in which the two values differ | 89 | 8 | 186 | 283 |
+| Pairs with different types | 42 | 29 | 209 | 280 |
+| Of these, pairs that would lose a relation after joining | 36 | 19 | 143 | 198 |
+
+For the last row, I assumed that the thing with more sources stays. A relation is lost if the ontology does not allow it for the type that stays.
+
+I also checked whether both things of a pair are found again in another reading, by their key or by their quote. The stored readings have only 26 such cases. Both things were found in 8 cases, one in 17 cases and none in 1 case. In 6 of the 26 cases, the other reading had a thing with this name that code could not match.
+
 **What this check does not show.** Nobody has corrected facts over several readings yet. I used relations that the model had found as if a person had added them. A person will mostly add facts that the model misses, so the share of the last row will be higher for these.
+
+### Test of the content layer
+
+The things in the graph lead to passages, and a search can add the text around a passage. I therefore tested how long a passage should be, how it should be found and what should be shown around it. This test used the same 181 questions and no language model. A question counts as found if the context holds every expected part of the answer. A longer context always finds more, so the length has to be compared too. The embeddings came from a small model of the operating system, so they show a lower limit.
+
+| Search | 10 passages | 20 passages | 30 passages |
+|---|---|---|---|
+| Meaning only | 86 | 112 | 124 |
+| Words only | 138 | 153 | 158 |
+| Both, joined by rank | 137 | 163 | 166 |
+| Both, each document first | 139 | **169** | 169 |
+
+| Length of a passage | Passages | Found, of 181 |
+|---|---|---|
+| 800 characters | 30 | 166 |
+| **1,200 characters** | 20 | **169** |
+| 1,800 characters | 13 | 151 |
+| 2,400 characters | 10 | 139 |
+
+The four rows of the second table have a context of about the same length. I therefore chose 1,200 characters and 20 passages.
+
+| Added to the best passages | With 10 passages | With 20 passages | Mean length with 20 passages |
+|---|---|---|---|
+| Nothing | 139 | 169 | 15,944 characters |
+| The passages before and after the best three hits | 147 | 170 | 19,063 characters |
+| The passages before and after all hits | 153 | 171 | 38,670 characters |
+| The page of the best three hits | 147 | 170 | |
+| The section of the best three hits | 144 | 169 | |
+| Facts from the graph | 144 | 169 | |
+| Both the passages around the best three hits and facts | 152 | 170 | 25,056 characters |
+
+The text around a hit helps when there are only a few passages. With 20 passages, it adds almost nothing on average. The same was true for the answers of Haiku. It answered 147 questions with 20 passages alone, 142 with the passages around the best three hits, 148 with facts and 149 with both. These differences are too small to prove anything. runic still shows the passages around the three best hits, because a sentence is often continued in the next passage and the cost is small. A project can turn this off.
+
+### Check of the changes inside runic
+
+After all changes from section 11 were written, I loaded the three sets into runic itself and asked the same questions again. runic cut the passages, checked the facts, planned the questions and wrote the lists. Only the stored readings of the small model were used again. The script is [`run_runic.py`](../prototype/run_runic.py).
+
+| Set | Documents | Passages | Things | Relations | Gaps |
+|---|---|---|---|---|---|
+| SICK manuals | 5 | 540 | 1,929 | 1,830 | none |
+| Policies | 16 | 666 | 2,367 | 2,034 | none |
+| STULZ manuals | 2 | 1,065 | 8,634 | 8,420 | none |
+
+A second ingestion changed nothing. All 19,627 things and 13,620 relations that the model or the code had read are either in the graph at their passage or in the report with a reason.
+
+| Right answers | SICK, of 67 | Policies, of 64 | STULZ, of 50 | All, of 181 | About single documents, of 151 | About several documents, of 30 |
+|---|---|---|---|---|---|---|
+| Passages only, words of the question | 60 | 55 | 48 | 163 | 139 | 24 |
+| Passages only, also with search words from the model | 62 | 61 | 47 | 170 | 142 | 28 |
+| Graph and passages, first version | 56 | 59 | 49 | 164 | 142 | 22 |
+| **Graph and passages, final version** | **63** | **64** | **49** | **176** | **148** | **28** |
+
+| Lists and counts, 12 for each set | SICK | Policies | STULZ | All, of 36 |
+|---|---|---|---|---|
+| Complete | 10 | 8 | 11 | **29** |
+| Complete together with the entries under "Not certain" | 10 | 9 | 12 | 31 |
+| Complete with at most 10% wrong entries | 6 | 6 | 9 | **21** |
+| The count is equal to the number of lines | 12 | 12 | 12 | 36 |
+
+The first version also had 29 complete lists, but only 16 of them had at most 10% wrong entries. It missed 17 of the 181 questions. I looked for general causes and found these:
+
+- The facts were cut off at 60 without an order, so the right fact was often missing. Now they are sorted by the question first.
+- Questions about several devices got an answer from the graph alone. Now the model decides about each document by its passages.
+- The search did not use the words of the plan, although documents and questions often use different words.
+- The comparison of exact values looked at two values per thing, and the right one could be the third.
+
+**The extraction prompt of runic.** Haiku read the ten invented sentences of test 1 through runic, three times. Each time it gave the same type in 35 of 35 cases, used 6 relation names, and all relations were allowed. All quotes were exact.
+
+**What this check does not show.** I used the 181 questions to find the errors of the first version, so the final numbers are too good. The lead of the graph over the passages is 6 of 181 questions. In an earlier test, the same text search answered between 57 and 63 of the 67 SICK questions, only because the model chose other search words. A lead of 6 questions is therefore no proof. The lists miss the limit, because general terms and similar things still get into them. A few of the "wrong" entries can also be argued about, e.g. whether a directive is a standard.
 
 ## 4. How it works
 
@@ -573,6 +660,13 @@ relations:
     pairs: [[Equipment, Room], [Room, Storey], [Storey, Building]]
     definition: The source is inside the target.
     status: agreed
+
+metadata:
+  - {name: customer, type: text, applies_to: [document, passage]}
+  - {name: cost_center, type: text, applies_to: [thing]}
+  - {name: checked_by, type: text, applies_to: [relation]}
+
+content: {chunk_size: 1200, before: 1, after: 1, language: en}
 ```
 
 - `id` never changes. Runewright can therefore tell a renamed type from a new one and write the correct migration.
@@ -583,6 +677,11 @@ relations:
 - `pattern` is for names with a fixed form, e.g., norm numbers. Code finds these names in tables without the model.
 - `paths` belongs to each project question. It lists the ways through the graph that can answer it. Most questions need several paths.
 - `main` belongs to the whole file. It names the type of the thing that one document describes.
+- `attributes` are values that the documents state. A type can have them, and a relation can have them too, e.g. the number of pieces of a part in a machine.
+- `metadata` are values that your project knows and that no document states, e.g. the customer. `applies_to` says whether a field belongs to documents, passages, things or relations. The model never sees these fields.
+- `content` says how passages are cut, how much text is shown around a hit, and the language of the word search.
+
+runic reads this file directly, see R1 and R22 in section 11. It accepts `runic-ontology/1` as the name of the format, and also the older name `runewright/1`.
 
 The second example, [`sick-manuals.ontology.yaml`](../examples/sick-manuals.ontology.yaml), was produced from the manuals and uses all of these fields. The other two examples are the ontologies for the policies and for the STULZ manuals.
 
@@ -630,7 +729,7 @@ This entry adds the relation that was missing for the test question in section 3
 
 `r08` is the relation RESOLVES_FAULT, `t12` is the type Procedure and `t07` is the type Fault.
 
-There are six actions:
+There are seven actions:
 
 | Action | When a person uses it |
 |---|---|
@@ -639,6 +738,7 @@ There are six actions:
 | `remove` | The fact is wrong. |
 | `confirm` | The fact is right. |
 | `merge` | Two things in the graph are the same thing. |
+| `keep_apart` | Two things have the same name, but they are different things. |
 | `withdraw` | An earlier entry was wrong. |
 
 These rules apply to the entries:
@@ -677,7 +777,68 @@ A corrected fact therefore depends on the text and not on the reading. As long a
 
 A person can also draw a relation between two types that the ontology does not allow. The app then offers to add this pair to the ontology. The fact is held back until the decision is in `decisions.jsonl`.
 
-When a person adds a relation to a thing, the app shows all other things in the document with the same name and offers to join them. The example in section 3 only worked after this step.
+### Things with the same name
+
+A document can use one name for several things. Code cannot know whether two of them are the same thing, so a person decides. When a person adds a relation to a thing, the app shows all other things in the document with the same name and offers to compare them. The example in section 3 only worked after this step. The app does not put every pair into the list "To decide", because the three test graphs have 2,405 pairs.
+
+The answer is stored with `merge` or with `keep_apart`. This entry joins the two faults from the example:
+
+```json
+{
+  "id": "c0013", "date": "2026-12-26", "by": "user-07",
+  "action": "merge", "kind": "thing",
+  "old": [
+    {
+      "type": "t07", "name": "Diskrepanzfehler", "within": "UE410 Safeguard Detector Box",
+      "source": {
+        "document": "im0077949", "page": 32, "record": "im0077949-a08231073ef8",
+        "before": "um ein Objekt zu detektieren, dann",
+        "quote": "wird ein Diskrepanzfehler ausgelöst",
+        "after": ". 2. Gleichzeitigkeit verletzt"
+      }
+    },
+    {
+      "type": "t07", "name": "Diskrepanzfehler", "within": "Sicherheits-Auswertemodul",
+      "source": {
+        "document": "im0077949", "page": 33, "record": "im0077949-8191bc188b70",
+        "before": "Löschen eines Diskrepanzfehlers",
+        "quote": "Bei Auftreten eines Diskrepanzfehlers",
+        "after": "muss zuerst geprüft werden, ob alle"
+      }
+    }
+  ],
+  "new": {"type": "t07", "name": "Diskrepanzfehler", "within": "UE410 Safeguard Detector Box"},
+  "reason": "Both pages describe the same fault."
+}
+```
+
+`old` contains both things, each with its own source. With `merge`, `new` contains the thing that stays. With `keep_apart`, `new` is `null`.
+
+**What stays after joining.** The person chooses which of the two things stays. The app suggests the one with more sources. These rules apply to the joined thing:
+
+| Part | Rule |
+|---|---|
+| Type and owner | They come from the thing that stays. |
+| Name | It comes from the thing that stays. If the other thing is written differently, its name becomes an alias. |
+| Value and other attributes | They come from the thing that stays. If the thing that stays has no value for an attribute, the value of the other thing is used. |
+| Sources | All sources of both things are kept. |
+| Relations | All relations of both things are kept. If both have the same relation, it becomes one relation with all sources. |
+| Relations that do not fit | A relation is left out if the ontology does not allow it for the type that stays, or if it connects the two joined things. The ingestion report lists it. |
+
+Before saving, the app shows which value is dropped and how many relations are left out. If the two values differ, the app suggests keeping the things apart.
+
+If a person withdraws the entry, code builds the graph without it. Both things are then back with their own values, sources and relations. A correction that was made after joining belongs to the thing that stayed, and the app shows such corrections before the entry is withdrawn.
+
+**What `keep_apart` does.** The entry does not change the graph. It only stores the answer. The app then does not ask again about these two things, even after a new reading. If a person later wants to join them, the app shows the entry, and the person has to withdraw it first.
+
+**More than two things.** A decision applies to the joined thing as a whole. If A and B are joined and C is different from B, then C is also different from A, and the app does not ask about A and C.
+
+**After a new reading.** Code looks for each of the two things separately. It uses the key first and then the quote. If several things with this name are on the page, code takes the one whose quote fits this thing better than the other one. There are four cases:
+
+- Both things are found. Code applies the entry.
+- Only one thing is found. With `merge`, it gets the type, the owner and the attributes of the thing that stays. With `keep_apart`, nothing has to be done.
+- No thing is found. Nothing has to be done, and the entry stays for the next reading.
+- One thing is missing, and code cannot tell whether another thing with this name has taken its place. The question goes into the list "To decide".
 
 ## 8. Testing with the small model
 
@@ -755,6 +916,8 @@ A first draft with 500 passages, 2,000 comparison calls and three test rounds wi
 
 ## 10. The app
 
+This section says what the app has to do. The [UI spec](ui-spec.md) describes each screen with its actions, its data and the rights of the people. The [design system](design-system.md) defines the colors, texts and components.
+
 ### Workbench for your team
 
 ```text
@@ -773,9 +936,9 @@ A first draft with 500 passages, 2,000 comparison calls and three test rounds wi
 ```
 
 - The graph has two views. The first view shows the types and their relations, and with at most 15 types it stays readable on one screen. The second view shows the single things on one page of a document.
-- A solid line means agreed, and a dashed line means proposed. The size of a node shows how many documents support it. The color shows the top level type.
+- A solid line means agreed, and a dashed line means proposed. The size of a node shows how many things of this type were found. The color shows the top level type.
 - Selecting a node or a relation shows its data and its evidence, and a person can edit the data there. Evidence opens the original page with the region marked.
-- In the second view, a person can add, change, remove, join and confirm single facts. Each fact is marked as found by the model, checked, or added by a person. Section 7 has the rules for these corrections.
+- In the second view, a person can add, change, remove and confirm single facts. The person can also compare two things with the same name, and then join them or keep them apart. Each fact is marked as found by the model, checked, or added by a person. Section 7 has the rules for these corrections.
 - The list "To decide" is sorted by the number of test results that a decision affects. It also contains the corrections that no longer fit clearly after a new reading.
 - Nodes keep their positions, so people find them again in the next meeting.
 - Two versions can be compared. New, changed and removed items are marked.
@@ -818,88 +981,87 @@ The link shows one fixed version in the workshop view without any buttons that c
 
 ### Technology
 
-The app uses Reflex and appkit-mantine like your other projects. mail-archive already has a Cytoscape component with its own JSX file and a Python module that computes elements, style and layout. Runewright should reuse this design. Ontology editing needs one more event for drawing a relation between two nodes.
+The app uses Reflex and appkit-mantine like your other projects. mail-archive already has a Cytoscape component with its own JSX file and a Python module that computes elements, style and layout. Runewright should reuse this design. Ontology editing needs one more event for drawing a relation between two nodes. A list view with the same actions is needed too, because the circles of Cytoscape cannot be used with the keyboard. The [UI spec](ui-spec.md#graph) has the details.
 
 ## 11. Changes in runic
 
 The first version of this section put the ontology into runic and left the search as it was. The tests show that this order is wrong. The graph holds only a part of the documents, and the full text search of runic finds almost nothing for a whole question. The search is therefore repaired first. This also helps every runic user who has no ontology.
 
-The numbers R1 to R13 have the same meaning as before. R14 to R18 are new.
+The numbers R1 to R18 have the same meaning as before. R19 to R23 are new.
+
+**State of the work.** All changes from R1 to R23 are written and tested in the branch `feature/rag-ontology-graph` of runic. They are not merged and not released. The description for users is in the page `docs/rag/ontology-file.md` of that branch, and the decisions are ADR-019 to ADR-025 in the runic concept. Section 3 has the measured results. Only FalkorDB was tested.
 
 ### Order of the steps
 
 | Step | Changes | What you get | Needs an ontology file |
 |---|---|---|---|
-| A. Search | R14, R15, R12 | The passages that contain the answer | no |
-| B. Extraction | R1, R2, R3, R9, R11 | The model applies the ontology, and a changed ontology has an effect | yes |
-| C. Graph | R4, R5, R6, R7, R16, R17, R18 | Typed things and relations with all their sources, a report of what was left out, and corrections by hand that are kept | only R4, R5, R18 and a part of R6 |
+| A. Search | R14, R15, R12, R19, R21 | The passages that contain the answer, with the text around them | no |
+| B. Extraction | R1, R2, R3, R9, R11, R22 | The model applies the ontology, and a changed ontology has an effect | yes, except for R9 |
+| C. Graph | R4, R5, R6, R7, R16, R17, R18, R20 | Typed things and relations with all their sources and metadata, a report of what was left out, and corrections by hand that are kept | yes, except for R7 and R16 |
 | D. Tables | R8 | Values from large tables without a model | yes |
-| E. Answers | R10, R13 | Facts that fit the question, complete lists and counts | yes |
+| E. Answers | R10, R13, R23 | Facts that fit the question, complete lists and counts | yes |
 
 Each step can be released alone. If there is only time for one step, it should be step A.
 
 ### The changes
 
-| No. | Change | Main place | What the tests show |
+| No. | Change | Main place | What the tests showed before the change |
 |---|---|---|---|
-| R14 | Repair the full text search. Signs are removed, any word may match, and hits are sorted by score before the list is cut | `rag/store.py` | 180 of 181 questions find nothing today |
-| R15 | Search the passages directly and sort the best 200 again with BM25. Every mode does this, also `auto` | new `PassageRetriever` in `rag/adapters/retrieval.py`, `rag/services/retrieval.py` | 147 of 181 questions found with 30 passages, and 97 through things |
-| R12 | If a question names no document, every document first gets its own best hits | `rag/services/retrieval.py` | Questions about several documents went from at most half to 26 of 30 |
-| R1 | `Ontology.from_file()` with definitions, attributes, keys and allowed relations | `rag/ontology.py` | The ontology holds only type names today |
-| R2 | The extractor receives the ontology, uses the compiled text and schema, and can answer "Other" | `rag/ports.py`, `rag/adapters/extraction.py` | 6 relation names in place of 21 to 24 in test 1 |
-| R3 | The cache key includes the hash of the ontology, the prompt version and the model | `rag/services/ingestion.py` | A changed ontology has no effect today |
-| R9 | Anthropic as a provider | `rag/config.py`, `rag/adapters/_llm.py` | Settings allow only `openai` and `ollama` |
+| R14 | Repair the full text search. Signs are removed, any word may match, and hits are sorted by score before the list is cut | `rag/store.py`, `rag/text.py` | 180 of 181 questions found nothing |
+| R15 | Search the passages directly and sort the best 200 again with BM25. Every mode does this, also `auto` | `rag/adapters/passages.py`, `rag/services/retrieval.py` | 147 of 181 questions found with 30 passages, and 97 through things |
+| R12 | If a question names no document, every document first gets its own best hits | `rag/adapters/passages.py` | Questions about several documents went from at most half to 26 of 30 |
+| R1 | `Ontology.from_file()` with definitions, attributes, keys and allowed relations | `rag/ontology_file.py`, `rag/ontology.py` | The ontology held only type names |
+| R2 | The extractor receives the ontology, uses the compiled text and schema, and can answer "Other" | `rag/adapters/ontology_extraction.py` | 6 relation names in place of 21 to 24 in test 1 |
+| R3 | The cache key includes the hash of the ontology, the prompt version and the model | `rag/services/ingestion.py` | A changed ontology had no effect |
+| R9 | Anthropic as a provider | `rag/config.py`, `rag/adapters/_llm.py` | Settings allowed only `openai` and `ollama` |
 | R11 | The extractor receives the subject of the document and its other names, or the note that the document describes many products | `rag/ports.py`, `rag/services/ingestion.py` | Most passages say "the device" |
-| R4 | The writer sets the label of the type, the attributes and the aliases | `rag/store.py`, `rag/ports.py` | Typed fields stay empty today |
-| R5 | One edge type per relation, e.g. `LOCATED_IN`. Expansion goes in both directions, only along chosen relations and with a limit | `rag/store.py` | Up to 1,253 relations per question today. 6 of 74 question paths go against the direction of a relation |
-| R6 | The key of a node uses its key attribute, its top level type and, for types with `within`, its owner. Names with digits are never joined by similarity | `rag/adapters/resolution.py` | 172 names with two types, 627 names that differ in one character |
-| R7 | Each relation keeps the list of its source passages, and answers quote the source of the relation | `rag/store.py`, `rag/domain.py` | 573 relations with several sources. A shared node brought in a passage about another product |
-| R16 | Passages know their document, heading, page and kind. A document can be replaced or removed | `rag/domain.py`, `rag/models.py`, `rag/store.py` | Facts without document and heading were misread. runic has no way to remove a document |
-| R17 | The ingestion report lists what was left out or joined, and it can print a random sample | `rag/services/ingestion.py` | Dropped relations appear only in the debug log. A wrong table value was only found in a sample |
-| R18 | `apply_corrections()` writes the corrections of the team into the graph after each ingestion | `rag/store.py`, new `rag/services/corrections.py` | A new ingestion writes a removed fact again and overwrites a changed type or description |
-| R8 | `ingest_rows()` loads tables with a saved mapping and no model, also tables with one product in each column. Values without a clear column are left out and reported | new `rag/services/tables.py` | 4,530 values from tables in the STULZ manuals |
-| R10 | Retrieval picks types and relations from the ontology and expands only along them | `rag/services/retrieval.py`, `rag/adapters/retrieval.py` | Graph and text answered 173 of 181 questions, text alone 163 |
-| R13 | A list mode that collects every thing of the chosen types, compares exact values and counts in code | `rag/services/retrieval.py` | 31 of 36 lists complete, and 25 to 27 with text search. Counting only lists with at most 10% wrong entries, it is 24 and 25 to 27 |
+| R4 | The writer sets the label of the type, the attributes and the aliases | `rag/facts.py`, `rag/content_store.py` | Typed fields stayed empty |
+| R5 | One edge type per relation, e.g. `LOCATED_IN`. Expansion goes in both directions, only along chosen relations and with a limit | `rag/content_store.py`, `rag/list_store.py` | Up to 1,253 relations per question. 6 of 74 question paths go against the direction of a relation |
+| R6 | The key of a node uses its key attribute, its top level type and, for types with `within`, its owner. With an ontology file, nothing is joined by similarity. Without one, names with digits are not | `rag/facts.py`, `rag/adapters/resolution.py` | 172 names with two types, 627 names that differ in one character |
+| R7 | Each relation keeps the list of its source passages, and answers quote the source of the relation | `rag/content_store.py`, `rag/domain.py` | 573 relations with several sources. A shared node brought in a passage about another product |
+| R16 | Passages know their document, heading, page and kind. A document can be replaced or removed | `rag/content.py`, `rag/content_store.py` | Facts without document and heading were misread. runic had no way to remove a document |
+| R17 | The ingestion report lists what was left out, and it can print a random sample | `rag/services/ingestion.py`, `rag/facts.py` | Dropped relations appeared only in the debug log. A wrong table value was only found in a sample |
+| R18 | `apply_corrections()` writes the corrections of the team into the graph after each ingestion | `rag/corrections.py`, `rag/services/corrections.py` | A new ingestion writes a removed fact again and overwrites a changed type or description |
+| R8 | `ingest_rows()` loads tables with a saved mapping and no model, also tables with one product in each column. Values without a clear column are left out and reported | `rag/tables.py` | 4,530 values from tables in the STULZ manuals |
+| R10 | Retrieval picks types and relations from the ontology and expands only along them | `rag/adapters/questions.py`, `rag/services/lists.py` | Graph and text answered 173 of 181 questions, text alone 163 |
+| R13 | A list mode that collects every thing of the chosen types, compares exact values and counts in code | `rag/services/lists.py`, `rag/list_store.py` | 31 of 36 lists complete, and 25 to 27 with text search. Counting only lists with at most 10% wrong entries, it is 24 and 25 to 27 |
+| R19 | A content layer that is always written. Documents, sections, pages and passages are nodes, passages have an embedding and an edge to the next one, and every thing leads to its passages | `rag/content.py`, `rag/models.py`, `rag/gaps.py` | runic knew only passages without their place |
+| R20 | Metadata on documents, passages, things and relations. A search can filter by the metadata of a document | `rag/ontology_file.py`, `rag/models.py` | There was no place for a value such as the customer |
+| R21 | The best hits are shown with the passages before and after them, and on request with their page or section | `rag/passages.py`, `rag/services/retrieval.py` | See "Test of the content layer" in section 3 |
+| R22 | A generator turns the ontology file into a Python package with classes, migration, output format and pipeline | `rag/generate.py`, `rag/__main__.py` | The classes had to be written by hand |
+| R23 | If a question asks which documents fit, the model decides about each document by its best passages | `rag/services/lists.py` | The first version in runic answered 22 of 30 questions about several documents |
 
-The evidence is not equally strong. R14 and R15 were measured with runic itself. R12, R8, R10, R11 and R13 were measured in the prototype. For the other changes, I only know that the error exists today. For R18, I know this from reading the code of `rag/store.py`, and I did not run it.
+The generator needed one change outside of the Graph RAG part. Two packages can now have classes with the same name, e.g. `Equipment`. The OGM of runic then uses the class from the same package.
 
 ### Step A in detail
 
-R14 changes `fulltext_search()`, which gets a list of words in place of a query text:
+Every search looks at the passages in two ways and joins both results by rank.
 
-```python
-def content_words(question: str) -> list[str]:
-    """Letters and digits only, so no sign can change the meaning of the search."""
-    words = re.findall(r"\w+", question.lower())
-    return [w for w in dict.fromkeys(words) if w not in STOP_WORDS]
+- **Words (R14).** runic takes the words of the question without signs and stop words and searches each word alone. A rare word counts more than a common one. The best 200 passages are then sorted with BM25. An earlier version sent all words in one search and used the score of FalkorDB. This score was different from run to run, so the same question did not always get the same passages.
+- **Meaning (R15).** runic already stored a vector for each passage but never searched it. Now it does. It uses the embedding model that the project has already set for runic.
+- **Each document first (R12).** If a question names no document, every document gets its best hit first. A question that names a document is not changed.
+- **Number of passages.** With an ontology file, the model gets 20 passages and at most 60 facts. The settings are `top_passages` and `max_facts`.
+- **Word endings.** BM25 compares the first seven letters of each word. A compound word such as "Hochdruckstörung" is still not found by the word "Störung", but often by the vector.
+- **Language.** `content.language` sets the language of the word index. In the tests, a German index was equal or slightly better than one without a language.
 
-# FalkorDB
-"CALL db.idx.fulltext.queryNodes('Chunk', $q) YIELD node, score "
-"RETURN node.id, score ORDER BY score DESC LIMIT 200"          # $q = "|".join(words)
+**The content layer (R19).** runic writes these nodes for each document, also without an ontology file:
+
+```text
+ContentDocument -HAS_SECTION-> ContentSection -HAS_CHUNK-> Chunk
+ContentDocument -HAS_PAGE----> ContentPage ----HAS_CHUNK-> Chunk
+Chunk -NEXT_CHUNK-> Chunk
+Chunk -MENTIONS-> every thing that was read in it, with the quote
 ```
 
-`STOP_WORDS` is a list for the language of the documents. RelateDB already gets a cleaned text through `_plain_words()`. Neo4j needs its own form, and I did not test it.
+`Chunk` is the passage with its text and its embedding. A document without pages has no `ContentPage`, and a passage before the first heading belongs directly to the document. Each relation between two things lists the ids of its passages in `sources`. A search can therefore start with the text and go to the graph, or start with a thing and go to its text. `rag.find_gaps()` counts things, relations and passages that lack such a connection. In all three sets it found none.
 
-R15 adds a retriever that returns passages:
+**Text around a hit (R21).** The three best hits are shown with the passage before and the passage after them. A project can also show the whole page or the whole section. The settings are `context_hits`, `context_before`, `context_after`, `context_page` and `context_section`. All shown passages stand in the order of the document, with its title and the headings above them.
 
-```python
-class PassageRetriever:
-    def retrieve(self, query: str, *, top_k: int) -> RetrievalContext:
-        words = content_words(query)
-        found = self._store.fulltext_passages(words, k=200)
-        return RetrievalContext(query=query, chunks=bm25(found, words)[:top_k])
-```
-
-- **Use it today.** A project can add this retriever to runic 0.8.0 without a change in runic. It is passed under the name `fulltext`, and the question is asked with `mode="hybrid"`. The script `runic_retrieval.py` does this and finds the same 147 of 181 questions through the query service of runic. The vector search was not part of this test.
-- **Two shares of the context.** The passages from this search and the facts from the graph each get a fixed share. When I joined these passages with the passages of the found things by rank, slightly fewer questions were found, 140 in place of 147. The new settings are `passage_k = 30` and `max_facts = 100`. I tested 30 passages. The limit for facts is my starting value.
-- **Embeddings.** runic already stores a vector for each passage but never searches it. A vector search for passages is added to the same retriever, and both lists are joined by rank. I could not test this without an embedding model.
-- **Word endings.** The sorting compares the first seven letters of each word, as in the prototype. This covers most German endings. A compound word such as "Hochdruckstörung" is still not found by "Störung", and a vector search may help there.
-- **Large sets.** With a German index in FalkorDB, the first search was better before the second sorting, with 113 in place of 77. After the second sorting, there was no difference in these small sets. The language is therefore a setting that a project turns on when 200 passages are only a small part of its text.
-- **Long passages.** If a passage is too long for the context, runic shows the part that has the most words of the question.
+Simple questions can use this without the graph. The mode `passages` needs no model call before the answer.
 
 ### Steps B to E in detail
 
-These are the new parts of the domain and the ports:
+These are the main parts of the domain and the ports:
 
 ```python
 class Chunk(BaseModel):                 # R16, new fields have defaults
@@ -907,24 +1069,22 @@ class Chunk(BaseModel):                 # R16, new fields have defaults
     text: str
     seq: int
     source: str
-    document: str = ""                  # the name shown in answers
-    section: str = ""                   # the headings above the passage
+    title: str = ""                     # the name of the document, shown in answers
+    headings: tuple[str, ...] = ()      # the headings above the passage
     page: int | None = None
-    kind: Literal["text", "table", "figure"] = "text"
+    kind: str = "text"                  # or "table", "figure"
+    language: str | None = None
 
-class Subject(BaseModel):               # R11
+class Subject(BaseModel):               # R11, the type is `main` in the ontology file
     name: str
-    type: str
     aliases: tuple[str, ...] = ()
     many: bool = False                  # the document describes many products
 
-class OntologyExtractor(Protocol):      # R2, optional port next to Extractor
-    def extract_typed(
-        self, chunk: Chunk, *, ontology: Ontology, subject: Subject | None = None
-    ) -> Extraction: ...
+class SubjectExtractor(Protocol):       # R2 and R11, optional port next to Extractor
+    def extract_about(self, chunk: Chunk, subject: Subject) -> Extraction: ...
 ```
 
-`ExtractedEntity` gets the fields `attributes` and `quote`, and `ExtractedRelation` gets `quote`. The writer gets the matching optional arguments.
+`ExtractedEntity` and `ExtractedRelation` have the new fields `attributes` and `quote`.
 
 This is how a relation is written with all its sources, and how the expansion reads it:
 
@@ -946,16 +1106,34 @@ RETURN f.name, f.relation, f.sources
 
 The script [`runic_changes.py`](../probes/runic_changes.py) runs these statements, the list query of R13 and the removal of a document on an embedded FalkorDB. All of them work there. I did not test other databases.
 
+- **Metadata (R20).** There are three kinds of values on a node or an edge. The first kind are attributes, which the documents state. The second kind are the metadata of the project, which are named in the ontology file and given with the document or in a table. The third kind is set by runic for each thing and relation. These are `method` (model, table, pattern or person), `model`, `ontology_version`, `review`, `created_at` and `updated_at`. Metadata of a document are copied to its passages if the file says so, and a search can then use only the passages of one customer.
 - **Safe edge types.** Cypher does not accept an edge type as a parameter, so its name becomes part of the query text. runic may only use names from the ontology that match `^[A-Z][A-Z0-9_]{1,47}$`. It must never use a name that comes from the model.
-- **Identity (R6).** Building, storey and room share the top level type "Place", so a thing that is typed once as storey and once as room stays one node. If two things have the same name but different top level types, runic keeps both and reports them. For names without digits, the joining by similarity stays, but the report lists every pair that was joined. The setting should also be a plain cosine value, because 0.92 looks stricter than it is.
+- **Identity (R6).** Building, storey and room share the top level type "Place", so a thing that is typed once as storey and once as room stays one node. If two things have the same name but different top level types or different owners, both stay in the graph. With an ontology file, runic joins two things only if they have the same key, or if a person has joined them with `merge`. It never joins them because their names are similar. Without an ontology file, runic still joins similar names, but not if they contain digits. SRK50ZS-WF and SRK50ZSX-WF therefore stay apart in both cases.
 - **Removing a document (R16).** runic deletes the passages of the document and takes them out of the source lists. It then deletes relations without a source and things that no passage mentions. `ingest_document()` does this first if the document is already in the graph.
-- **Report (R17).** Every item that the model or a table gives is either written or listed with a reason. The reasons are a forbidden pair, a missing end of a relation, the type "Other", a value without a clear column, a quote that is not in the text, and a joined name. `report.sample(24)` prints random facts with document and page, so that a person can compare them with the original.
-- **Corrections (R18).** The project calls `apply_corrections()` after it has loaded or removed documents. runic then applies the rules from section 7. Each thing and relation from a correction gets the id of its entry. This id also counts as a source, so R16 does not delete a fact that no passage mentions. If an entry was taken back or is no longer in the file, runic removes the facts that only have this source. The file that is exported for runic has no ids of people. The report of R17 also lists what the corrections removed or changed.
-- **Existing users.** `Ontology.from_types([...])` keeps working. Without an ontology file, runic writes `RELATES_TO` as before and calls the old `Extractor`. Step A changes the results of existing projects, so it needs a note in `docs/upgrading.md`.
+- **Report (R17).** Every item that the model or a table gives is either written or listed with a reason. The reasons are a forbidden pair, a missing end of a relation, the type "Other", a value without a clear column, a value of the wrong kind, and a quote that is not in the text. `report.sample(24)` prints random facts with document and page, so that a person can compare them with the original.
+- **Corrections (R18).** The project calls `apply_corrections()` after it has loaded or removed documents. runic then applies the rules from section 7. Each thing and relation from a correction gets the id of its entry. This id also counts as a source, so R16 does not delete a fact that no passage mentions. If an entry was taken back or is no longer in the file, runic removes the facts that only have this source. With `merge`, runic moves the sources and the relations to the thing that stays. With `keep_apart`, it does nothing. The file that is exported for runic has no ids of people. The call returns its own report with the number of applied entries, the open questions, and the documents that must be read again.
+- **Existing users.** `Ontology.from_types([...])` keeps working. Without an ontology file, runic writes `RELATES_TO` as before and calls the old `Extractor`. Step A changes the results of existing projects. The page `docs/upgrading.md` in runic lists what to check.
 - **Existing graphs.** runic does not convert an old graph into a typed graph. The new keys and labels need a new ingestion.
-- **Other databases.** The runic documentation says that Apache AGE does not support several edge types in one pattern. AGE needs a filter on the type instead. Storing lists on edges must be checked for Neptune.
+- **Other databases.** The runic documentation says that Apache AGE does not support several edge types in one pattern. AGE also stores only one label for each node, so a thing there has the label `Entity` and its type in the property `type`. I did not run the typed graph on any database other than FalkorDB.
 
-This is how a project uses it:
+**The generator (R22).** This command turns the ontology file into a Python package:
+
+```bash
+python -m runic.rag generate ontology.yaml pump_graph
+```
+
+| File | Content |
+|---|---|
+| `models.py` | A class for each type and each relation, with typed fields for attributes and metadata |
+| `extraction.py` | The text about the ontology that the model reads, and the format of its answer |
+| `pipeline.py` | `create()`, which returns the finished ingestion and search |
+| `versions/` | Migrations for the indexes. A changed ontology adds another one |
+| `ontology.yaml`, `ontology.lock.json` | A copy of the file, and the hashes from which the package was built |
+| `custom.py` | Code of the project. The generator writes it once and never changes it |
+
+The generator does not change the graph itself. With `--check` it writes nothing and only says whether the package still fits the file, so a CI job can use it. Text from the ontology file is always written as a checked string, so it can never run as code. The four packages in [`examples/generated`](../examples/generated) come from this command. The package is optional, because `Ontology.from_file()` builds the same classes when the program starts. It helps people who want to write typed queries in their editor.
+
+This is how a project uses it without the package:
 
 ```python
 ontology = Ontology.from_file("pump-station.ontology.yaml")
@@ -963,55 +1141,61 @@ rag = GraphRAG.with_defaults(ontology=ontology)
 rag.bootstrap_schema()
 
 rag.ingest_rows("pumps.xlsx", mapping="tables.yaml")
-report = rag.ingest_document("manual.pdf", subject=Subject(name="P-101", type="Equipment"))
+report = rag.ingest_document("manual.pdf", subject=Subject(name="P-101"), metadata={"customer": "Pump Works"})
 rag.apply_corrections("corrections.jsonl")
 print(report.left_out)
 print(report.sample(24))
 
 rag.query("Which machines stand in hall 3?")
-rag.query("List all pumps with a nominal pressure above 10 bar.", mode="list")
+rag.query("List all pumps with a nominal pressure of 16 bar.", mode="list")
+rag.query("How often is the seal checked?", only={"customer": "Pump Works"})
 rag.remove_document("manual.pdf")
 ```
 
-These changes replace the decisions ADR-006 and ADR-007 in the runic concept, which chose fixed types and free relations. The direct search for passages needs a new ADR.
+With an ontology file, these changes replace the decisions ADR-006 and ADR-007 in the runic concept, which chose fixed types and free relations. The new decisions are ADR-019 to ADR-025.
 
 ### How a question is answered
 
-1. **Passages.** runic always searches the passages with R14 and R15. If the question names no document, each document first gets its own best hits (R12). Otherwise one long document can fill the whole context.
-2. **Kind of question.** The small model gets the question and the closed lists of types and relations. It picks the ones that fit, and it says whether the question asks for a complete list or a count. The stored paths of the project questions serve as examples. This replaces the English word list in `auto`. In the tests, I set the kind of the question by hand, so this choice is not tested.
-3. **Start.** Code searches the question for the names of things. The labels and synonyms from the workshop are stored as aliases in the full text index, so the words of the customer find the right nodes. Names of two to five characters count if they have letters and digits.
-4. **Facts.** runic expands only along the chosen relations and returns at most `max_facts` facts. Attributes can be used as filters, and code compares exact values.
-5. **Lists and counts.** For these questions, R13 takes the place of step 4. Code collects every thing of the chosen types, the model chooses the fitting lines, code counts them, and the passages add what is missing. If more than 400 things have the right type, a word search sorts them first. The things that are linked to a thing in the question always stay.
-6. **Answer.** The model gets the passages and the facts in two separate blocks. Each entry shows the name of its document and the heading above it.
-
-The prototype follows steps 1 and 3 to 6. In step 2, it lets the model choose the project question and the start. With a start chosen by the model, it gave more correct answers than with the given start, because it then also searches the names of all things.
+1. **Plan.** The small model gets the question, the closed lists of types and relations, and the titles of the documents. It says whether the question asks for a fact, a complete list or a count, and it picks the types and relations that fit. It also gives search words, e.g. in the other language of the documents. This replaces the English word list in `auto`.
+2. **Passages.** runic searches the passages with the question and with the words of the plan, and it joins both results by rank. If the question names no document, each document first gets its own best hit (R12). Otherwise one long document can fill the whole context.
+3. **Start.** Code searches the question for the names and aliases of things. Names of two to five characters count if they have letters and digits.
+4. **Facts.** runic follows only the chosen relations. It sorts the facts by how well they fit the question before it cuts them off at `max_facts`. In the first version, they were cut without an order, and some answers were lost.
+5. **Lists and counts (R13).** For these questions, code collects every thing of the chosen types and compares exact values. The model chooses the fitting lines twice, once in each order, and joins two spellings of one thing. It then reads 30 passages and adds what the graph does not have. Code counts the lines. If more than 400 things have the right type, a word search sorts them first.
+6. **Final check of a list.** The model names entries that are general terms, things of another kind, or repetitions. It does this in both orders, and only entries that it names twice are moved to the part "Not certain". They are not deleted, because the model is sometimes wrong.
+7. **Questions about documents (R23).** If the question asks which documents or devices fit, the model reads the best passages of each document and decides about each one.
+8. **Answer.** The model gets the passages and the facts in two separate blocks. Each entry shows the name of its document and the heading above it. A list is written by code and not by the model.
 
 ### When a change is finished
 
-Every change has a test. Except for R10, I know that runic 0.8.0 fails it. For R10, the present hybrid mode must be measured first.
+Every change has a test in runic that failed before the change. The table shows the limit for each change and what I measured. The numbers for R15, R10 and R13 come from the three sets of documents.
 
-| No. | The change is finished when |
-|---|---|
-| R14 | "SRK50ZS-WF", "UE410-SD: LED blinkt" and "IP 65/67" find their passages without an error, and the scores never rise from one hit to the next. |
-| R15 | At least 145 of the 181 questions have their answer in 30 passages, without a model. |
-| R12 | A question without a document name returns at least one passage of every document that has a hit. |
-| R1 | The four example files load, and a file with an unknown type in a pair is rejected with the line of the error. |
-| R2 | Test 1 gives at most 6 relation names, and at least 95% of the relations are allowed. |
-| R3 | A changed definition leads to a new model call. The same ontology leads to none. |
-| R9 | Test 1 runs with Haiku through runic. |
-| R11 | In a passage that says "the device", the relation starts at the subject. In a document with many products, no fact starts at the document. |
-| R4 | A query for the label `Equipment` with a nominal pressure above 10 bar finds the right pump. |
-| R5 | A search that starts at a hall finds the machines in it, and no returned relation has a type that was not chosen. |
-| R6 | Terminal Q1 of two products gives two nodes. SRK50ZS-WF and SRK50ZSX-WF stay two nodes even if their embeddings are equal. |
-| R7 | A relation that two documents confirm has both sources. |
-| R16 | After a new version of a document, no passage and no fact comes only from the old version. |
-| R17 | The written items and the items that were left out add up to the extracted items. |
-| R18 | A document is read again without the cache and the corrections are applied. A removed fact is then still missing, a changed value is still the value of the person, and an added relation is in the graph exactly once. |
-| R8 | A table with 5,000 rows is loaded without a model call, and a value under a damaged header is in the report and not in the graph. |
-| R10 | Graph and text together answer at least 173 of the 181 questions. |
-| R13 | At least 31 of the 36 lists are complete, more than 27 of these have at most 10% wrong entries, and every count is equal to the number of lines. The prototype reaches only 24, so the choice of the lines must improve. |
+| No. | The change is finished when | Result |
+|---|---|---|
+| R14 | "SRK50ZS-WF", "UE410-SD: LED blinkt" and "IP 65/67" find their passages without an error, and the same question always gets the same passages. | reached |
+| R15 | At least 145 of the 181 questions have their answer in 30 passages, without a model. | reached, 169 with 20 passages |
+| R12 | A question without a document name returns at least one passage of every document that has a hit. | reached |
+| R1 | The four example files load, and a file with an unknown type in a pair is rejected with a message that names the error. | reached |
+| R2 | Test 1 gives at most 6 relation names, and at least 95% of the relations are allowed. | reached, 6 names and 64 of 64 relations |
+| R3 | A changed definition leads to a new model call. The same ontology leads to none. | reached |
+| R9 | Test 1 runs with Haiku through runic. | partly. runic built the prompts and read the answers, but the calls went through the `claude` command. The call with an API key was not tested. |
+| R11 | In a passage that says "the device", the relation starts at the subject. In a document with many products, no fact starts at the document. | reached |
+| R4 | A query for the label `Equipment` with a nominal pressure above 10 bar finds the right pump. | reached |
+| R5 | A search that starts at a hall finds the machines in it, and no returned relation has a type that was not chosen. | reached |
+| R6 | Terminal Q1 of two products gives two nodes. SRK50ZS-WF and SRK50ZSX-WF stay two nodes even if their embeddings are equal. The same is true for two faults with the same name and different owners. | reached |
+| R7 | A relation that two documents confirm has both sources. | reached |
+| R16 | After a new version of a document, no passage and no fact comes only from the old version. | reached |
+| R17 | Every extracted item is either written at its passage or listed in the report. | reached for all 19,627 things and 13,620 relations of the three sets |
+| R18 | A document is read again without the cache and the corrections are applied. A removed fact is then still missing, a changed value is still the value of the person, and an added relation is in the graph exactly once. Two joined things are one node with the sources of both. | reached |
+| R8 | A table with 5,000 rows is loaded without a model call, and a value under a damaged header is in the report and not in the graph. | reached with an invented table |
+| R10 | Graph and text together answer at least 173 of the 181 questions. | reached, 176 |
+| R13 | At least 31 of the 36 lists are complete, more than 27 of these have at most 10% wrong entries, and every count is equal to the number of lines. | **missed.** 29 lists are complete, and 31 together with the entries under "Not certain". 21 of the complete lists have at most 10% wrong entries. Every count is equal to the number of lines. |
+| R19 | In every graph, each thing and each relation leads to a passage, and each passage to its document. A second ingestion changes nothing. | reached, no gaps in the three sets |
+| R20 | Metadata of a document are on its passages, and a search with a filter returns only passages with this value. | reached |
+| R21 | A hit is shown with its neighbors, its page or its section, each text only once. | reached |
+| R22 | The generated package runs, and its classes, indexes and output format are the same as those of `Ontology.from_file()`. A second run changes nothing. | reached for the four example files |
+| R23 | At least 26 of the 30 questions about several documents are answered. | reached, 28 |
 
-The three sets of questions contain texts of customers and manufacturers, so they stay out of the runic repository. runic gets a small invented set with three documents and 20 questions for its own tests. Runewright runs the large sets on a local machine. The numbers for R15, R10 and R13 come from questions that I already know, so new questions must confirm them. The "must" questions of a project with their expected answers are also the golden set that the runic evaluation needs.
+The three sets of questions contain texts of customers and manufacturers, so they stay out of the runic repository. The tests in runic use an invented pump station. Runewright runs the large sets on a local machine with `prototype/run_runic.py`. I used the same questions to find errors in the new code, so the numbers for R15, R10, R13 and R23 are too good. New questions must confirm them. The "must" questions of a project with their expected answers are also the golden set that the runic evaluation needs.
 
 ### Changing an ontology that is in use
 
@@ -1021,7 +1205,7 @@ The three sets of questions contain texts of customers and manufacturers, so the
 
 ```mermaid
 flowchart TB
-    subgraph app[runewright-app]
+    subgraph app[runewright-ui]
         WB[Workbench]
         WS[Workshop view]
         SL[Shared link]
@@ -1047,7 +1231,7 @@ flowchart TB
 
 ```text
 runewright/
-  packages/runewright-core/src/runewright/
+  components/runewright-core/src/runewright/
     ontology/        file format, checks, compiler, diff
     reading/         routing, prose, tables, drawings, plans
     proposing/       candidate extraction
@@ -1057,8 +1241,9 @@ runewright/
     exporting/       runic, OWL
     models/          profiles, calls, cache
     cli.py
-  packages/runewright-app/src/runewright_app/
-    workbench/  workshop/  sharing/  graph_canvas/
+  components/runewright-ui/src/runewright_ui/
+    workbench/  workshop/  sharing/  graph_canvas/  and others, see the UI spec
+  app/               starts the app and connects the packages
   examples/  probes/  spec/
 ```
 
@@ -1066,7 +1251,7 @@ runewright/
 - Each folder in the core is one feature with its own models and its own access to storage. `ontology` depends on none of the others.
 - Evidence, runs, test results, decisions and corrections are stored through appkit-commons in SQLite or PostgreSQL. The files `decisions.jsonl` and `corrections.jsonl` are exports of the same entries. Pictures are files. Each test run gets its own temporary FalkorDB graph.
 - Each model call is stored under a hash of model, prompt version and input. A stopped run continues where it ended, and an unchanged document is not read again.
-- The project should start from your `project-kit-template` with the Reflex option.
+- The project started from your `project-kit-template` with the Reflex option. The template expects packages in `components/`.
 
 The commands follow the steps:
 
@@ -1078,7 +1263,10 @@ runewright test --runs 3
 runewright serve
 runewright release 1.0.0
 runewright export runic --out ./ontology
+python -m runic.rag generate ./ontology/ontology.yaml pump_graph
 ```
+
+The last command belongs to runic and not to Runewright. The export only copies the ontology file, the table mappings and the corrections, because runic reads all three directly.
 
 OWL export is useful when a customer already works with OWL tools. It is written directly from the file and is not needed for runic.
 
@@ -1090,7 +1278,7 @@ OWL export is useful when a customer already works with OWL tools. It is written
 - **Names of people.** Policies and contracts contain names of people. Each project decides whether they may enter the graph. A definition in the ontology is not enough, because two names were still found in the second test. Code must check the names before they are written. This also applies to facts that a person adds by hand.
 - **Corrections.** `corrections.jsonl` contains quotes from the documents and an id for each person of your team. The names of these people are only in the user table of the app.
 - **Shared links.** The link contains a random token, and the database stores only its hash. Each access is logged. The link never shows corrections or the people who made them.
-- **Deletion.** Deleting a project removes documents, pictures, evidence, cached answers and temporary graphs. Deleting a single document also deletes the corrections that have no other source. The released ontology can be kept, but its examples and quotes can be removed first. The production graph in runic needs R16 for this, because runic 0.8.0 cannot remove a document.
+- **Deletion.** Deleting a project removes documents, pictures, evidence, cached answers and temporary graphs. Deleting a single document also deletes the corrections that have no other source. The released ontology can be kept, but its examples and quotes can be removed first. The production graph in runic needs R16 for this. After that, `rag.remove_document()` removes a document with all facts that only it supports.
 
 ## 14. Risks and untested parts
 
@@ -1112,11 +1300,14 @@ OWL export is useful when a customer already works with OWL tools. It is written
 | Types depend partly on chance. The second discovery of the manuals gave a valid ontology again, but not exactly the same types. | The workshop sees the types that only some of the drafts have. |
 | Docling was not tested. The prototype reads PDF files with PyMuPDF. | Phase 2 compares both on the same manuals. |
 | A closed relation list may lose useful relations. | Recall against the marked test set decides. |
-| The present hybrid mode of runic was not part of the comparison, because no embedding model is installed on this machine. | Phase 1 begins with this comparison. Its result decides how passages and vectors are combined in R15. |
-| The repaired search was measured only on small sets with up to 856 passages, only on FalkorDB, and with questions that I already knew. | Phase 1 repeats the check with new questions and with a set of at least 200 documents. |
+| The vector search was only tested with a small model of the operating system, because no other embedding model is installed on this machine. | Phase 1 repeats the check with the embedding model of the project. The result should be equal or better. |
+| The new search and the lists were measured only on small sets with up to 1,065 passages, only on FalkorDB, and with questions that I already knew. | Phase 1 repeats the check with new questions and with a set of at least 200 documents. |
 | Finding the right passage does not yet mean a right answer. | Each step in section 11 is also measured with answers, and not only with found passages. |
-| The choice between a single fact and a list was made by hand in the tests. | Phase 4 tests the choice of the small model on all questions before `auto` uses it. |
+| Lists still have too many wrong entries. 21 of 36 lists were complete and had at most 10% wrong entries, and the limit is more than 27. | Each entry shows its document and its quote, and doubtful entries stand in their own part. A person must check a list before it is used for a decision. |
+| A list needs 8 to 12 model calls on average, because the model reads all things of a type twice. | The mode `passages` answers simple questions with one call. The setting `max_listed` limits the number of things. |
+| Neo4j, Memgraph, RelateDB, ArcadeDB, Apache AGE and Neptune were not tested with typed graphs, because no database server ran on this machine. | The tests of runic run on these databases before the branch is merged. |
 | Corrections by hand were only simulated, and only with relations that the model had found. | Phase 3 repeats the check with the corrections of your team and at least three new readings. |
+| Only 26 cases show whether two things with the same name are found again after a new reading. | Phase 3 counts how often a person has to decide about the same pair again. |
 | In the check, a person had to decide about 9% of the corrected relations after a new reading. | A passage is only read again if its text, the ontology, the prompt or the model has changed. Phase 3 measures how much work remains. |
 | The sample may miss rare types. | The share of "Other" on all documents is reported before release. |
 | The customer wants a distinction that the model cannot make. | Keep it as a label or attribute, or decide it by a rule on the key. |
@@ -1129,23 +1320,25 @@ Each phase ends with something you can use and a condition for going on. The tes
 **Phase 0. Check with customer documents.** Collect 20 to 30 documents from one project, with at least five large tables, five mechanical drawings and five plans. Mark 60 records by hand. Run the prototype with Haiku 5.5, Gemma 4 and Inkling 2 Mini. It only calls Haiku today, so the local models need a second call function. The tests in section 3 cover the part of this phase that concerns Haiku, prose and tables of normal size.
 Go on if at least one cloud and one local model reach the limits for "same type" and "allowed relations". If title blocks or room labels are read correctly in less than 80% of cases, every value from a drawing needs a person to confirm it.
 
-**Phase 1. Search, ontology file and test.** Begin with an embedding model and measure the present hybrid mode of runic on the three sets of questions. Then build steps A and B of section 11 in runic, which are R14, R15 and R12 for the search, and R1, R2, R3, R9 and R11 for the extraction. Build `ontology`, `models` and `testing` in Runewright.
-Done when runic finds the passages for at least 145 of the 181 questions and for a similar share of new questions, and when a hand-written ontology can be tested from the command line and used by runic.
+**Phase 1. Search, ontology file and test.** The changes R1 to R23 in runic are already written. First, run the tests of runic on the other databases, review the branch and release it. Then measure it with the embedding model of the project, with new questions and with a set of at least 200 documents. Build `ontology`, `models` and `testing` in Runewright.
+Done when runic finds the passages for at least 80% of the new questions, and when a hand-written ontology can be tested from the command line and used by the released version of runic.
 
-**Phase 2. Prose and tables.** Build `reading` for prose and tables, `proposing` and `consolidating`. Build steps C and D in runic, which are R4 to R7, R16 and R17 for the graph, and R8 for tables. R18 follows in phase 3.
+**Phase 2. Prose and tables.** Build `reading` for prose and tables, `proposing` and `consolidating`. The graph and the tables in runic are already written.
 The prototype shows the order of the steps, the prompts and the rules for tables. The product needs new code with tests.
 Done when Runewright creates a draft for the phase 0 documents, every "must" question has a valid path, and at least 80% of the test questions are answered correctly after the decisions of the team. The table rows are loaded without a model, and a person has compared a random sample of 24 facts with the documents.
 
-**Phase 3. Workbench.** Build the graph, the evidence view, the list of decisions and the comparison of versions. Build `correcting` in Runewright and R18 in runic, which completes step C.
+**Phase 3. Workbench.** Build the graph, the evidence view, the list of decisions and the comparison of versions. Build `correcting` in Runewright. It writes the file that R18 in runic applies. These are the steps U7 and U8 of the [UI spec](ui-spec.md#9-build-plan).
 Done when the team can turn a draft into a tested version without editing the file by hand, and when each of its corrections is still in the graph or in the list "To decide" after three new readings.
 
-**Phase 4. Workshop.** Build the workshop view, the log, the shared link, the release and the migration. Build step E in runic, which is R10 and R13.
-Done after one workshop with a customer, with all decisions in the log, a migrated graph and a comparison of three searches on the same questions. These are the search with step A alone, the hybrid mode of runic 0.8.0, and the search with all steps. If the graph does not bring more correct answers or better lists than step A alone, the team tells the customer so.
+**Phase 4. Workshop.** Build the workshop view, the log, the shared link, the release and the migration. Improve the lists in runic until they reach the limit of R13 with new questions. The screens are the steps U9 and U10 of the [UI spec](ui-spec.md#9-build-plan).
+Done after one workshop with a customer, with all decisions in the log, a migrated graph and a comparison of three searches on the same questions. These are the passages alone (the mode `passages`), the hybrid mode of runic 0.8.0, and the search with all steps. If the graph does not bring more correct answers or better lists than the passages alone, the team tells the customer so.
 
 **Phase 5. Drawings and plans.** Build the readers for title blocks, parts lists and room labels, with the second source check.
 Done when conflicts are shown to a person and the accuracy from phase 0 is reached or exceeded.
 
-Steps A and B in runic do not depend on each other and can run in parallel. Phases 3 and 5 can run in parallel after phase 2. If phase 0 shows that most of the content is in drawings, phase 5 should come before phase 3.
+The app does not have to wait for phase 3. The steps U1 to U4 of the [UI spec](ui-spec.md#9-build-plan) need nothing from the core, so they can begin now with the results of the prototype. The steps U5 and U6 belong to phase 2.
+
+Phases 3 and 5 can run in parallel after phase 2. If phase 0 shows that most of the content is in drawings, phase 5 should come before phase 3.
 
 ## 16. Decisions
 
@@ -1176,6 +1369,15 @@ Steps A and B in runic do not depend on each other and can run in parallel. Phas
 | D23 | Corrections by hand are kept in their own file and applied after each reading. | Changing the graph directly, where the next reading overwrites the change. |
 | D24 | A corrected fact is found again by its key, or by its names on the same page. A person decides about similar facts. | The key alone, which found 59% of the relations again. |
 | D25 | The limits of the tests apply to the graph without corrections. | One result with corrections, which would hide the errors of the model. |
+| D26 | A person decides whether two things with the same name are the same, and both answers are stored. | Joining them by code. In the tests, the values differed in 283 of 411 pairs. |
+| D27 | The screens get their data through interfaces, so their first steps can use the results of the prototype. | Building the app after the core, where the team sees the first screen only in phase 3. |
+| D28 | The passages with their place in the document are always written, also without an ontology. | Writing them only on request. A graph without text cannot answer details, and adding the text later needs a new ingestion. |
+| D29 | Values from documents (attributes), values of the project (metadata) and values set by runic are kept apart. | One list of fields, where nobody can tell what a document has stated. |
+| D30 | The generator is part of runic and reads the ontology file directly. | A generator in Runewright, which would have to follow every change of the classes in runic. |
+| D31 | The generated package is optional. | Only generated code, which every small project would have to build and check in. |
+| D32 | The generator never changes `custom.py`. | Marked parts in the generated files, which are easy to break. |
+| D33 | Passages have 1,200 characters, and the model gets 20 of them. | Longer passages. With 2,400 characters and the same length of context, 139 in place of 169 questions were found. |
+| D34 | Doubtful entries of a list are shown in their own part. | Deleting them. In a test, this removed right entries from 16 of 33 lists. |
 
 ## Sources
 
