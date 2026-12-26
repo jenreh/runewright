@@ -1,20 +1,61 @@
 {
   "title": "runewright",
-  "description": "A reflex.dev / AppKit web application.",
-  "styles": ["custom.css"],
+  "description": "Runewright builds ontologies from documents.",
+  "styles": [
+    "custom.css"
+  ],
   "themeConfig": {
     "nav": [
-      { "text": "Guide", "link": "/getting-started", "activeMatch": "^/getting-started" }
+      { "text": "Guide", "link": "/getting-started", "activeMatch": "^/getting-started" },
+      { "text": "Architecture", "link": "/architecture/01-goals", "activeMatch": "^/architecture/" },
+      { "text": "Development", "link": "/development/design-system", "activeMatch": "^/development/" },
+      { "text": "Operations", "link": "/operations/configuration", "activeMatch": "^/operations/" },
+      { "text": "Release", "link": "/release/process", "activeMatch": "^/release/" }
     ],
     "sidebar": [
       {
         "text": "Start",
-        "items": [{ "text": "Get started", "link": "/getting-started" }]
+        "items": [
+          { "text": "Get started", "link": "/getting-started" }
+        ]
+      },
+      {
+        "text": "Architecture",
+        "items": [
+          { "text": "Goals", "link": "/architecture/01-goals" },
+          { "text": "Building blocks", "link": "/architecture/05-building-blocks" },
+          { "text": "Glossary", "link": "/architecture/12-glossary" }
+        ]
+      },
+      {
+        "text": "Development",
+        "items": [
+          { "text": "Build a page", "link": "/development/design-system" }
+        ]
+      },
+      {
+        "text": "Operations",
+        "items": [
+          { "text": "Configuration", "link": "/operations/configuration" },
+          { "text": "Deployment", "link": "/operations/deployment" },
+          { "text": "Users and roles", "link": "/operations/users" }
+        ]
+      },
+      {
+        "text": "Release",
+        "items": [
+          { "text": "Release process", "link": "/release/process" }
+        ]
       }
     ],
     "socialLinks": [
-      { "icon": "github", "link": "https://github.com/jenreh/runewright" }
+      {
+        "icon": "github",
+        "link": "https://github.com/jenreh/runewright"
+      }
     ],
-    "footer": { "message": "Released under the MIT License." }
+    "footer": {
+      "message": "Released under the MIT License."
+    }
   }
 }

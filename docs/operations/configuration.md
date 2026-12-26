@@ -1,0 +1,50 @@
+---
+sources: [configuration, app/configuration.py, scripts/init_env.py, app/bootstrap_admin.py]
+---
+
+# Configuration
+
+The settings are YAML files in `configuration/`. Passwords and keys are never in these files.
+
+## Profiles
+
+The app always reads `config.yaml` first. The environment variable `PROFILES` names the files that are read after it. A value from a later file replaces the value from an earlier one.
+
+| `PROFILES` | File | Use |
+|---|---|---|
+| `local` | `config.local.yaml` | Your computer. The app uses port 8080 and the server part port 3030. |
+| `devcontainer` | `config.devcontainer.yaml` | The dev container. The database has the host name `db`. |
+| `docker_test` | `config.docker_test.yaml` | The containers from `docker-compose.yml`. Everything uses port 8080. |
+| `prod` | `config.prod.yaml` | Production. The public address comes from a secret, and the database connection must be encrypted. |
+
+## Secrets
+
+A value like `secret:run-db-user` in a YAML file is the name of a secret. The environment variable `SECRET_PROVIDER` says where the app looks for it. The default is `local`, which means environment variables and the file `.env`. The other values are `azure`, `aws_ssm`, `appkit_vault`, `macos` and `windows`.
+
+With `local`, the secret `run-db-user` is the environment variable `RUN_DB_USER`. The other names follow the same rule.
+
+| Secret | Content |
+|---|---|
+| `run-db-host`, `run-db-name` | Address and name of the PostgreSQL database |
+| `run-db-user`, `run-db-password` | Account for the database |
+| `run-db-encryption-key` | Key for encrypted columns. `task init` creates one for your computer. |
+| `run-server-endpoint` | Public address of the app. Only the profile `prod` needs it. |
+| `run-admin-email`, `run-admin-password` | Account of the [first administrator](users.md#create-the-first-administrator) |
+
+> [!WARNING]
+> Keep a safe copy of `run-db-encryption-key`. Without it, nobody can read the encrypted columns again. Use a different key for each environment.
+
+`task init` also writes `REFLEX_SECRET_KEY` to `.env`, so sessions in the browser stay valid after a restart.
+
+## Settings that you may want to change
+
+| Setting | Value in `config.yaml` | Meaning |
+|---|---|---|
+| `app.authentication.session_timeout` | 25 | Minutes until a session ends when nobody uses the page |
+| `app.authentication.public_routes` | sign-in and password pages | Pages that work without a session. All other pages need one. |
+| `app.authentication.login_rate_limit` | 5 attempts in 15 minutes | Limit for wrong passwords. After it, signing in is blocked for 15 minutes. |
+| `app.authentication.oauth_providers` | none | Signing in with GitHub or Azure. The file has an example in a comment. |
+| `reflex.trusted_proxy_hops` | 0 in `config.prod.yaml` | Number of proxies in front of the app. With a wrong number, all users share one limit for wrong passwords. |
+| `app.database.ssl_mode` | `require` in `config.prod.yaml` | Use `verify-full` when you have the certificate of the database server. |
+
+Add a route to `public_routes` only if the page must work without a session.
