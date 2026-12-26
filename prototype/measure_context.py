@@ -3,9 +3,12 @@
 python measure_context.py <run folder> <ontology>
 
 A question counts as found if the context holds every expected part of the answer. Longer contexts always find more, so the mean length stands next to each number."""
+
 from __future__ import annotations
 
-import json, re, sys
+import json
+import re
+import sys
 from pathlib import Path
 
 from project import read
@@ -17,7 +20,9 @@ for d in docs:
     pipe.ingest(d)
 search = package.search(pipe)
 cases = read(run, "questions.yaml")
-pipe.embedder.matrix([c["text"] for c in cases])  # all at once, because each call of the model takes a second to start
+pipe.embedder.matrix(
+    [c["text"] for c in cases]
+)  # all at once, because each call of the model takes a second to start
 out = {}
 
 
@@ -25,8 +30,17 @@ def tally(name: str, k: int, **how) -> None:
     how = {"before": 0, "after": 0, **how}
     got = [search.search(c["text"], k, **how) for c in cases]
     texts = [g.text() for g in got]
-    found = [all(re.search(p, t) for p in c["expect"]) for c, t in zip(cases, texts)]
-    out[f"{name}|{k}"] = {"found": sum(found), "of": len(cases), "chars": sum(map(len, texts)) // len(texts), "passages": round(sum(len(g.passages) for g in got) / len(got), 1), "which": [c["text"] for c, f in zip(cases, found) if f]}
+    found = [
+        all(re.search(p, t) for p in c["expect"])
+        for c, t in zip(cases, texts, strict=False)
+    ]
+    out[f"{name}|{k}"] = {
+        "found": sum(found),
+        "of": len(cases),
+        "chars": sum(map(len, texts)) // len(texts),
+        "passages": round(sum(len(g.passages) for g in got) / len(got), 1),
+        "which": [c["text"] for c, f in zip(cases, found, strict=False) if f],
+    }
 
 
 near = {"before": 1, "after": 1}

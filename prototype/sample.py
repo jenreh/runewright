@@ -20,7 +20,11 @@ def around(text: str, *words: str, width: int = 260) -> str:
     if len(flat) <= width:
         return flat
     starts = range(0, len(flat), 40)
-    score = lambda s: sum(w.lower()[:18] in flat[s : s + width].lower() for w in words if w)
+
+    def score(s: int) -> int:
+        part = flat[s : s + width].lower()
+        return sum(w.lower()[:18] in part for w in words if w)
+
     return flat[(best := max(starts, key=score)) : best + width]
 
 
@@ -28,8 +32,23 @@ R = [(x, r) for x in records for r in x["relations"]]
 T = [(x, e) for x in records for e in x["entities"]]
 print(f"{len(R)} relations and {len(T)} things in {len(records)} records")
 for n, (x, r) in enumerate(rng.sample(R, relations), 1):
-    print(f"\nR{n} [{x['document']} p{x['page']} {x['record']}] {r['source']} --{r['rel_type']}--> {r['target']}")
-    print("    ", around(evidence[x["evidence"]]["text"], r["source"], r["target"], r.get("quote", "")[:40]))
+    print(
+        f"\nR{n} [{x['document']} p{x['page']} {x['record']}] {r['source']} --{r['rel_type']}--> {r['target']}"
+    )
+    print(
+        "    ",
+        around(
+            evidence[x["evidence"]]["text"],
+            r["source"],
+            r["target"],
+            r.get("quote", "")[:40],
+        ),
+    )
 for n, (x, e) in enumerate(rng.sample(T, things), 1):
-    print(f"\nT{n} [{x['document']} p{x['page']} {x['record']}] {e['type']}: {e['name']} | value {e.get('value', '')!r} | {e.get('attributes', {})}")
-    print("    ", around(evidence[x["evidence"]]["text"], e["name"], e.get("value", "")[:20]))
+    print(
+        f"\nT{n} [{x['document']} p{x['page']} {x['record']}] {e['type']}: {e['name']} | value {e.get('value', '')!r} | {e.get('attributes', {})}"
+    )
+    print(
+        "    ",
+        around(evidence[x["evidence"]]["text"], e["name"], e.get("value", "")[:20]),
+    )

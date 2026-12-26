@@ -1,7 +1,12 @@
 """Calls to the small model through the signed-in `claude` command. Answers are cached by model, prompt, schema and input."""
+
 from __future__ import annotations
 
-import hashlib, json, os, subprocess, time
+import hashlib
+import json
+import os
+import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -12,7 +17,12 @@ WHY: list[str] = []  # reasons of failed calls
 
 
 def obj(**props) -> dict:
-    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+    return {
+        "type": "object",
+        "properties": props,
+        "required": list(props),
+        "additionalProperties": False,
+    }
 
 
 def many(item: dict) -> dict:
@@ -27,16 +37,41 @@ TEXT = {"type": "string"}
 
 
 def ask(prompt: str, schema: dict, text: str, run: int = 0) -> dict | None:
-    key = hashlib.sha256(json.dumps([MODEL, prompt, schema, text, run]).encode()).hexdigest()
+    key = hashlib.sha256(
+        json.dumps([MODEL, prompt, schema, text, run]).encode()
+    ).hexdigest()
     file = CACHE / f"{key}.json"
     if file.exists():
         SPENT["cached"] += 1
         return json.loads(file.read_text())
-    cmd = ["claude", "-p", "--model", MODEL, "--system-prompt", prompt, "--json-schema", json.dumps(schema), "--output-format", "json", "--tools", "",
-           "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"]
+    cmd = [
+        "claude",
+        "-p",
+        "--model",
+        MODEL,
+        "--system-prompt",
+        prompt,
+        "--json-schema",
+        json.dumps(schema),
+        "--output-format",
+        "json",
+        "--tools",
+        "",
+        "--setting-sources",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence",
+    ]
     for _ in range(2):  # one retry, then the record counts as failed
         try:
-            done = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=110)
+            done = subprocess.run(
+                cmd,
+                input=text,
+                capture_output=True,
+                text=True,
+                timeout=110,
+                check=False,
+            )
             out = json.loads(done.stdout)
         except subprocess.TimeoutExpired:
             WHY.append("no answer within 110 s")
@@ -50,10 +85,17 @@ def ask(prompt: str, schema: dict, text: str, run: int = 0) -> dict | None:
             CACHE.mkdir(exist_ok=True, parents=True)
             file.write_text(json.dumps(out["structured_output"], ensure_ascii=False))
             return out["structured_output"]
-        if "hit your" in str(out.get("result")) and "limit" in str(out.get("result")):  # every further call would fail too
-            print(f"STOPPED: {out['result']}. Run the same command again later. The answers so far are stored.", flush=True)
+        if "hit your" in str(out.get("result")) and "limit" in str(
+            out.get("result")
+        ):  # every further call would fail too
+            print(
+                f"STOPPED: {out['result']}. Run the same command again later. The answers so far are stored.",
+                flush=True,
+            )
             os._exit(3)
-        WHY.append(f"{out.get('subtype')} {out.get('stop_reason')}: {str(out.get('result'))[:160]}")
+        WHY.append(
+            f"{out.get('subtype')} {out.get('stop_reason')}: {str(out.get('result'))[:160]}"
+        )
     SPENT["failed"] += 1
     return None
 
@@ -62,11 +104,18 @@ def ask_all(jobs: list[tuple], workers: int = 16) -> list[dict | None]:
     start = time.time()
     with ThreadPoolExecutor(workers) as pool:
         result = list(pool.map(lambda j: ask(*j), jobs))
-    if missing := [i for i, x in enumerate(result) if x is None]:  # ask again with little load, because most of these calls ran out of time
+    if missing := [
+        i for i, x in enumerate(result) if x is None
+    ]:  # ask again with little load, because most of these calls ran out of time
         with ThreadPoolExecutor(4) as pool:
-            for i, x in zip(missing, pool.map(lambda i: ask(*jobs[i]), missing)):
+            for i, x in zip(
+                missing, pool.map(lambda i: ask(*jobs[i]), missing), strict=False
+            ):
                 result[i] = x
         SPENT["failed"] -= sum(result[i] is not None for i in missing)
-    print(f"  model: {SPENT} in {time.time() - start:.0f} s", *(f"\n  failed: {w}" for w in WHY))
+    print(
+        f"  model: {SPENT} in {time.time() - start:.0f} s",
+        *(f"\n  failed: {w}" for w in WHY),
+    )
     WHY.clear()
     return result

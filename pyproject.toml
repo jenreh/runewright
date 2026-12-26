@@ -201,7 +201,9 @@ select = [
     "RUF059",
 ]
 # Command line scripts print their output and run tools with fixed arguments.
-"{scripts,terraform}/*.py" = ["T201", "S603", "S607"]
+"{scripts,terraform,prototype,probes}/*.py" = ["T201", "S603", "S607"]
+# Invented tables and samples use a fixed seed, so that each run gives the same result.
+"{probes/table_profile,prototype/sample}.py" = ["S311"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -210,7 +212,8 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 docstring-code-format = true
 docstring-code-line-length = "dynamic"
-exclude = ["*.pyi"]
+# runic writes the generated packages, and they must not be edited.
+exclude = ["*.pyi", "examples/generated/**"]
 
 [tool.ruff.lint.isort]
 known-local-folder = ["app"]

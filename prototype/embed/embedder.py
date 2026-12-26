@@ -1,7 +1,10 @@
 """Embedder for the prototype. It calls the model that is part of macOS and stores each vector."""
+
 from __future__ import annotations
 
-import hashlib, json, subprocess
+import hashlib
+import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -20,23 +23,41 @@ class LocalEmbedder:
         self.ask: np.ndarray | float = 0.0
         if self.file.exists():
             data = np.load(self.file)
-            self.known = dict(zip(data["keys"].tolist(), data["vectors"]))
+            self.known = dict(zip(data["keys"].tolist(), data["vectors"], strict=False))
 
     def matrix(self, texts: list[str]) -> np.ndarray:
         keys = [hashlib.sha256(t.encode()).hexdigest()[:24] for t in texts]
-        new = {k: t for k, t in zip(keys, texts) if k not in self.known}
+        new = {k: t for k, t in zip(keys, texts, strict=False) if k not in self.known}
         if new:
-            lines = "\n".join(json.dumps([t[:4000] or " "], ensure_ascii=False) for t in new.values())
-            raw = subprocess.run([HERE / "embed", self.mode], input=lines.encode(), capture_output=True, check=True).stdout
-            for k, v in zip(new, np.frombuffer(raw, dtype=np.float32).reshape(len(new), self.size)):
+            lines = "\n".join(
+                json.dumps([t[:4000] or " "], ensure_ascii=False) for t in new.values()
+            )
+            raw = subprocess.run(
+                [HERE / "embed", self.mode],
+                input=lines.encode(),
+                capture_output=True,
+                check=True,
+            ).stdout
+            for k, v in zip(
+                new,
+                np.frombuffer(raw, dtype=np.float32).reshape(len(new), self.size),
+                strict=False,
+            ):
                 self.known[k] = v / (np.linalg.norm(v) or 1)
-            np.savez(self.file, keys=np.array(list(self.known)), vectors=np.array(list(self.known.values())))
+            np.savez(
+                self.file,
+                keys=np.array(list(self.known)),
+                vectors=np.array(list(self.known.values())),
+            )
         return np.array([self.known[k] for k in keys])
 
     def center(self, passages: list[str], questions: list[str]) -> None:
         """All vectors of this model point in nearly the same direction. The mean is taken away, so that the differences count.
         Questions have a mean of their own, because they are short. The project questions of the ontology give it."""
-        self.mean, self.ask = self.matrix(passages).mean(0), self.matrix(questions).mean(0)
+        self.mean, self.ask = (
+            self.matrix(passages).mean(0),
+            self.matrix(questions).mean(0),
+        )
 
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
         return self.unit(self.matrix(texts) - self.mean)

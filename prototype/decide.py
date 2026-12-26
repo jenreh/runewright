@@ -1,7 +1,9 @@
 """Workshop step. Applies logged decisions to an ontology file and checks the result again."""
+
 from __future__ import annotations
 
-import json, sys
+import json
+import sys
 from pathlib import Path
 
 import yaml
@@ -18,7 +20,9 @@ def apply(doc: dict, d: dict) -> None:
     elif d["action"] == "add":
         items.append(d["value"])
     elif d["action"] == "add_attribute":
-        next(x for x in items if x[key] == d["item"]).setdefault("attributes", []).append(d["value"])
+        next(x for x in items if x[key] == d["item"]).setdefault(
+            "attributes", []
+        ).append(d["value"])
     elif d["action"] == "remove":
         doc[d["list"]] = [x for x in items if x[key] != d["item"]]
     else:
@@ -34,5 +38,16 @@ if __name__ == "__main__":
     doc["version"] = version
     OntologyFile.model_validate(doc)
     head = f"# Drafted by the small model with prototype/draft.py, then changed by the logged decisions in {Path(decisions).name}.\n# No customer has confirmed this file, so the status of every item is proposed.\n"
-    Path(target).write_text(head + yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=220))
-    print("valid:", len(doc["types"]), "types,", len(doc["relations"]), "relations,", len(log), "decisions, version", version)
+    Path(target).write_text(
+        head + yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=220)
+    )
+    print(
+        "valid:",
+        len(doc["types"]),
+        "types,",
+        len(doc["relations"]),
+        "relations,",
+        len(log),
+        "decisions, version",
+        version,
+    )

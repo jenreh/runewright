@@ -499,15 +499,24 @@ The steps are ordinary code that calls the model for single tasks. There is no a
 
 ```python
 class Evidence(BaseModel):
-    id: str                     # hash of document, region and reader version
+    id: str  # hash of document, region and reader version
     document_id: str
     page: int | None
     bbox: tuple[float, float, float, float] | None
-    kind: Literal["prose", "table", "column", "figure", "title_block", "parts_list", "room_label", "note"]
-    text: str                   # what the model reads
-    data: dict[str, Any]        # e.g. the column profile
-    image: str | None           # path of the cropped picture
-    reader: str                 # tool, model and version
+    kind: Literal[
+        "prose",
+        "table",
+        "column",
+        "figure",
+        "title_block",
+        "parts_list",
+        "room_label",
+        "note",
+    ]
+    text: str  # what the model reads
+    data: dict[str, Any]  # e.g. the column profile
+    image: str | None  # path of the cropped picture
+    reader: str  # tool, model and version
     checked: Literal["not_needed", "confirmed", "conflict", "open"]
 ```
 
@@ -607,7 +616,9 @@ Two types that the test often confuses are compared directly. The model answers 
 
 ```python
 class SameKind(BaseModel):
-    answer: Literal["same", "a_is_a_kind_of_b", "b_is_a_kind_of_a", "different", "unsure"]
+    answer: Literal[
+        "same", "a_is_a_kind_of_b", "b_is_a_kind_of_a", "different", "unsure"
+    ]
     quote_a: str
     quote_b: str
 ```
@@ -1064,23 +1075,25 @@ Simple questions can use this without the graph. The mode `passages` needs no mo
 These are the main parts of the domain and the ports:
 
 ```python
-class Chunk(BaseModel):                 # R16, new fields have defaults
+class Chunk(BaseModel):  # R16, new fields have defaults
     id: str
     text: str
     seq: int
     source: str
-    title: str = ""                     # the name of the document, shown in answers
-    headings: tuple[str, ...] = ()      # the headings above the passage
+    title: str = ""  # the name of the document, shown in answers
+    headings: tuple[str, ...] = ()  # the headings above the passage
     page: int | None = None
-    kind: str = "text"                  # or "table", "figure"
+    kind: str = "text"  # or "table", "figure"
     language: str | None = None
 
-class Subject(BaseModel):               # R11, the type is `main` in the ontology file
+
+class Subject(BaseModel):  # R11, the type is `main` in the ontology file
     name: str
     aliases: tuple[str, ...] = ()
-    many: bool = False                  # the document describes many products
+    many: bool = False  # the document describes many products
 
-class SubjectExtractor(Protocol):       # R2 and R11, optional port next to Extractor
+
+class SubjectExtractor(Protocol):  # R2 and R11, optional port next to Extractor
     def extract_about(self, chunk: Chunk, subject: Subject) -> Extraction: ...
 ```
 
@@ -1141,7 +1154,9 @@ rag = GraphRAG.with_defaults(ontology=ontology)
 rag.bootstrap_schema()
 
 rag.ingest_rows("pumps.xlsx", mapping="tables.yaml")
-report = rag.ingest_document("manual.pdf", subject=Subject(name="P-101"), metadata={"customer": "Pump Works"})
+report = rag.ingest_document(
+    "manual.pdf", subject=Subject(name="P-101"), metadata={"customer": "Pump Works"}
+)
 rag.apply_corrections("corrections.jsonl")
 print(report.left_out)
 print(report.sample(24))
