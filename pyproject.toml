@@ -24,6 +24,7 @@ dependencies = [
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
     "runic-py>=0.8.0",
+    "runewright-ui",
 ]
 
 [dependency-groups]
@@ -63,6 +64,9 @@ include = [
 # Every folder in components/ is a package that shares this uv.lock.
 [tool.uv.workspace]
 members = ["components/*"]
+
+[tool.uv.sources]
+runewright-ui = { workspace = true }
 
 [tool.bumpversion]
 commit = false

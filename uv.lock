@@ -7,6 +7,12 @@ resolution-markers = [
     "platform_python_implementation == 'PyPy'",
 ]
 
+[manifest]
+members = [
+    "runewright",
+    "runewright-ui",
+]
+
 [[package]]
 name = "alembic"
 version = "1.20.1"
@@ -1966,6 +1972,7 @@ dependencies = [
     { name = "appkit-user" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "reflex" },
+    { name = "runewright-ui" },
     { name = "runic-py" },
     { name = "sqlalchemy" },
 ]
@@ -1995,6 +2002,7 @@ requires-dist = [
     { name = "appkit-user", specifier = ">=2.0.1" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-ui", editable = "components/runewright-ui" },
     { name = "runic-py", specifier = ">=0.8.0" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
@@ -2013,6 +2021,21 @@ dev = [
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "ty", specifier = ">=1.5.0" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
+]
+
+[[package]]
+name = "runewright-ui"
+version = "0.0.1"
+source = { editable = "components/runewright-ui" }
+dependencies = [
+    { name = "appkit-mantine" },
+    { name = "reflex" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
 ]
 
 [[package]]

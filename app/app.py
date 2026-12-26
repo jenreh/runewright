@@ -17,9 +17,11 @@ from appkit_user.user_management.pages import (
     create_password_reset_request_page,
     create_welcome_page,
 )
+from runewright_ui.design.theme import set_runewright_theme
 from starlette.types import ASGIApp
 
 from app.components.templates import app_layout, public_layout
+from app.pages.design import add_design_page
 from app.pages.users import users_page  # noqa: F401
 from app.styles import base_style, base_stylesheets
 
@@ -28,6 +30,7 @@ create_password_reset_request_page(public_layout)
 create_password_reset_confirm_page(public_layout)
 # Users who wait for an admin to approve their account are sent here.
 create_welcome_page(public_layout)
+add_design_page()
 
 
 @authenticated_page(route="/profile", title="Profil", template=app_layout)
@@ -59,6 +62,9 @@ def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
         trusted_hosts=trusted_proxy_hosts_from_env(),
     )
 
+
+# The theme goes into the provider around every page, so it is set before the app.
+set_runewright_theme()
 
 app = rx.App(
     stylesheets=base_stylesheets,

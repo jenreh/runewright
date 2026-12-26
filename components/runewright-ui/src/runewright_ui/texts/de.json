@@ -1,0 +1,11 @@
+{
+  "action.cancel": "Abbrechen",
+  "action.remove": "Entfernen",
+  "people.more": "und {count} weitere",
+  "remove.question": "{what} entfernen?",
+  "state.added": "Hinzugefügt von {person}",
+  "state.checked": "Geprüft von {person}",
+  "state.draft": "Entwurf",
+  "state.found": "Vom Modell gefunden",
+  "state.joined": "Verbunden von {person}"
+}

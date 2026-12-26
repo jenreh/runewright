@@ -6,6 +6,7 @@ from appkit_commons.configuration.configuration import ReflexConfig
 from appkit_commons.configuration.logging import init_logging
 from appkit_commons.database.configuration import DatabaseConfig
 from appkit_commons.registry import service_registry
+from runewright_ui.design.plugin import DesignPlugin
 
 from app import configuration
 
@@ -33,9 +34,12 @@ config = rx.Config(
     async_db_url=database.url,
     telemetry_enabled=False,
     show_built_with_reflex=False,
+    # The design system has no dark version yet.
+    default_color_mode="light",
     plugins=[
         rx.plugins.TailwindV4Plugin(),
         rx.plugins.RadixThemesPlugin(),
+        DesignPlugin(),
     ],
     disable_plugins=[rx.plugins.SitemapPlugin],
 )
