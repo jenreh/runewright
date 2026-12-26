@@ -14,6 +14,11 @@ The app has no default account. Set the [secrets](configuration.md#secrets) `run
 task admin:bootstrap
 ```
 
+For each value, the command first checks the configured secret provider. If the
+secret is missing there, it uses the corresponding environment variable or `.env`
+entry, `RUN_ADMIN_EMAIL` or `RUN_ADMIN_PASSWORD`. Connection and authentication
+errors in the secret provider are still reported.
+
 The password needs at least 12 characters with an upper case letter, a lower case letter, a digit and a special character. The administrator must change it when they sign in for the first time. After that, remove `run-admin-password` from the environment.
 
 You can run the command again at any time. It does nothing if there is an active administrator.
