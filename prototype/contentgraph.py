@@ -1,7 +1,7 @@
 """The part of a graph that is the same for every ontology: content nodes, metadata, ingestion and hybrid search.
 
-This file stands in for code that belongs into runic (changes R16 to R20 of the concept). A generated package only holds
-what differs between two ontologies, i.e. its classes, the output format for the model and a few settings."""
+This was the draft for runic. The changes R14 to R23 of the concept now do this inside runic, so do not build on this file.
+It stays because `measure_context.py` and `measure_answers.py` produced the numbers of section 3 with it."""
 from __future__ import annotations
 
 import hashlib, logging, math, re, unicodedata
@@ -65,6 +65,7 @@ class ContentPage(Node, labels=["ContentPage"], primary_label="ContentPage"):
 class Chunk(RunicChunk, labels=["Chunk"], primary_label="Chunk"):
     """A passage with its embedding. In runic, these fields move into the class Chunk itself."""
 
+    title: str = ""  # what the document is about, because a passage alone often says only "the device"
     kind: str = Field(default="text", index=True)
     section_path: str = ""
     page: int | None = Field(default=None, index=True)
@@ -154,7 +155,9 @@ class Embedder(Protocol):
     size: int
     mode: str
 
-    def embed_batch(self, texts: list[str]) -> list[list[float]]: ...
+    def embed_batch(self, texts: list[str]) -> list[list[float]]: ...  # passages
+
+    def embed(self, text: str) -> list[float]: ...  # a question
 
 
 @dataclass(frozen=True)
@@ -164,7 +167,7 @@ class Spec:
     name: str
     version: str
     hash: str
-    main: str | None
+    main: str
     types: dict[str, dict]  # name -> parent, key, within, attributes {name: type}
     relations: dict[str, dict]  # name -> pairs, attributes
     metadata: list[dict] = field(default_factory=list)
@@ -175,7 +178,8 @@ class Spec:
 
 
 def norm(text: str) -> str:
-    return " ".join(re.sub(r"[^\w.,/+-]", " ", unicodedata.normalize("NFKC", text).casefold()).split())
+    """A name without case and signs, so that different spellings of a name get the same key."""
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", text).lower()).split())
 
 
 def chapters(headings: list[str], seen: dict[str, list[str]]) -> list[str]:
@@ -202,7 +206,7 @@ def cut(text: str, size: int, kind: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
-def content(doc: ParsedDocument, size: int) -> dict[str, list[dict]]:
+def content(doc: ParsedDocument, size: int, title: str = "") -> dict[str, list[dict]]:
     """All content nodes and the edges between them. This step needs neither the ontology nor a model."""
     d = "d" + hashlib.sha256(doc.source.encode()).hexdigest()[:12]
     out: dict[str, list[dict]] = {"sections": [], "pages": [], "chunks": [], "edges": []}
@@ -225,7 +229,7 @@ def content(doc: ParsedDocument, size: int) -> dict[str, list[dict]]:
             out["pages"].append({"id": pages[block.page], "number": block.page, "source": doc.source})
             link("HAS_PAGE", d, pages[block.page])
         for part in cut(block.text, size, block.kind):
-            c = {"id": f"{d}-c{len(out['chunks'])}", "text": part, "source": doc.source, "seq": len(out["chunks"]), "kind": block.kind, "section_path": " > ".join(path), "page": block.page,
+            c = {"id": f"{d}-c{len(out['chunks'])}", "text": part, "source": doc.source, "title": title or doc.title, "seq": len(out["chunks"]), "kind": block.kind, "section_path": " > ".join(path), "page": block.page,
                  "language": doc.language, "text_hash": hashlib.sha256(part.encode()).hexdigest()[:16], "block": i}
             out["chunks"].append(c)
             link("HAS_CHUNK", above, c["id"])
@@ -289,9 +293,10 @@ class GraphPipeline:
             report.written["unchanged"] += 1
             return report
         self.remove(doc.source)
-        parts = content(doc, self.spec.content.get("chunk_size", 1200))
+        about = self.subject(doc) if self.subject else {"name": doc.title, "aliases": []}
+        parts = content(doc, self.spec.content.get("chunk_size", 1200), about["name"])
         self._write_content(doc, parts, new, report)
-        self._write_facts(doc, parts, report)
+        self._write_facts(doc, parts, about, report)
         return report
 
     def remove(self, source: str) -> None:
@@ -310,12 +315,12 @@ class GraphPipeline:
         known = {m["name"]: m for m in self.spec.metadata}
         mine = {}
         for k, v in doc.metadata.items():
-            value = convert(str(v), known[k]["type"]) if k in known and "document" in known[k]["on"] else None
+            value = convert(str(v), known[k]["type"]) if k in known and "document" in known[k]["applies_to"] else None
             mine[k] = value
             if value is None:
                 report.left_out.append(("metadata that the ontology does not name, or with a wrong type", f"{k} = {v}"))
         mine = {k: v for k, v in mine.items() if v is not None}
-        copied = {k: v for k, v in mine.items() if "passage" in known[k]["on"]}
+        copied = {k: v for k, v in mine.items() if "passage" in known[k]["applies_to"]}
         self.run("CREATE (n:ContentDocument {id: $id}) SET n += $p", id=d, p={"title": doc.title, "source": doc.source, "language": doc.language, "media_type": doc.media_type, "text_hash": text_hash, "ontology_version": self.spec.version, "created_at": NOW(), **mine})
         vectors = self.embedder.embed_batch([self.embedded_text(c) for c in parts["chunks"]])
         for label, rows in (("ContentSection", parts["sections"]), ("ContentPage", parts["pages"])):
@@ -331,11 +336,11 @@ class GraphPipeline:
 
     @staticmethod
     def embedded_text(chunk: dict) -> str:
-        """The headings are part of the embedded text, because a passage alone often says only "the device"."""
+        """The headings are part of the embedded text. The title is not, because it is the same for all passages of a document and makes them alike."""
         return "\n".join(filter(None, [chunk["section_path"], chunk["text"]]))
 
-    def _write_facts(self, doc: ParsedDocument, parts: dict, report: Report) -> None:
-        spec, about = self.spec, self.subject(doc) if self.subject else {"name": doc.title, "aliases": []}
+    def _write_facts(self, doc: ParsedDocument, parts: dict, about: dict, report: Report) -> None:
+        spec = self.spec
         within = {n for n, t in spec.types.items() if t["within"]}
         measured = {n for n, t in spec.types.items() if "value" in t["attributes"]}
         same = {norm(a): about["name"] for a in [*about["aliases"], *about.get("titles", []), about["name"]]}
@@ -444,7 +449,7 @@ def bm25(texts: dict[str, str], question: str) -> list[str]:
     bags = {k: Counter(words(t)) for k, t in texts.items()}
     often, n = Counter(w for b in bags.values() for w in b), len(bags)
     mean = sum(b.total() for b in bags.values()) / max(1, n)
-    ask = set(words(question))
+    ask = sorted(set(words(question)))  # the order must be fixed, else the sum differs in the last digit
     points = {k: sum(math.log(1 + (n - often[w] + 0.5) / (often[w] + 0.5)) * b[w] * 2.2 / (b[w] + 1.2 * (0.25 + 0.75 * b.total() / mean)) for w in ask if w in b) for k, b in bags.items()}
     return sorted((k for k in points if points[k] > 0), key=lambda k: (-points[k], k))
 
@@ -456,7 +461,7 @@ class Found:
     facts: list[str]
 
     def text(self) -> str:
-        blocks = [f"[{p['source']}{', S. ' + str(p['page']) if p['page'] else ''}] {p['section_path']}\n{p['text']}" for p in self.passages]
+        blocks = [f"[{p['title']}{', S. ' + str(p['page']) if p['page'] else ''}] {p['section_path']}\n{p['text']}" for p in self.passages]
         return "\n\n".join([*blocks, *(["Fakten:\n" + "\n".join(self.facts)] if self.facts else [])])
 
 
@@ -467,19 +472,23 @@ class HybridSearch:
         self.p, self.settings = pipeline, pipeline.spec.content
 
     def words(self, question: str, k: int, where: str, params: dict) -> list[str]:
-        ask = "|".join(dict.fromkeys(w for w in re.findall(r"\w+", question.lower()) if len(w) > 1 and w not in STOP_WORDS))
+        """Every word is searched alone, so no sign can change the meaning of the search. A rare word counts more than a common one.
+        The score of FalkorDB is not used, because it differs between two runs with the same data."""
+        ask = list(dict.fromkeys(w for w in re.findall(r"\w+", question.lower()) if len(w) > 1 and w not in STOP_WORDS))
         if not ask:
             return []
-        rows = self.p.run(f"CALL db.idx.fulltext.queryNodes('Chunk', $q) YIELD node AS c, score {where} RETURN c.id, c.section_path, c.text ORDER BY score DESC LIMIT 200", q=ask, **params)
+        rows = self.p.run("MATCH (c:Chunk) WITH count(c) AS n UNWIND $w AS w CALL db.idx.fulltext.queryNodes('Chunk', w) YIELD node AS c WITH n, w, collect(DISTINCT c) AS found "
+                          "WITH found, log(1 + (n - size(found) + 0.5) / (size(found) + 0.5)) AS rare UNWIND found AS c WITH c, sum(rare) AS weight "
+                          f"{where} RETURN c.id, c.section_path, c.text ORDER BY weight DESC, c.id LIMIT 200", w=ask, **params)
         return bm25({i: f"{s}\n{t}" for i, s, t in rows}, question)[:k]
 
     def meaning(self, question: str, k: int, where: str, params: dict) -> list[str]:
         wide = k * 8 if where else k  # the filter works after the search, so more hits are needed
-        rows = self.p.run(f"CALL db.idx.vector.queryNodes('Chunk', 'embedding', {int(wide)}, vecf32($v)) YIELD node AS c, score {where} RETURN c.id ORDER BY score LIMIT {int(k)}", v=self.p.embedder.embed_batch([question])[0], **params)
+        rows = self.p.run(f"CALL db.idx.vector.queryNodes('Chunk', 'embedding', {int(wide)}, vecf32($v)) YIELD node AS c, score {where} RETURN c.id ORDER BY score LIMIT {int(k)}", v=self.p.embedder.embed(question), **params)
         return [r[0] for r in rows]
 
-    def find(self, question: str, k: int = 10, *, way: str = "both", only: dict[str, Any] | None = None) -> list[str]:
-        allowed = {"source", "kind", "language", "page"} | {m["name"] for m in self.p.spec.metadata if "passage" in m["on"]}
+    def find(self, question: str, k: int = 10, *, way: str = "both", only: dict[str, Any] | None = None, each: int = 0) -> list[str]:
+        allowed = {"source", "kind", "language", "page"} | {m["name"] for m in self.p.spec.metadata if "passage" in m["applies_to"]}
         if wrong := set(only or {}) - allowed:
             raise ValueError(f"no filter for {sorted(wrong)}, only for {sorted(allowed)}")
         where = "WHERE " + " AND ".join(f"c.{name} = $only_{name}" for name in only) if only else ""
@@ -489,7 +498,17 @@ class HybridSearch:
         for found in lists:
             for i, c in enumerate(found):
                 points[c] += 1 / (61 + i)
-        return sorted(points, key=lambda c: (-points[c], c))[:k]
+        ranked, first, seen = sorted(points, key=lambda c: (-points[c], c)), [], Counter()
+        for c in ranked if each and not self.named(question) else []:  # every document first gets its own best hits, so that none is left out
+            seen[c.rsplit("-", 1)[0]] += 1
+            if seen[c.rsplit("-", 1)[0]] <= each:
+                first.append(c)
+        return list(dict.fromkeys([*first, *ranked]))[:k]
+
+    def named(self, question: str) -> bool:
+        """True if the question holds the title of a document. Then it does not ask about all documents."""
+        ask = f" {norm(question)} "
+        return any(f" {norm(t)} " in ask for (t,) in self.p.run("MATCH (c:Chunk) RETURN DISTINCT c.title") if norm(t))
 
     def around(self, hits: list[str], *, before: int = 1, after: int = 1, page: bool = False, chapter: bool = False) -> list[str]:
         """The hits together with their neighbors, in the order of the best hit."""
@@ -513,9 +532,11 @@ class HybridSearch:
                           "RETURN a.type, a.name, type(r), b.type, b.name, b.value, r.documents", h=hits, n=limit)
         return [f"{at} {a} {rel} {bt} {b}{' = ' + v if v else ''} [{', '.join(dict.fromkeys(d))}]" for at, a, rel, bt, b, v, d in rows]
 
-    def search(self, question: str, k: int = 10, *, way: str = "both", only: dict | None = None, page: bool = False, chapter: bool = False, facts: int = 0, **around: int) -> Found:
-        hits = self.find(question, k, way=way, only=only)
-        wide = {"before": self.settings.get("before", 1), "after": self.settings.get("after", 1), **around}
-        ids = self.around(hits, page=page, chapter=chapter, **wide)
-        rows = {r[0]: dict(zip(("id", "source", "page", "section_path", "text"), r)) for r in self.p.run("MATCH (c:Chunk) WHERE c.id IN $h RETURN c.id, c.source, c.page, c.section_path, c.text", h=ids)}
+    def search(self, question: str, k: int = 10, *, way: str = "both", only: dict | None = None, page: bool = False, chapter: bool = False, facts: int = 0, around: int | None = None, each: int = 0, **steps: int) -> Found:
+        """`around` is the number of the best hits that get their neighbors. The other hits stay as they are."""
+        hits = self.find(question, k, way=way, only=only, each=each)
+        best = hits[:around]
+        wide = {"before": self.settings.get("before", 1), "after": self.settings.get("after", 1), **steps}
+        ids = list(dict.fromkeys([*self.around(best, page=page, chapter=chapter, **wide), *hits]))
+        rows = {r[0]: dict(zip(("id", "source", "title", "page", "section_path", "text"), r)) for r in self.p.run("MATCH (c:Chunk) WHERE c.id IN $h RETURN c.id, c.source, c.title, c.page, c.section_path, c.text", h=ids)}
         return Found(hits, [rows[i] for i in ids], self.facts(hits, facts) if facts else [])

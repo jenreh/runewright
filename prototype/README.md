@@ -26,6 +26,8 @@ It is research code, so it has no tests and no user interface. The product needs
 | Find gaps | `gaps.py` | Lists things without a relation and values without an attribute | no |
 | Compare in pairs | `pairwise.py` | The first design for merging terms, kept as evidence that it failed | yes |
 | Sample | `sample.py` | Prints random facts with their source text for a check by a person | no |
+| Ask runic | `run_runic.py` | Loads a set into the new runic and asks all questions or lists there | yes |
+| Compare contexts | `measure_context.py`, `measure_answers.py` | Compares the length of passages, the search and the text around a hit | only the second |
 
 `project.py` and `llm.py` are shared by all steps. Each project has a folder in `projects`:
 
@@ -78,11 +80,28 @@ For the test sets, replace `all 1` with `fourth 3`, which means the fourth set w
 
 Each answer is stored under a hash of the model, the prompt and the number of the run. A second start therefore costs nothing if nothing has changed. One full extraction takes about five minutes with Haiku 5.5. It cost about $0.80 for the SICK manuals, $1.20 for the policies and $1.90 for the STULZ manuals. If the usage limit is reached, the scripts stop. Run the same command again later.
 
+## Run a set through runic
+
+`run_runic.py` needs the branch `feature/rag-ontology-graph` of runic. It uses the stored readings of the small model, so only the questions need new calls:
+
+```bash
+export PYTHONPATH=<folder of runic> RUNEWRIGHT_CACHE=runs/cache
+python run_runic.py runs/sick ../examples/sick-manuals.ontology.yaml build
+python run_runic.py runs/sick ../examples/sick-manuals.ontology.yaml answers
+python run_runic.py runs/sick ../examples/sick-manuals.ontology.yaml lists
+```
+
+`build` prints the size of the graph, its gaps, what was left out, and whether a second ingestion changes anything. `answers` and `lists` write their results into the run folder. The environment variable `WORKERS` limits the calls at the same time.
+
+The vectors come from a small model of macOS, see `embed/`. A good embedding model should find more.
+
+`generate.py`, `contentgraph.py`, `run_generated.py` and `test_generated.py` were the draft of the generator and of the content layer. runic now has both, so use `python -m runic.rag generate` for new packages. The two scripts that compare contexts still need the draft.
+
 ## Limits
 
 - The readers handle PDF and Word files only and do not look at pictures.
 - The quality of scanned text is not checked.
 - Rows of a damaged table are left out if their columns are not certain. Tables that contain only numbers are not loaded into the graph.
-- Typed relations are written with Cypher, because runic 0.8.0 only writes `RELATES_TO`.
-- The text search finds words only and uses no embeddings. The present hybrid mode of runic was not tested.
+- `load.py` writes typed relations with Cypher, because runic 0.8.0 only writes `RELATES_TO`.
+- The text search in `load.py` finds words only and uses no embeddings.
 - `extract.py` asks three times for the mapping of each table. The mapping is not stored in a file that a person can edit.

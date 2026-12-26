@@ -109,8 +109,7 @@ def only_numbers(e: dict, several: set[str]) -> bool:
 
 def main_type(o: OntologyFile) -> str:
     """The type of the thing that one document describes."""
-    owners = Counter(t.within for t in o.usable() if t.within)
-    return o.main or (owners.most_common(1)[0][0] if owners else "")
+    return o.main_type()
 
 
 def subjects(records: list[dict], project: dict) -> dict[str, dict]:

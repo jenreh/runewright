@@ -1,0 +1,102 @@
+# Example of the Runewright ontology file. All content is invented.
+format: runewright/1
+id: pump-station
+version: 0.4.0
+languages: [en, de]
+
+questions:
+  - {id: q1, priority: must, text: "Which machines stand in a given room?", paths: [[Equipment, LOCATED_IN, Room]]}
+  - {id: q2, priority: must, text: "Which parts of a machine are made of a given material?", paths: [[Equipment, PART_OF, Component, MADE_OF, Material]]}
+  - {id: q3, priority: must, text: "Which drawing shows a given part?", paths: [[Component, SHOWN_IN, Document]]}
+  - {id: q4, priority: should, text: "Which standards apply to a machine?", paths: [[Equipment, MUST_MEET, Standard]]}
+
+types:
+  - id: t01
+    name: Equipment
+    label: {en: Machine, de: Maschine}
+    definition: A machine, or a frame that carries machines, with its own tag number.
+    not: A part inside a machine is a Component.
+    examples: [gearbox GB-7, test bench TB-4]
+    key: tag
+    attributes:
+      - {name: tag, type: text}
+      - {name: nominal_pressure, type: number, unit: bar}
+      - {name: max_flow, type: number, unit: m3/h}
+    status: agreed
+  - id: t02
+    name: Component
+    label: {en: Part, de: Bauteil}
+    definition: A single part that is built into a machine and has no tag number.
+    not: A machine with a tag number is Equipment.
+    examples: [coupling guard]
+    attributes:
+      - {name: diameter, type: number, unit: mm}
+      - {name: minimum_life, type: number, unit: h}
+    status: agreed
+  - id: t03
+    name: Material
+    label: {en: Material, de: Werkstoff}
+    definition: What a part is made of, often given as a material number.
+    examples: [S235JR]
+    key: number
+    attributes:
+      - {name: number, type: text}
+      - {name: tensile_strength, type: number, unit: MPa}
+    status: agreed
+  - id: t04
+    name: Place
+    label: {en: Place, de: Ort}
+    definition: A part of a building or site.
+    abstract: true
+    status: agreed
+  - {id: t05, name: Building, parent: Place, label: {en: Building, de: Gebäude}, definition: A whole building., examples: [workshop 3], status: agreed}
+  - {id: t06, name: Storey, parent: Place, label: {en: Storey, de: Geschoss}, definition: One level of a building., examples: [second floor], status: agreed}
+  - id: t07
+    name: Room
+    parent: Place
+    label: {en: Room, de: Raum}
+    definition: A room or hall that people can enter.
+    examples: [hall 7]
+    key: number
+    attributes:
+      - {name: number, type: text}
+      - {name: floor_area, type: number, unit: m2}
+    status: agreed
+  - id: t08
+    name: Document
+    label: {en: Document, de: Dokument}
+    definition: A drawing, manual, list or report.
+    not: A published norm is a Standard.
+    examples: [drawing 0815-01]
+    key: number
+    attributes:
+      - {name: number, type: text}
+      - {name: revision, type: text}
+    status: agreed
+  - id: t09
+    name: Standard
+    label: {en: Standard, de: Norm}
+    definition: A published norm that must be met.
+    not: A single limit value is an attribute.
+    examples: [EN 10204]
+    key: number
+    attributes:
+      - {name: number, type: text}
+    status: proposed
+
+relations:
+  - {id: r01, name: PART_OF, label: {en: is part of, de: ist Teil von}, pairs: [[Component, Equipment], [Equipment, Equipment]], definition: The source is built into or mounted on the target., status: agreed, attributes: [{name: quantity, type: number}]}
+  - {id: r02, name: DRIVEN_BY, label: {en: is driven by, de: wird angetrieben von}, pairs: [[Equipment, Equipment]], definition: The target supplies the motion., status: agreed}
+  - {id: r03, name: LOCATED_IN, label: {en: stands in, de: steht in}, pairs: [[Equipment, Room], [Room, Storey], [Storey, Building]], definition: The source is inside the target., status: agreed}
+  - {id: r04, name: MADE_OF, label: {en: is made of, de: besteht aus}, pairs: [[Component, Material], [Equipment, Material]], definition: The material of the source., status: agreed}
+  - {id: r05, name: SHOWN_IN, label: {en: is shown in, de: ist dargestellt in}, pairs: [[Component, Document], [Equipment, Document]], definition: The document shows or describes the source., status: agreed}
+  - {id: r06, name: MUST_MEET, label: {en: must meet, de: muss erfüllen}, pairs: [[Component, Standard], [Equipment, Standard]], definition: The standard applies to the source., status: proposed}
+
+# Both parts below are optional. The content layer with documents, sections, pages and passages is always generated.
+metadata:
+  - {name: customer, type: text, applies_to: [document, passage]}
+  - {name: valid_from, type: date, applies_to: [document]}
+  - {name: cost_center, type: text, applies_to: [thing]}
+  - {name: checked_by, type: text, applies_to: [relation]}
+
+content: {chunk_size: 1200, before: 1, after: 1, language: en}

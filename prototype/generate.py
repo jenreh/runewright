@@ -1,4 +1,4 @@
-"""Turns an ontology file into a Python package for runic. This stands in for the command `runic rag generate` (change R18 of the concept).
+"""Turns an ontology file into a Python package for runic. This was the draft for the command `python -m runic.rag generate` (change R22 of the concept). Use that command. The packages in `examples/generated` come from it.
 
 python generate.py <ontology.yaml> <target folder> [--check]
 
@@ -57,20 +57,20 @@ def targets(o: OntologyFile, relation, source: str) -> str:
 def models(o: OntologyFile, head: str) -> str:
     rels = [r for r in o.relations if r.status != "rejected"]
     names = [t.name for t in o.usable()]
-    document = [m for m in o.metadata if "document" in m.on]
-    passage = [m for m in o.metadata if "passage" in m.on]
+    document = [m for m in o.metadata if "document" in m.applies_to]
+    passage = [m for m in o.metadata if "passage" in m.applies_to]
     out = [head, '"""Classes of the graph. The ontology defines the things and relations, and the content nodes are always the same."""', "from __future__ import annotations", ""]
     if any(a.type == "date" for x in [*o.types, *rels] for a in x.attributes) or any(m.type == "date" for m in o.metadata):
         out += ["from datetime import date", ""]
     out += ["import contentgraph as content", "from runic import ogm", "", "# Content nodes. Every thing and every relation leads to these.", ""]
-    own = {"ContentDocument": document, "Chunk": passage, "Thing": [m for m in o.metadata if "thing" in m.on]}
+    own = {"ContentDocument": document, "Chunk": passage, "Thing": [m for m in o.metadata if "thing" in m.applies_to]}
     out += [f"{n} = content.{n}" for n in [*STANDARD_CONTENT, "Thing", "Mention"] if not own.get(n)]
     for name, extra in own.items():
         if extra:
             label = "Entity" if name == "Thing" else name
             out += ["", "", "@content.use", f"class {name}(content.{name}, labels=[{label!r}], primary_label={label!r}):", '    """With the metadata of the project."""', "", *fields(extra)]
     out += ["", "", "# Relations"]
-    shared = [m for m in o.metadata if "relation" in m.on]
+    shared = [m for m in o.metadata if "relation" in m.applies_to]
     for r in rels:
         out += ["", "", f"class {camel(r.name)}(content.Fact, type={r.name!r}):", doc(f"{r.definition} Allowed: " + "; ".join(f"{a} to {b}" for a, b in r.pairs) + "."), *([""] if r.attributes or shared else []), *fields([*r.attributes, *shared])]
     out += ["", "", "# Things"]
@@ -115,7 +115,7 @@ def spec(o: OntologyFile, digest: str) -> dict:
 def pipeline(o: OntologyFile, head: str, digest: str) -> str:
     s = spec(o, digest)
     return "\n".join([head, '"""Connects the ontology with the ingestion and the hybrid search of runic."""', "from __future__ import annotations", "", "from typing import Any", "", "import contentgraph as content", "", "from . import custom, models", "",
-        "SPEC = content.Spec(", f"    name={o.id!r},", f"    version={o.version!r},", f"    hash={digest!r},", f"    main={o.main!r},", *(f"    {k}={literal(v, 4)}," for k, v in s.items()), ")", "", "",
+        "SPEC = content.Spec(", f"    name={o.id!r},", f"    version={o.version!r},", f"    hash={digest!r},", f"    main={o.main_type()!r},", *(f"    {k}={literal(v, 4)}," for k, v in s.items()), ")", "", "",
         "def create(driver: Any, *, embedder: content.Embedder, extractor: content.Extractor, **options: Any) -> content.GraphPipeline:",
         '    """The pipeline that reads documents into the graph. Run the migration first."""',
         "    pipeline = content.GraphPipeline(driver, SPEC, models.ALL, embedder=embedder, extractor=extractor, **options)", "    pipeline.bootstrap()", "    return custom.adjust(pipeline)", "", "",
@@ -124,11 +124,12 @@ def pipeline(o: OntologyFile, head: str, digest: str) -> str:
 
 def migration(o: OntologyFile, head: str, digest: str) -> str:
     ranges = [("Entity", p) for p in ("type", "method", "review")] + [("Chunk", p) for p in ("source", "kind", "page")] + [(n, "source") for n in ("ContentDocument", "ContentSection", "ContentPage")]
-    ranges += [("ContentDocument", m.name) for m in o.metadata if "document" in m.on] + [("Chunk", m.name) for m in o.metadata if "passage" in m.on] + [(t.name, t.key) for t in o.usable() if t.key]
+    ranges += [("ContentDocument", m.name) for m in o.metadata if "document" in m.applies_to] + [("Chunk", m.name) for m in o.metadata if "passage" in m.applies_to] + [(t.name, t.key) for t in o.usable() if t.key]
     unique = [("Entity", "canonical_key"), ("Chunk", "id"), ("ContentDocument", "id"), ("ContentSection", "id"), ("ContentPage", "id")]
-    language = {"de": "german", "en": "english", "fr": "french", "es": "spanish", "it": "italian"}.get(o.content.language or "")
-    full = [("Entity", ["name", "description", "alias_text"]), ("Chunk", ["text"])]
-    up = [f"    op.create_range_index({a!r}, {b!r})" for a, b in [*unique, *ranges]] + [f"    op.create_constraint(\"UNIQUE\", \"NODE\", {a!r}, [{b!r}])" for a, b in unique]
+    language = {"de": "german", "en": "english", "fr": "french", "es": "spanish", "it": "italian"}.get(o.content.language or (o.languages[0] if o.languages else ""))
+    full = [("Entity", ["name", "description", "alias_text"]), ("Chunk", ["text", "section_path"])]
+    # create_constraint of runic already creates the range index on FalkorDB
+    up = [f"    op.create_range_index({a!r}, {b!r})" for a, b in ranges] + [f"    op.create_constraint(\"UNIQUE\", \"NODE\", {a!r}, [{b!r}])" for a, b in unique]
     up += [f"    op.create_fulltext_index({a!r}, {', '.join(map(repr, p))}{f', language={language!r}' if language and a == 'Chunk' else ''})" for a, p in full]
     down = [f"    op.drop_fulltext_index({a!r}, {', '.join(map(repr, p))})" for a, p in full] + [f"    op.drop_constraint(\"UNIQUE\", \"NODE\", {a!r}, [{b!r}])" for a, b in unique] + [f"    op.drop_range_index({a!r}, {b!r})" for a, b in [*unique, *ranges]]
     return "\n".join([head, f'"""Indexes for {o.id} {o.version}. The vector index depends on the embedding model, so the pipeline creates it."""', "from typing import Any", "", f"message = {'indexes for ' + o.id + ' ' + o.version!r}", f"revision = {digest[:12]!r}", "down_revision = None", "branch_labels: list[str] = []", "depends_on: list[str] = []", "irreversible = False", "snapshot = False", "", "",

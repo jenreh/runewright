@@ -26,7 +26,7 @@ class Attribute(Strict):
 class Metadata(Attribute):
     """A field of the project that is not part of the ontology, e.g. the customer of a document. A field of a document can be copied to its passages, so that a search can filter by it."""
 
-    on: list[Literal["document", "passage", "thing", "relation"]]
+    applies_to: list[Literal["document", "passage", "thing", "relation"]] = Field(min_length=1)  # the short word "on" is not possible, because YAML reads it as true
 
 
 class Content(Strict):
@@ -35,7 +35,7 @@ class Content(Strict):
     chunk_size: int = Field(1200, ge=200)
     before: int = Field(1, ge=0, le=5)
     after: int = Field(1, ge=0, le=5)
-    language: str | None = None
+    language: str | None = None  # of the word index, the first of `languages` if it is missing
 
 
 class EntityType(Strict):
@@ -118,6 +118,11 @@ class OntologyFile(Strict):
                 assert (a, b) in pairs or (b, a) in pairs, f"{q.id}: no {a} {rel} {b}"
                 steps.popleft(), steps.popleft()
         return self
+
+    def main_type(self) -> str:
+        """The type of the thing that one document describes. Without `main` it is the type that owns most other types."""
+        owners = [t.within for t in self.usable() if t.within]
+        return self.main or (max(dict.fromkeys(owners), key=owners.count) if owners else "")
 
     def usable(self) -> list[EntityType]:
         return [t for t in self.types if not t.abstract and t.status != "rejected"]

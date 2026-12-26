@@ -16,6 +16,8 @@ class LocalEmbedder:
         self.mode, self.size = mode, 640 if mode == "sentence" else 512
         self.file = (store or HERE.parent / "runs" / "cache") / f"vectors-{mode}.npz"
         self.known: dict[str, np.ndarray] = {}
+        self.mean: np.ndarray | float = 0.0
+        self.ask: np.ndarray | float = 0.0
         if self.file.exists():
             data = np.load(self.file)
             self.known = dict(zip(data["keys"].tolist(), data["vectors"]))
@@ -31,8 +33,17 @@ class LocalEmbedder:
             np.savez(self.file, keys=np.array(list(self.known)), vectors=np.array(list(self.known.values())))
         return np.array([self.known[k] for k in keys])
 
+    def center(self, passages: list[str], questions: list[str]) -> None:
+        """All vectors of this model point in nearly the same direction. The mean is taken away, so that the differences count.
+        Questions have a mean of their own, because they are short. The project questions of the ontology give it."""
+        self.mean, self.ask = self.matrix(passages).mean(0), self.matrix(questions).mean(0)
+
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
-        return self.matrix(texts).tolist()
+        return self.unit(self.matrix(texts) - self.mean)
+
+    @staticmethod
+    def unit(v: np.ndarray) -> list[list[float]]:
+        return (v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-9)).tolist()
 
     def embed(self, text: str) -> list[float]:
-        return self.embed_batch([text])[0]
+        return self.unit(self.matrix([text]) - self.ask)[0]
