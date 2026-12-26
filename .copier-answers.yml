@@ -1,0 +1,28 @@
+# This file is managed by Copier; do not edit by hand.
+# It records your answers so `copier update` can pull future template changes.
+_commit: v2.0.0
+_src_path: gh:jenreh/project-kit-template
+agent_plugins:
+- jenreh
+- mattpocock
+author_name: Jens Rehpöhler
+coding_agents:
+- claude
+- copilot
+- codex
+create_github_repo: true
+db_name: runewright-db
+devcontainer_docker: true
+github_owner: jenreh
+github_visibility: public
+include_docker: true
+include_docs: true
+include_graph: true
+include_terraform: false
+project_description: A reflex.dev / AppKit web application.
+project_name: runewright
+project_type: reflex
+python_version: '3.14'
+secret_prefix: run
+use_appkit_vault: true
+use_devcontainer: true

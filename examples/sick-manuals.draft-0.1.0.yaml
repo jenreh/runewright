@@ -1,0 +1,378 @@
+# Draft of the small model before any decision. Written by prototype/draft.py.
+format: runewright/1
+id: sick-manuals
+version: 0.1.0
+languages:
+- en
+- de
+questions:
+- id: q1
+  text: Aus welchen Komponenten besteht ein Produkt oder Sicherheitssystem?
+  priority: must
+  paths:
+  - - Device
+    - CONSISTS_OF_DEVICE
+    - Device
+    - HAS_COMPONENT
+    - Component
+- id: q2
+  text: Welches Zubehör passt zu einem Produkt?
+  priority: must
+  paths:
+  - - Device
+    - HAS_ACCESSORY
+    - Accessory
+- id: q3
+  text: Welche Normen erfüllt ein Produkt?
+  priority: must
+  paths:
+  - - Device
+    - COMPLIES_WITH
+    - Standard
+- id: q4
+  text: Welche technischen Daten hat ein Produkt, z. B. Versorgungsspannung oder Schutzart?
+  priority: must
+  paths:
+  - - Device
+    - HAS_SPECIFICATION
+    - Specification
+- id: q5
+  text: Was bedeutet eine Störungsanzeige, und wie wird die Störung behoben?
+  priority: must
+  paths:
+  - - Device
+    - HAS_INDICATOR
+    - Indicator
+    - SIGNALS_FAULT
+    - Fault
+    - RESOLVES_FAULT
+    - Procedure
+- id: q6
+  text: Welche Anschlüsse und Schnittstellen hat ein Produkt, und wofür sind sie da?
+  priority: must
+  paths:
+  - - Device
+    - HAS_INTERFACE
+    - Interface
+    - TRANSFERS_PARAMETER
+    - Specification
+- id: q7
+  text: Welche Software oder Firmware braucht ein Produkt?
+  priority: should
+  paths:
+  - - Device
+    - HAS_SOFTWARE
+    - Software
+- id: q8
+  text: Welche Gefahren bestehen bei einer Tätigkeit, und wer darf sie ausführen?
+  priority: should
+  paths:
+  - - Role
+    - IS_AUTHORIZED_TO_PERFORM
+    - Procedure
+    - CAUSES_HAZARD
+    - Hazard
+types:
+- id: t01
+  name: Device
+  label:
+    en: Device
+    de: Produkt
+  definition: A physical product, machine or complete safety system that SICK sells with its own article number and that is ordered and installed as one unit, including controllers, sensors and safeguards.
+  not: 'Component: a part without its own article number that sits inside a device; Device is the orderable unit, so a sensor, camera or safety controller with its own article number is a Device, not a Component.'
+  examples:
+  - Lichtgitter
+  key: article_number
+  attributes:
+  - name: article_number
+    type: text
+  status: proposed
+- id: t02
+  name: Component
+  label:
+    en: Component
+    de: Bauteil
+  definition: A physical part built into a device, such as a housing, mirror, optical module, circuit board or heat sink, that has no article number of its own and is never ordered alone.
+  not: 'Device: a product with its own article number; Indicator: LEDs and displays that show status to the user are always Indicators, never Components.'
+  examples:
+  - Kühlkörper
+  within: Device
+  attributes: []
+  status: proposed
+- id: t03
+  name: Accessory
+  label:
+    en: Accessory
+    de: Zubehör
+  definition: An optional part with its own article number that is sold separately and added to an existing device, such as a mounting bracket, reflector foil, cable or distributor.
+  not: 'Component: a part built into the device that has no article number and is not ordered separately; Device: a complete unit that works on its own, whereas an accessory only adds to a device, even if it is a distributor
+    such as a Y-Verteiler or CDB.'
+  examples:
+  - Schutzscheibe
+  key: article_number
+  attributes:
+  - name: article_number
+    type: text
+  status: proposed
+- id: t04
+  name: Standard
+  label:
+    en: Standard
+    de: Norm
+  definition: A published technical standard, EU directive or legal workplace regulation that a device is declared to meet or that applies to its use.
+  not: 'Role: a person or organization with a responsibility; a Standard is a written rule and never a party.'
+  examples:
+  - EN 62061
+  attributes: []
+  status: proposed
+- id: t05
+  name: Specification
+  label:
+    en: Specification
+    de: Technische Daten
+  definition: A named technical value, setting or function of a device, such as supply voltage, protection class, response time, operating mode, parameter setting, averaging or safety function.
+  not: 'Interface: a physical port, signal input or protocol; a Specification is the value or setting itself, e.g. the voltage or MODE 1.1, not the pin or handshake it is applied to.'
+  examples:
+  - Betriebstemperatur
+  within: Device
+  attributes:
+  - name: value
+    type: text
+  - name: condition
+    type: text
+  status: proposed
+- id: t06
+  name: Interface
+  label:
+    en: Interface
+    de: Schnittstelle
+  definition: A physical port, connector, signal input, communication protocol, command set, telegram or data structure through which a device exchanges data, signals or commands with other devices.
+  not: 'Specification: a value such as supply voltage, not a port; Cable: the wire plugged into the port, while the Interface is the port or signal itself; Procedure: a task performed on a device, whereas a handshake or EDM
+    contactor signal is an Interface.'
+  examples:
+  - USB-Anschluss
+  within: Device
+  attributes:
+  - name: terminal_designation
+    type: text
+  - name: pin_number
+    type: text
+  - name: signal
+    type: text
+  - name: function
+    type: text
+  status: proposed
+- id: t07
+  name: Fault
+  label:
+    en: Fault
+    de: Störung
+  definition: An error state of a device, including its error status, that is reported with a fault code, has a cause and has a defined remedy or required reset.
+  not: 'Indicator: the LED or display that shows the fault; a Fault is the error condition itself.'
+  examples:
+  - Drahtbruch
+  within: Device
+  attributes:
+  - name: fault_or_malfunction
+    type: text
+  - name: possible_causes
+    type: text
+  - name: possible_measures
+    type: text
+  status: proposed
+- id: t08
+  name: Indicator
+  label:
+    en: Indicator
+    de: Anzeige
+  definition: A LED, display or signal lamp on a device that shows its status or reports a fault to the user; it is an output for the user, not a part or port.
+  not: 'Component: a mechanical or electronic part without a user display; Fault: the error state that the Indicator shows. A LED or display is always an Indicator, never a Component.'
+  examples:
+  - Blinkcode der Statusanzeige
+  within: Device
+  attributes:
+  - name: meaning
+    type: text
+  - name: led_state
+    type: text
+  - name: led_color
+    type: text
+  status: proposed
+- id: t09
+  name: Hazard
+  label:
+    en: Hazard
+    de: Gefahr
+  definition: A danger that can injure or harm people during use, installation or service of a device or machine, including the signal word (GEFAHR, WARNUNG, VORSICHT) that marks its severity.
+  not: 'Procedure: the activity that creates the risk; a Hazard is the danger itself.'
+  examples:
+  - Quetschgefahr
+  attributes: []
+  status: proposed
+- id: t10
+  name: Role
+  label:
+    en: Role
+    de: Rolle
+  definition: A group of people or an organization with a defined responsibility, such as operator, manufacturer or qualified electrician.
+  not: 'Procedure: the task itself; a Role states who is allowed to carry it out.'
+  examples:
+  - Servicetechniker
+  attributes: []
+  status: proposed
+- id: t11
+  name: Software
+  label:
+    en: Software
+    de: Software
+  definition: A program, firmware, software module, configuration file or software license that runs on or configures a device; it is never physical hardware.
+  not: 'Component: a physical part such as a housing; a Software module is code that runs on the device, e.g. a Generic Ethernet Module.'
+  examples:
+  - Parametriersoftware
+  attributes: []
+  status: proposed
+- id: t12
+  name: Procedure
+  label:
+    en: Procedure
+    de: Tätigkeit
+  definition: A defined task, service or protective measure performed on a device, such as installation, testing, repair, grounding, a cybersecurity measure or a protection concept.
+  not: 'Interface: a port, protocol or signal such as a byte handshake or the EDM contactor check; Hazard: the danger that may result from the task; Role: the person who is allowed to perform it; a Procedure is the action
+    itself.'
+  examples:
+  - Sichtprüfung
+  attributes:
+  - name: test_sequence
+    type: text
+  status: proposed
+relations:
+- id: r01
+  name: HAS_COMPONENT
+  label:
+    en: has component
+    de: hat Komponente
+  pairs:
+  - - Device
+    - Component
+  definition: A device contains a built-in part that has no article number of its own.
+  status: proposed
+- id: r02
+  name: CONSISTS_OF_DEVICE
+  label:
+    en: consists of device
+    de: besteht aus Gerät
+  pairs:
+  - - Device
+    - Device
+  definition: A safety system or complete unit is composed of separately orderable devices.
+  status: proposed
+- id: r03
+  name: HAS_ACCESSORY
+  label:
+    en: has accessory
+    de: hat Zubehör
+  pairs:
+  - - Device
+    - Accessory
+  definition: A device can be extended or mounted with a separately sold accessory.
+  status: proposed
+- id: r04
+  name: COMPLIES_WITH
+  label:
+    en: complies with
+    de: erfüllt Norm
+  pairs:
+  - - Device
+    - Standard
+  definition: A device is declared to meet a published standard or directive.
+  status: proposed
+- id: r05
+  name: HAS_SPECIFICATION
+  label:
+    en: has specification
+    de: hat technische Angabe
+  pairs:
+  - - Device
+    - Specification
+  definition: A device has a named technical value or setting, such as supply voltage or protection class.
+  status: proposed
+- id: r06
+  name: HAS_INDICATOR
+  label:
+    en: has indicator
+    de: hat Anzeige
+  pairs:
+  - - Device
+    - Indicator
+  definition: A device has an LED or display that shows its status to the user.
+  status: proposed
+- id: r07
+  name: SIGNALS_FAULT
+  label:
+    en: signals fault
+    de: zeigt Störung an
+  pairs:
+  - - Indicator
+    - Fault
+  definition: An indicator lights up or displays an error state of the device.
+  status: proposed
+- id: r08
+  name: RESOLVES_FAULT
+  label:
+    en: resolves fault
+    de: behebt Störung
+  pairs:
+  - - Procedure
+    - Fault
+  definition: A defined procedure removes the cause of a fault or performs the required reset.
+  status: proposed
+- id: r09
+  name: HAS_INTERFACE
+  label:
+    en: has interface
+    de: hat Schnittstelle
+  pairs:
+  - - Device
+    - Interface
+  definition: A device exposes a physical port, signal input or protocol for exchanging data or signals.
+  status: proposed
+- id: r10
+  name: TRANSFERS_PARAMETER
+  label:
+    en: transfers parameter
+    de: überträgt Parameter
+  pairs:
+  - - Interface
+    - Specification
+  definition: An interface carries a parameter or setting value to or from the device.
+  status: proposed
+- id: r11
+  name: HAS_SOFTWARE
+  label:
+    en: has software
+    de: hat Software
+  pairs:
+  - - Device
+    - Software
+  definition: A device runs or is configured by a firmware, software module or license.
+  status: proposed
+- id: r12
+  name: CAUSES_HAZARD
+  label:
+    en: causes hazard
+    de: verursacht Gefahr
+  pairs:
+  - - Procedure
+    - Hazard
+  definition: A task performed on a device can create a danger for people.
+  status: proposed
+- id: r13
+  name: IS_AUTHORIZED_TO_PERFORM
+  label:
+    en: is authorized to perform
+    de: darf ausführen
+  pairs:
+  - - Role
+    - Procedure
+  definition: A role is permitted to carry out a given task on a device.
+  status: proposed

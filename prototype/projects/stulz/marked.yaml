@@ -1,0 +1,12 @@
+# Expected results for 9 passages that were kept away from proposing. Marked by Claude from the text before any result was read, not yet checked by a domain expert.
+# Each entry: "pattern of the name | accepted types | pattern of the value (optional)". ANY means that the types were added after the draft and before the extraction.
+closed:
+  f17232: ["srk20ztl w | Device DeviceSeries", "srk71ztl w | Device DeviceSeries", "fdtc25vh1 | Device DeviceSeries", "fdtc60vh | Device DeviceSeries", "srr60zs w | Device DeviceSeries", "src ztl w | Device DeviceSeries", "src zs w1 | Device DeviceSeries", "src zsx w3 | Device DeviceSeries"]
+  208f69: ["mauer ?anker | Component Accessory"]
+  "173289": ["flüssigkeits | Component Accessory", "sauggas | Component Accessory", "bördelmutter | Component Accessory", "r32 | Substance"]
+  "952225": ["infrarotfernbedienung | Accessory Component"]
+  63f696: ["leitungslänge|querschnitt|0 3 mm|2 5 mm | NamedValue", "innengerät|16 | NamedValue Device DeviceSeries"]
+  c50dbe: ["expansionsventil | Component Accessory", "filtertrockner | Component Accessory", "schauglas | Component Accessory"]
+  40a74f: ["hochdruckreiniger | Accessory Component", "heißwasser|temperatur | NamedValue | 50"]
+  3a4350: ["kältemittel | Substance", "esteröl | Substance", "hauptschalter | Component Accessory"]
+  3a11f5: []

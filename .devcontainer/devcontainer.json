@@ -1,0 +1,97 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/python
+{
+	"name": "runewright-dev",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "app",
+	"remoteUser": "vscode",
+	"workspaceFolder": "/workspaces/runewright",
+	// CA certificate that appkit-vault exports on the host, read-only. Compose-backed
+	// dev containers only emit source:target, so :ro goes on the target.
+	"mounts": [
+		{
+			"type": "bind",
+			"source": "${localEnv:HOME}${localEnv:USERPROFILE}/.config/appkit/vault-certs",
+			"target": "/home/vscode/.config/appkit/vault-certs:ro"
+		}
+	],
+	// Runs on the host, in sh or cmd.exe: creates the container's .env when it is
+	// missing, because Docker can only mount a file that exists. post-create.sh fills it.
+	"initializeCommand": "cd . >> \".devcontainer/dotenv/.env\"",
+	"shutdownAction": "stopCompose",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"files.watcherExclude": {
+					"**/.cache/**": true,
+					"**/.web/**": true,
+					"**/.venv/**": true,
+					"**/.venv.mac/**": true,
+					"**/node_modules/**": true
+				},
+				"python.defaultInterpreterPath": "/home/vscode/.persist/.venv/bin/python",
+				// zsh-autoswitch-virtualenv activates this .venv; the extension would
+				// also offer a host venv such as .venv.mac
+				"python-envs.terminal.autoActivationType": "off",
+				"python.envFile": "${workspaceFolder}/.env",
+				// ty provides the language services, so Pylance stays off
+				"python.languageServer": "None",
+				"ty.disableLanguageServices": false
+			},
+			"extensions": [
+				"-dbaeumer.vscode-eslint",
+				"-ms-python.autopep8", // disabled because we are using ruff
+				"Anthropic.claude-code",
+				"astral-sh.ty",
+				"charliermarsh.ruff",
+				"esbenp.prettier-vscode",
+				"fill-labs.dependi",
+				"GitHub.copilot-chat",
+				"GitHub.copilot",
+				"GitHub.remotehub",
+				"github.vscode-github-actions",
+				"GitHub.vscode-pull-request-github",
+				"humao.rest-client",
+				"ms-azuretools.vscode-containers",
+				"ms-ossdata.vscode-pgsql",
+				"ms-python.python",
+				"mutantdino.resourcemonitor",
+				"naumovs.color-highlight",
+				"openai.chatgpt",
+				"redhat.vscode-yaml",
+				"sndst00m.vscode-native-svg-preview",
+				"tamasfe.even-better-toml",
+				"taskfile.taskfile",
+				"teticio.python-envy",
+				"vscode-icons-team.vscode-icons",
+				"yzhang.markdown-all-in-one"
+			]
+		}
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/common-utils:2.7.2": {
+			"configureZshAsDefaultShell": true,
+			"installOhMyZsh": false,
+			"installOhMyZshConfig": false,
+			"username": "vscode"
+		},
+		"ghcr.io/devcontainers/features/git:1.3.8": {},
+		"ghcr.io/devcontainers/features/github-cli:1.1.3": {},
+		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0.5": {},
+		"ghcr.io/devcontainers/features/copilot-cli:1.1.4": {},
+		// Debian trixie has no Moby packages, so use Docker CE
+		"ghcr.io/devcontainers/features/docker-outside-of-docker:1.11.0": {
+			"moby": false,
+			"socketPath": "/var/run/docker.sock"
+		},
+		"ghcr.io/devcontainers/features/node:2.1.2": {
+			"version": "26"
+		}
+	},
+	"postCreateCommand": {
+		"initialize environment": "bash ./.devcontainer/post-create.sh"
+	},
+	"postAttachCommand": {
+		"install dependencies": "task sync"
+	}
+}

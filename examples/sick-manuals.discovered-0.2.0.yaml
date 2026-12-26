@@ -1,0 +1,473 @@
+# Drafted by the small model with prototype/draft.py, then changed by the logged decisions in decisions.jsonl.
+# No customer has confirmed this file, so the status of every item is proposed.
+format: runewright/1
+id: sick-manuals
+version: 0.2.0
+main: Device
+languages:
+- en
+- de
+questions:
+- id: q1
+  text: Aus welchen Komponenten besteht ein Produkt oder Sicherheitssystem?
+  priority: must
+  paths:
+  - - Device
+    - HAS_COMPONENT
+    - Component
+  - - Accessory
+    - HAS_COMPONENT
+    - Component
+- id: q2
+  text: Welches Zubehör passt zu einem Produkt?
+  priority: must
+  paths:
+  - - Accessory
+    - IS_ACCESSORY_FOR
+    - Device
+- id: q3
+  text: Welche Normen erfüllt ein Produkt?
+  priority: must
+  paths:
+  - - Device
+    - COMPLIES_WITH
+    - Norm
+  - - Device
+    - HAS_SPECIFICATION
+    - TechnicalSpecification
+    - COMPLIES_WITH
+    - Norm
+- id: q4
+  text: Welche technischen Daten hat ein Produkt, z. B. Versorgungsspannung oder Schutzart?
+  priority: must
+  paths:
+  - - Device
+    - HAS_SPECIFICATION
+    - TechnicalSpecification
+  - - Interface
+    - HAS_SPECIFICATION
+    - TechnicalSpecification
+  - - Accessory
+    - HAS_SPECIFICATION
+    - TechnicalSpecification
+- id: q5
+  text: Was bedeutet eine Störungsanzeige, und wie wird die Störung behoben?
+  priority: must
+  paths:
+  - - Device
+    - SHOWS_FAULT
+    - Fault
+    - RESOLVES_FAULT
+    - Procedure
+  - - Component
+    - SHOWS_FAULT
+    - Fault
+- id: q6
+  text: Welche Anschlüsse und Schnittstellen hat ein Produkt, und wofür sind sie da?
+  priority: must
+  paths:
+  - - Device
+    - HAS_INTERFACE
+    - Interface
+    - CONNECTS_TO
+    - Device
+  - - Procedure
+    - PERFORMED_ON
+    - Interface
+- id: q7
+  text: Welche Software oder Firmware braucht ein Produkt?
+  priority: should
+  paths:
+  - - Device
+    - HAS_SOFTWARE
+    - Software
+  - - Procedure
+    - PERFORMED_ON
+    - Software
+- id: q8
+  text: Welche Gefahren bestehen bei einer Tätigkeit, und wer darf sie ausführen?
+  priority: should
+  paths:
+  - - Role
+    - MAY_PERFORM
+    - Procedure
+    - PREVENTS_HAZARD
+    - Hazard
+    - HAS_HAZARD
+    - Machine
+  - - Device
+    - EMITS_HAZARD
+    - Hazard
+  - - Role
+    - MAY_PERFORM
+    - Procedure
+    - PERFORMED_ON
+    - Device
+    - EMITS_HAZARD
+    - Hazard
+  - - Role
+    - MAY_PERFORM
+    - Procedure
+    - PERFORMED_ON
+    - Device
+  - - Procedure
+    - PERFORMED_ON
+    - Component
+  - - Procedure
+    - PERFORMED_ON
+    - TechnicalSpecification
+types:
+- id: t01
+  name: Device
+  label:
+    en: Device
+    de: Gerät
+  definition: Eigenständig bestellbares Produkt mit eigener Artikelnummer und eigener Funktion, z. B. Sensor, Sensorpaar, Sicherheitsrelais oder Steuerung, das als Ganzes montiert und betrieben wird.
+  not: 'Component: Teil ohne eigene Bestellnummer, das nur in ein Gerät eingebaut wird, z. B. Display; Accessory: Zusatz ohne eigene Mess- oder Steuerfunktion, z. B. Verteiler.'
+  examples:
+  - Lichtgitter
+  key: article_number
+  attributes:
+  - name: article_number
+    type: text
+  status: proposed
+- id: t02
+  name: Component
+  label:
+    en: Component
+    de: Bauteil
+  definition: Teil, das fest in ein Gerät eingebaut oder mitgeliefert wird und keine eigene Artikelnummer zum Nachbestellen hat, z. B. Display, Befestigungsschraube, Typenschild, QR-Code oder Eingangsmodul als Hardware.
+  not: 'Device: eigenständig bestellbares Produkt mit eigener Funktion; Interface: Anschluss oder Signalweg, auch wenn er am Bauteil liegt, z. B. Sicherheitsausgang; Accessory: optional nachbestellbares Teil, z. B. externe
+    Beleuchtung.'
+  examples:
+  - Leiterplatte
+  within: Device
+  attributes:
+  - name: explanation
+    type: text
+  - name: led_designation
+    type: text
+  - name: led_color
+    type: text
+  - name: indicator_state
+    type: text
+  - name: meaning
+    type: text
+  status: proposed
+- id: t03
+  name: Accessory
+  label:
+    en: Accessory
+    de: Zubehör
+  definition: Optional separat bestellbares Teil mit eigener Artikelnummer, das ein Gerät nur ergänzt, den Einbau erleichtert oder seine Montage unterstützt, auch wenn es nicht im Lieferumfang liegt, z. B. Umlenkspiegel, Nutensteine
+    M5, externe Beleuchtung, Verteiler oder MicroSD-Speicherkarte.
+  not: 'Device: hat eine eigene Mess- oder Steuerfunktion und arbeitet ohne Hauptgerät; Component: fest eingebaut oder mitgeliefert und nicht optional nachbestellbar, z. B. Display.'
+  examples:
+  - Schutzscheibe
+  key: article_number
+  attributes:
+  - name: article_number
+    type: text
+  status: proposed
+- id: t04
+  name: Norm
+  label:
+    en: Norm
+    de: Norm
+  definition: Eine technische Norm, Richtlinie oder Prüfvorschrift, die ein Produkt erfüllt, sowie der Nachweis dafür wie Zertifikat, Konformitätserklärung oder Prüf- und Konformitätszeichen.
+  not: 'TechnicalSpecification: vom Hersteller festgelegter messbarer Kennwert des Produkts, keine Anforderung aus einer Norm.'
+  examples:
+  - IEC 61496
+  attributes: []
+  status: proposed
+  pattern: \b(?:\d{1,2}\s?CFR\s?\d+(?:\.\d+)*|(?:EN\s?ISO|EN/IEC|ISO/IEC|EN|ISO|IEC|UL|NFPA|DIN)\s?\d+(?:[-.]\d+)*(?:\s?:\s?\d{4}|\s?\(\d{2}/\d{2}\))?|(?:EMC|ROHS|MACHINERY)\s+DIRECTIVE\s+\d{4}/\d+/(?:EU|EC)|Laser\s+Notice\s+Nr\.\s?\d+|E\d{6}|NEC)(?!\w)
+- id: t05
+  name: TechnicalSpecification
+  label:
+    en: Technical specification
+    de: Technische Daten
+  definition: Vom Hersteller festgelegter messbarer Kennwert, eine Einsatzbedingung oder eine Betriebsart eines Produkts mit seinem Wert, z. B. Versorgungsspannung, Schutzart, Betriebstemperatur, Schaltabstand, Arbeitsabstand,
+    Montageposition, Zresponsetime oder Reflektorbetrieb.
+  not: 'Norm: Anforderung aus einer Norm oder deren Nachweis wie Zertifikat; Software: Programm oder Konfigurationsdatei, auch wenn es Parameter enthält; Interface: Anschluss, über den das Gerät Daten oder Signale austauscht.'
+  examples:
+  - Ansprechzeit
+  within: Device
+  attributes:
+  - name: value
+    type: text
+  - name: condition
+    type: text
+  - name: measured_values
+    type: text
+  status: proposed
+- id: t06
+  name: Interface
+  label:
+    en: Interface
+    de: Schnittstelle
+  definition: Anschlusspunkt, Leitung, Schirm oder Kommunikations- bzw. Signalweg, über den ein Gerät Strom, Daten, Signale, Trigger oder Kommandos mit anderen Geräten oder übergeordneten Steuerungen austauscht, z. B. Schalt-
+    und Sicherheitsausgänge, Datenfelder, Leitungsschirme oder Kommunikationsobjekte wie das Identity object.
+  not: 'Component: Bauteil ohne Anschluss- oder Signalfunktion, z. B. Display; TechnicalSpecification: Versorgungsspannung als Kennwert ohne konkreten Anschluss.'
+  examples:
+  - Ethernet-Port
+  within: Device
+  attributes:
+  - name: terminal_designation
+    type: text
+  - name: pin_number
+    type: text
+  - name: wire_color
+    type: text
+  - name: function
+    type: text
+  - name: explanation
+    type: text
+  - name: connector_type
+    type: text
+  status: proposed
+- id: t07
+  name: Software
+  label:
+    en: Software
+    de: Software
+  definition: Programm, Firmware, Applikation, Gerätebeschreibungsdatei (z. B. GSD oder EDS) oder Konfigurationsdatei wie die Logikkonfiguration, die auf einem Gerät läuft oder zu dessen Betrieb nötig ist, mit Name und Version,
+    einschließlich der darin umgesetzten Funktionen wie ALIGN, AVRG oder Update-Funktion.
+  not: 'Device: die Hardware, auf der Software läuft; TechnicalSpecification: Parameterwert wie Arbeitsabstand oder Zresponsetime, auch wenn er einstellbar ist; Procedure: der Ablauf der Konfiguration selbst.'
+  examples:
+  - Bootloader
+  attributes:
+  - name: availability_on_expansion_module
+    type: text
+  - name: availability_on_safety_controller
+    type: text
+  - name: minimum_version
+    type: text
+  - name: version
+    type: text
+  status: proposed
+- id: t08
+  name: Fault
+  label:
+    en: Fault
+    de: Störung
+  definition: Unerwarteter Betriebszustand eines Geräts, der durch eine Anzeige, Meldung oder einen Fehlercode am Gerät gemeldet wird.
+  not: 'Hazard: Gefahrenquelle, die unabhängig von einer Meldung besteht; Procedure: der Ablauf, mit dem die Störung behoben wird.'
+  examples:
+  - Kurzschluss-Anzeige
+  within: Device
+  attributes:
+  - name: fault_or_malfunction
+    type: text
+  - name: led_blink_pattern
+    type: text
+  - name: possible_cause
+    type: text
+  status: proposed
+- id: t09
+  name: Hazard
+  label:
+    en: Hazard
+    de: Gefahr
+  definition: Eine mögliche Ursache für Verletzung oder Schaden bei einer Tätigkeit, einschließlich Gefahrbereich, Signalwort (GEFAHR, WARNUNG, VORSICHT), Schadensfolge wie Personenschaden sowie Cybersecurity-Schwachstellen.
+  not: 'Fault: eine durch Anzeige gemeldete Störung am Gerät; Procedure: die Schutzmaßnahme oder der Ablauf der Tätigkeit, mit der die Gefahr abgewehrt wird.'
+  examples:
+  - Quetschstelle
+  attributes: []
+  status: proposed
+- id: t10
+  name: Procedure
+  label:
+    en: Procedure
+    de: Vorgehen
+  definition: Beschriebener Ablauf von Schritten oder einzuhaltende Schutzmaßnahme, mit der eine Tätigkeit am Produkt oder an der Anlage ausgeführt wird, z. B. Montage, Inbetriebnahme, Konfiguration, Störungsbehebung, Reinigung
+    oder Risikobeurteilung.
+  not: 'Software: das Programm oder die Konfigurationsdatei selbst; Role: die Person oder Funktion, die die Tätigkeit ausführen darf; Hazard: die Gefahr selbst, nicht ihre Abwehr.'
+  examples:
+  - Spannungsfreischalten
+  attributes:
+  - name: test_sequence
+    type: text
+  status: proposed
+- id: t11
+  name: Role
+  label:
+    en: Role
+    de: Qualifikation
+  definition: Eine Person oder Funktion mit bestimmter Qualifikation oder Verantwortung, die eine Tätigkeit ausführen darf.
+  not: 'Procedure: der Ablauf der Tätigkeit selbst; Role beschreibt nur, wer sie ausführen darf.'
+  examples:
+  - Elektrofachkraft
+  attributes:
+  - name: access_right
+    type: text
+  status: proposed
+- id: t12
+  name: Machine
+  label:
+    en: Machine
+    de: Maschine
+  definition: Maschine, Anlage, Fahrzeug, Schaltschrank oder deren Teile und Umgebung, in oder an der ein Gerät eingebaut ist und an der Tätigkeiten ausgeführt werden, z. B. Materialzuführung, Magazin, Maschinenteil oder Montageort.
+  not: 'Device: ein vom Gerätehersteller bestelltes Produkt, das in die Maschine eingebaut wird; Machine ist die Umgebung, nicht das Gerät.'
+  examples:
+  - Verpackungsmaschine
+  attributes: []
+  status: proposed
+relations:
+- id: r01
+  name: HAS_COMPONENT
+  label:
+    en: has component
+    de: hat Komponente
+  pairs:
+  - - Device
+    - Component
+  - - Accessory
+    - Component
+  definition: Ein Gerät oder Zubehörteil enthält ein eingebautes Teil ohne eigene Bestellnummer.
+  status: proposed
+- id: r02
+  name: IS_ACCESSORY_FOR
+  label:
+    en: is accessory for
+    de: ist Zubehör für
+  pairs:
+  - - Accessory
+    - Device
+  definition: An optional accessory supplements or mounts a given device.
+  status: proposed
+- id: r03
+  name: COMPLIES_WITH
+  label:
+    en: complies with
+    de: erfüllt Norm
+  pairs:
+  - - Device
+    - Norm
+  - - TechnicalSpecification
+    - Norm
+  definition: A device or one of its technical specifications meets or is verified against a technical standard, directive or certification, e.g. a laser class defined by IEC 60825-1.
+  status: proposed
+- id: r04
+  name: HAS_SPECIFICATION
+  label:
+    en: has specification
+    de: hat Kennwert
+  pairs:
+  - - Device
+    - TechnicalSpecification
+  - - Interface
+    - TechnicalSpecification
+  - - Accessory
+    - TechnicalSpecification
+  definition: Ein Gerät, ein Anschluss oder ein Zubehörteil hat einen vom Hersteller festgelegten messbaren Kennwert oder eine Betriebsart, z. B. Montageposition oder Winkelbereich.
+  status: proposed
+- id: r05
+  name: HAS_INTERFACE
+  label:
+    en: has interface
+    de: hat Schnittstelle
+  pairs:
+  - - Device
+    - Interface
+  definition: A device offers a connection or signal path to exchange power, data or signals.
+  status: proposed
+- id: r06
+  name: CONNECTS_TO
+  label:
+    en: connects to
+    de: verbindet mit
+  pairs:
+  - - Interface
+    - Device
+  definition: An interface links the device to another device or controller.
+  status: proposed
+- id: r07
+  name: HAS_SOFTWARE
+  label:
+    en: has software
+    de: benötigt Software
+  pairs:
+  - - Device
+    - Software
+  definition: A device runs or requires a program, firmware or configuration file.
+  status: proposed
+- id: r08
+  name: SHOWS_FAULT
+  label:
+    en: shows fault
+    de: zeigt Störung an
+  pairs:
+  - - Device
+    - Fault
+  - - Component
+    - Fault
+  definition: A device or component signals an unexpected operating state through an indication.
+  status: proposed
+- id: r09
+  name: RESOLVES_FAULT
+  label:
+    en: resolves fault
+    de: behebt Störung
+  pairs:
+  - - Procedure
+    - Fault
+  definition: A described procedure removes the cause of a reported fault.
+  status: proposed
+- id: r10
+  name: EMITS_HAZARD
+  label:
+    en: emits hazard
+    de: sendet Gefahr aus
+  pairs:
+  - - Device
+    - Hazard
+  definition: A device is a source of a hazard during operation.
+  status: proposed
+- id: r11
+  name: PREVENTS_HAZARD
+  label:
+    en: prevents hazard
+    de: verhindert Gefahr
+  pairs:
+  - - Procedure
+    - Hazard
+  definition: A protective procedure averts a specific hazard.
+  status: proposed
+- id: r12
+  name: MAY_PERFORM
+  label:
+    en: may perform
+    de: darf ausführen
+  pairs:
+  - - Role
+    - Procedure
+  definition: A role is authorized to carry out a procedure.
+  status: proposed
+- id: r13
+  name: HAS_HAZARD
+  label:
+    en: has hazard
+    de: hat Gefahr
+  pairs:
+  - - Machine
+    - Hazard
+  definition: A machine or installation contains a hazard at its location.
+  status: proposed
+- id: r14
+  name: PERFORMED_ON
+  label:
+    en: performed on
+    de: wird ausgeführt an
+  pairs:
+  - - Procedure
+    - Device
+  - - Procedure
+    - Interface
+  - - Procedure
+    - Component
+  - - Procedure
+    - TechnicalSpecification
+  - - Procedure
+    - Software
+  definition: Ein beschriebener Ablauf (Procedure) wird an einem Gerät, Bauteil, Anschluss oder einer Software ausgeführt, z. B. Parametrierung, Reinigung oder Montage.
+  status: proposed

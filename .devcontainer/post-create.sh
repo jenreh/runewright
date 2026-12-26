@@ -1,0 +1,49 @@
+#!/bin/bash
+set -eu
+
+: "${WORKSPACE:?WORKSPACE environment variable must be set}"
+cd "$WORKSPACE"
+# Configure git to allow the workspace as a safe directory
+git config --global --add safe.directory "$WORKSPACE"
+# Host and guest inode numbers differ for unchanged files; don't rehash them all
+git config --global core.checkStat minimal
+# A ~/.gitconfig copied in from the host can point the GitHub credential helper at a
+# host-only gh path; drop it so VS Code's forwarded credential helper is used
+for host in https://github.com https://gist.github.com; do
+	git config --global --remove-section "credential.$host" 2>/dev/null || true
+done
+
+# The volume only copies the image's folders when it is new; recreate any missing ones
+mkdir -p "$HOME"/.persist/{cache,uv,claude,copilot,codex}
+# New volumes start out owned by root; the shared caches keep their first owner
+sudo chown vscode:vscode /cache/uv /cache/npm .cache .web
+# Socktainer's ext4 volumes start with a root-only lost+found
+for dir in .cache .web; do
+    sudo rmdir "$dir/lost+found" 2>/dev/null || true
+done
+
+echo "Setting up zsh"
+cp "$WORKSPACE"/.devcontainer/.zsh_plugins.txt "$HOME"/.zsh_plugins.txt
+cp "$WORKSPACE"/.devcontainer/.zshrc "$HOME"/.zshrc
+# Clone the plugins now (in parallel), so the first terminal opens without a delay
+zsh -i -c exit >/dev/null 2>&1 &
+zsh_pid=$!
+
+# Codex CLI (npm comes from the node feature); already there after a restart.
+# Pinned like every other tool; bump the version here to update it.
+command -v codex >/dev/null || npm install --global --no-fund --no-audit @openai/codex@0.180.0
+
+# Fill the container's .env once. Write in place: a mounted file cannot be replaced.
+if [ ! -s .env ]; then
+    echo "Creating the .env of the dev container"
+    sed -e "s|<your generated fernet key here>|$(openssl rand -base64 32 | tr '+/' '-_')|" \
+        -e "s|<your generated key here>|$(openssl rand -hex 32)|" \
+        .devcontainer/dotenv/.env.default > .env
+    chmod 600 .env
+fi
+
+# Installs Python, syncs deps, builds the pre-commit envs
+echo "Initializing project"
+task init
+
+wait "$zsh_pid" || echo "zsh plugin setup failed; the first terminal retries it"

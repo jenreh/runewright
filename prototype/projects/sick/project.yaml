@@ -1,0 +1,24 @@
+# Project settings for the five SICK manuals. The questions are written by the team and not yet confirmed by a customer.
+id: sick-manuals
+language: de
+profile:  # the words that the prompts use for these documents, first written by hand, now proposed by profile.py for a new project
+  document: technical manual
+  documents: technical manuals
+  short: manual
+  subject: product
+  alias: das Gerät
+  value: 24 V
+  values: technical data
+  named_values: named technical values, e.g. a supply voltage of 24 V
+  shared: the norm IEC 60529, a named computer program or an article number
+  own: the supply voltage or the terminal A1 of one product is not the one of the other product
+  part: the module in "Datenblatt AB-12"
+questions:
+  - {id: q1, priority: must, text: "Aus welchen Komponenten besteht ein Produkt oder Sicherheitssystem?"}
+  - {id: q2, priority: must, text: "Welches Zubehör passt zu einem Produkt?"}
+  - {id: q3, priority: must, text: "Welche Normen erfüllt ein Produkt?"}
+  - {id: q4, priority: must, text: "Welche technischen Daten hat ein Produkt, z. B. Versorgungsspannung oder Schutzart?"}
+  - {id: q5, priority: must, text: "Was bedeutet eine Störungsanzeige, und wie wird die Störung behoben?"}
+  - {id: q6, priority: must, text: "Welche Anschlüsse und Schnittstellen hat ein Produkt, und wofür sind sie da?"}
+  - {id: q7, priority: should, text: "Welche Software oder Firmware braucht ein Produkt?"}
+  - {id: q8, priority: should, text: "Welche Gefahren bestehen bei einer Tätigkeit, und wer darf sie ausführen?"}

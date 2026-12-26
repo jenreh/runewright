@@ -1,0 +1,468 @@
+# Written by prototype/draft.py from the candidates of the small model. Status of every item: proposed.
+format: runewright/1
+id: stulz-climate
+version: 0.1.0
+main: Device
+languages:
+- en
+- de
+questions:
+- id: q1
+  text: Welche Innengeräte und Außengeräte passen zueinander, und zu welcher Baureihe gehört ein Gerät?
+  priority: must
+  paths:
+  - - Device
+    - BELONGS_TO_SERIES
+    - DeviceSeries
+  - - Device
+    - COMPATIBLE_WITH
+    - Device
+  - - Device
+    - PART_OF_SYSTEM
+    - System
+- id: q2
+  text: Welche technischen Daten hat ein bestimmtes Gerätemodell, z. B. Kühlleistung, Schalldruckpegel oder Gewicht?
+  priority: must
+  paths:
+  - - Device
+    - HAS_VALUE
+    - NamedValue
+- id: q3
+  text: Unter welchen Einsatzgrenzen darf ein Gerät betrieben werden, z. B. Außentemperatur oder Leitungslänge?
+  priority: must
+  paths:
+  - - Device
+    - HAS_OPERATING_LIMIT
+    - OperatingLimit
+- id: q4
+  text: Was bedeutet ein Fehlercode oder Alarm, was ist die Ursache, und wie wird die Störung behoben?
+  priority: must
+  paths:
+  - - Device
+    - DISPLAYS_ERROR
+    - ErrorCode
+    - CAUSED_BY
+    - Component
+  - - Device
+    - DISPLAYS_ERROR
+    - ErrorCode
+    - REMEDIES
+    - Activity
+- id: q5
+  text: Welche Fernbedienungen, Adapter, Optionen und Werkzeuge gibt es, und wofür werden sie gebraucht?
+  priority: must
+  paths:
+  - - Accessory
+    - EXTENDS_OR_CONTROLS
+    - Device
+  - - Accessory
+    - EXTENDS_OR_CONTROLS
+    - Component
+- id: q6
+  text: Welche Bauteile hat ein Gerät, und wie oft werden sie gewartet?
+  priority: must
+  paths:
+  - - Device
+    - HAS_PART
+    - Component
+    - MAINTAINS
+    - Activity
+  - - Activity
+    - HAS_VALUE
+    - NamedValue
+- id: q7
+  text: Welche Normen und Vorschriften gelten für ein Gerät oder eine Tätigkeit?
+  priority: should
+  paths:
+  - - Device
+    - IS_SUBJECT_TO
+    - Standard
+  - - Activity
+    - IS_SUBJECT_TO
+    - Standard
+- id: q8
+  text: Welche Gefahren bestehen bei einer Tätigkeit, und wer darf sie ausführen?
+  priority: should
+  paths:
+  - - Role
+    - MAY_PERFORM
+    - Activity
+    - HAS_HAZARD
+    - Hazard
+  - - Substance
+    - HAS_HAZARD
+    - Hazard
+types:
+- id: t01
+  name: Device
+  label:
+    en: Device
+    de: Gerät
+  definition: Ein einzelnes, eigenständig betreibbares Klimagerät mit eigener Modellnummer, z. B. Innengerät, Außengerät, Wandgerät, Truhengerät oder Kaltwassersatz, einschließlich seiner Modellvariante und seiner Funktionen
+    und Steuerungen wie Timer, Betriebsart, Jahreskühlfunktion oder Frostschutzmanagement.
+  not: Zubehör wie Fernbedienung oder WLAN-Adapter ist kein Gerät, auch wenn es eine Nummer trägt; eine Produktfamilie vieler Modelle ist DeviceSeries (Baureihe).
+  examples:
+  - SRC35ZS-W
+  attributes:
+  - name: model_designation
+    type: text
+  - name: weight
+    type: number
+    unit: kg
+  - name: rated_current
+    type: number
+    unit: A
+  - name: phase
+    type: text
+  - name: prefilled_refrigerant_quantity
+    type: number
+    unit: kg
+  status: proposed
+- id: t02
+  name: DeviceSeries
+  label:
+    en: Device series
+    de: Baureihe
+  definition: Produktfamilie aus mehreren Geräten gleicher Bauart, die unter einem Reihennamen mit einem Modellbereich zusammengefasst ist, z. B. SRK15–50ZTL-W; sie wird nie allein als ein Gerät betrieben.
+  not: Ein einzelnes Modell mit eigener Modellnummer ist Device; die Baureihe ist die Familie, zu der mehrere solche Modelle gehören.
+  examples:
+  - FDK-Baureihe
+  within: Device
+  attributes: []
+  status: proposed
+- id: t03
+  name: OperatingLimit
+  label:
+    en: Operating limit
+    de: Einsatzgrenze
+  definition: Technische Grenze oder Aufstellbedingung, unter der ein Gerät betrieben werden darf, z. B. Außentemperatur, Feuchte, Leitungslänge, Biegeradius, Mindestabstand, Wartungsraum, Sonneneinstrahlung, korrosive Gase
+    oder maximaler Höhenunterschied.
+  not: Die Norm oder das Gesetz selbst ist Standard; OperatingLimit ist die Vorgabe des Geräts oder seiner Aufstellung, die sich daraus ergibt. Gefahren bei der Arbeit gehören zu Hazard.
+  examples:
+  - Maximaler Höhenunterschied
+  within: Device
+  attributes:
+  - name: minimum_clearance
+    type: number
+    unit: mm
+  - name: usage_condition
+    type: text
+  - name: outdoor_air_inlet_temperature
+    type: number
+    unit: °C
+  - name: indoor_air_around_ducts_temperature
+    type: number
+    unit: °C
+  - name: relative_humidity
+    type: number
+    unit: '%'
+  status: proposed
+- id: t04
+  name: ErrorCode
+  label:
+    en: Error code
+    de: Fehlercode
+  definition: Störung, Alarm, Defekt oder Signalton am Gerät mit Kennung, Ursache (z. B. Undichtheit, Verschmutzung, Korrosion, Verschleiß, Alterung) und Abhilfe.
+  not: Hazard ist das Risiko für Personen oder Umwelt, Substance ist der Stoff selbst; ErrorCode ist nur die Anzeige einer Störung am Gerät mit ihrer Ursache und Abhilfe.
+  examples:
+  - E9 Abtaufehler
+  key: error_code
+  attributes:
+  - name: error_code
+    type: text
+  - name: alarm_description
+    type: text
+  - name: cause
+    type: text
+  - name: remedy
+    type: text
+  status: proposed
+- id: t05
+  name: Accessory
+  label:
+    en: Accessory
+    de: Zubehör
+  definition: Optional bestelltes oder mitgeliefertes Zusatzteil oder Bedienmittel, das ein Gerät ergänzt oder steuert, z. B. Fernbedienung, Adapter, WLAN-Router, Präsenzmelder oder App, sowie Werkzeug und Schutzausrüstung
+    für die Arbeit.
+  not: Component ist ein Teil der Grundausstattung oder Installation, das fest verbaut bleibt (z. B. Kondensatschlauch, Kabelbinder); Device ist ein eigenständig betreibbares Gerät mit Modellnummer und kein Zubehör.
+  examples:
+  - Schutzbrille
+  within: Device
+  attributes:
+  - name: item_number
+    type: text
+  - name: explanation
+    type: text
+  status: proposed
+- id: t06
+  name: Component
+  label:
+    en: Component
+    de: Bauteil
+  definition: Teil der Grundausstattung oder der Installation, das zum Gerät gehört und dauerhaft verbaut ist oder getauscht werden kann, z. B. Filter, Kondensatschlauch, Leitungsummantelung, Kabelbinder, Unterlegscheibe,
+    Rohrleitungsdurchführung oder Typenschild.
+  not: Accessory ist ein optionales Zusatzteil, Werkzeug oder Schutzausrüstung, das nicht zur Grundausstattung gehört; Substance ist ein Stoff wie Kältemittel oder Kupfer, kein Bauteil.
+  examples:
+  - Kältemittelleitung
+  within: Device
+  attributes:
+  - name: function
+    type: text
+  - name: explanation
+    type: text
+  - name: maintenance_interval_half_yearly
+    type: yes_no
+  - name: maintenance_interval_yearly
+    type: yes_no
+  - name: maintenance_interval_every_5_years
+    type: yes_no
+  status: proposed
+- id: t07
+  name: Activity
+  label:
+    en: Activity
+    de: Tätigkeit
+  definition: Eine Arbeit, ein Vorgang oder ein Messaufbau am Gerät oder an einer Anlage, etwa Montage, Bohrung, Wartung, Inspektion, Prüfung, Dichtheitsprüfung, Messung oder Kondensatableitung.
+  not: Hazard ist das Risiko, das bei der Tätigkeit entsteht; Activity ist die Arbeit selbst.
+  examples:
+  - Vakuumierung
+  attributes: []
+  status: proposed
+- id: t08
+  name: Hazard
+  label:
+    en: Hazard
+    de: Gefahr
+  definition: Ein Risiko für Personen, Sachen oder Umwelt, das bei einer Tätigkeit oder am Gerät entstehen kann, z. B. Stromschlag, Verbrennung, Vergiftung, Brand oder Quetschung, einschließlich seines Signalworts (GEFAHR,
+    WARNUNG, VORSICHT) und Warnzeichen wie dem Dreiecksymbol.
+  not: Substance ist der Stoff selbst, z. B. Ölnebel oder brennbares Gas; Hazard ist nur das Risiko, das davon ausgeht, etwa Vergiftung oder Brand. ErrorCode ist eine Störungsanzeige am Gerät.
+  examples:
+  - Erfrierung
+  attributes:
+  - name: meaning
+    type: text
+  - name: signal_word
+    type: text
+  - name: consequence_if_ignored
+    type: text
+  status: proposed
+- id: t09
+  name: Role
+  label:
+    en: Role
+    de: Person
+  definition: Person, Personengruppe, Funktion oder Qualifikation, die bestimmte Tätigkeiten ausführen oder verantworten darf oder besonders zu schützen ist, z. B. Fachpersonal, Kältefachkraft, Sachkunde, Fachbetriebseignung,
+    Personal oder Kinder.
+  not: Standard regelt die Anforderungen an eine Tätigkeit; Role beschreibt nur, wer sie ausführen oder verantworten darf oder wer gefährdet ist. Schutzausrüstung gehört zu Accessory.
+  examples:
+  - Elektrofachkraft
+  attributes: []
+  status: proposed
+- id: t10
+  name: Standard
+  label:
+    en: Standard
+    de: Norm
+  definition: Eine verbindliche oder empfohlene Regel, die für ein Gerät oder eine Tätigkeit gilt, etwa eine ISO-Norm, eine EU-Richtlinie oder ein nationales Gesetz.
+  not: OperatingLimit ist eine technische Vorgabe des Geräts oder seiner Aufstellung, z. B. eine Temperaturgrenze; Standard ist die externe Regel selbst.
+  examples:
+  - DIN EN 378
+  attributes: []
+  status: proposed
+- id: t11
+  name: Substance
+  label:
+    en: Substance
+    de: Stoff
+  definition: Ein Stoff oder Werkstoff, der im Gerät oder bei einer Tätigkeit vorkommt, z. B. Kältemittel, Kältemittelöl, Ölnebel, brennbares Gas, toxisches Gas, Kondensat, Glykol oder Kupfer.
+  not: Hazard ist das Risiko, das von einem Stoff ausgeht, z. B. Vergiftung oder Brand; Component ist ein Bauteil wie die Leitungsummantelung, kein Stoff.
+  examples:
+  - R32
+  attributes:
+  - name: glycol_share
+    type: number
+    unit: '%'
+  - name: freezing_limit_temperature
+    type: number
+    unit: °C
+  status: proposed
+- id: t12
+  name: System
+  label:
+    en: System
+    de: Anlage
+  definition: Anlage aus mehreren Geräten, Leitungen und Steuerungen, etwa ein Kältekreislauf, Kaltwasserkreislauf, Kondensatsystem, Bussystem wie Fernbedienungsbus oder IO-Bus, Gebäudeleittechnik (GLT) oder Schaltanlage,
+    in der Innen- und Außengerät zusammenarbeiten.
+  not: Device ist ein einzelnes Gerät mit Modellnummer; System ist die Gesamtanlage aus mehreren Geräten und Kreisläufen.
+  examples:
+  - Multisplitanlage
+  within: Device
+  attributes: []
+  status: proposed
+- id: t13
+  name: NamedValue
+  label:
+    en: Named value
+    de: Kennwert
+  definition: 'A value of a product with a name and mostly a number and a unit, from: named technical data, e.g. a cooling capacity of 3,5 kW'
+  not: The product itself, a part of it, or a text without a value.
+  examples:
+  - 3,5 kW
+  within: Device
+  attributes:
+  - name: value
+    type: text
+  - name: condition
+    type: text
+  status: proposed
+relations:
+- id: r01
+  name: BELONGS_TO_SERIES
+  label:
+    en: belongs to series
+    de: gehört zur Baureihe
+  pairs:
+  - - Device
+    - DeviceSeries
+  definition: Links a single device model to the product series it belongs to.
+  status: proposed
+- id: r02
+  name: COMPATIBLE_WITH
+  label:
+    en: compatible with
+    de: passt zu
+  pairs:
+  - - Device
+    - Device
+  definition: Shows that an indoor and an outdoor unit (or other devices) can be combined.
+  status: proposed
+- id: r03
+  name: PART_OF_SYSTEM
+  label:
+    en: part of system
+    de: gehört zur Anlage
+  pairs:
+  - - Device
+    - System
+  definition: Places a device within a larger system of devices, pipes and controls.
+  status: proposed
+- id: r04
+  name: HAS_VALUE
+  label:
+    en: has value
+    de: hat den Wert
+  pairs:
+  - - Device
+    - NamedValue
+  - - Component
+    - NamedValue
+  - - Activity
+    - NamedValue
+  definition: Assigns a named technical value, limit or interval with a number and unit to an item.
+  status: proposed
+- id: r05
+  name: HAS_OPERATING_LIMIT
+  label:
+    en: has operating limit
+    de: hat die Einsatzgrenze
+  pairs:
+  - - Device
+    - OperatingLimit
+  definition: States an operating or installation condition that the device must respect.
+  status: proposed
+- id: r06
+  name: DISPLAYS_ERROR
+  label:
+    en: displays error
+    de: zeigt die Störung an
+  pairs:
+  - - Device
+    - ErrorCode
+  definition: Shows that a device signals a given error code or alarm.
+  status: proposed
+- id: r07
+  name: CAUSED_BY
+  label:
+    en: caused by
+    de: wird verursacht durch
+  pairs:
+  - - ErrorCode
+    - Component
+  definition: Names the component whose fault or condition causes an error code.
+  status: proposed
+- id: r08
+  name: REMEDIES
+  label:
+    en: remedies
+    de: behebt
+  pairs:
+  - - Activity
+    - ErrorCode
+  definition: States that an activity removes the cause of an error code.
+  status: proposed
+- id: r09
+  name: EXTENDS_OR_CONTROLS
+  label:
+    en: extends or controls
+    de: ergänzt oder steuert
+  pairs:
+  - - Accessory
+    - Device
+  - - Accessory
+    - Component
+  definition: Describes that an accessory extends or controls a device or one of its components.
+  status: proposed
+- id: r10
+  name: HAS_PART
+  label:
+    en: has part
+    de: hat Bauteil
+  pairs:
+  - - Device
+    - Component
+  definition: Lists a component that belongs to the basic equipment of a device.
+  status: proposed
+- id: r11
+  name: MAINTAINS
+  label:
+    en: maintains
+    de: wartet
+  pairs:
+  - - Activity
+    - Component
+  definition: Links a maintenance or inspection activity to the component it services.
+  status: proposed
+- id: r12
+  name: HAS_HAZARD
+  label:
+    en: has hazard
+    de: birgt die Gefahr
+  pairs:
+  - - Activity
+    - Hazard
+  - - Substance
+    - Hazard
+  definition: Names a risk that arises from an activity or from a substance.
+  status: proposed
+- id: r13
+  name: MAY_PERFORM
+  label:
+    en: may perform
+    de: darf ausführen
+  pairs:
+  - - Role
+    - Activity
+  definition: States that a person or qualification is allowed to carry out an activity.
+  status: proposed
+- id: r14
+  name: IS_SUBJECT_TO
+  label:
+    en: is subject to
+    de: unterliegt der Norm
+  pairs:
+  - - Device
+    - Standard
+  - - Activity
+    - Standard
+  definition: Links a device or activity to the standard or regulation that applies to it.
+  status: proposed

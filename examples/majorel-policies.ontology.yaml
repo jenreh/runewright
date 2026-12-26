@@ -1,0 +1,543 @@
+# Drafted by the small model with prototype/draft.py, then changed by the logged decisions in decisions.jsonl.
+# No customer has confirmed this file, so the status of every item is proposed.
+format: runewright/1
+id: majorel-policies
+version: 0.3.0
+main: Policy
+languages:
+- en
+- de
+questions:
+- id: q1
+  text: Für wen und wo gilt eine Richtlinie, und wer ist für sie verantwortlich?
+  priority: must
+  paths:
+  - - Policy
+    - APPLIES_TO
+    - Employee
+  - - Policy
+    - APPLIES_TO
+    - Location
+  - - Department
+    - IS_RESPONSIBLE_FOR
+    - Policy
+  - - Policy
+    - APPLIES_TO
+    - Company
+  - - Law
+    - APPLIES_TO
+    - Employee
+  - - Policy
+    - APPLIES_TO
+    - Department
+  - - Employee
+    - IS_RESPONSIBLE_FOR
+    - Policy
+- id: q2
+  text: Wer muss einen Antrag oder eine Ausnahme genehmigen?
+  priority: must
+  paths:
+  - - Department
+    - APPROVES
+    - Benefit
+  - - Employee
+    - APPROVES
+    - Process
+  - - Department
+    - APPROVES
+    - Process
+  - - Employee
+    - APPROVES
+    - Benefit
+- id: q3
+  text: Welche Grenzwerte, Beträge und Fristen gelten, und unter welcher Bedingung?
+  priority: must
+  paths:
+  - - Benefit
+    - LIMITED_BY
+    - Limit
+  - - Law
+    - LIMITED_BY
+    - Limit
+  - - Policy
+    - LIMITED_BY
+    - Limit
+- id: q4
+  text: Welche Leistungen bekommt ein Mitarbeiter, und wer trägt die Kosten?
+  priority: must
+  paths:
+  - - Employee
+    - RECEIVES
+    - Benefit
+    - COVERS_COSTS
+    - Company
+  - - ServiceProvider
+    - COVERS_COSTS
+    - Benefit
+  - - Department
+    - COVERS_COSTS
+    - Benefit
+  - - Benefit
+    - VALID_IN
+    - Location
+  - - Law
+    - GRANTS
+    - Benefit
+  - - Benefit
+    - PROVIDED_BY
+    - ServiceProvider
+- id: q5
+  text: Welche Schritte hat ein Prozess, und wer führt sie aus?
+  priority: must
+  paths:
+  - - Process
+    - HAS_STEP
+    - Process
+  - - Department
+    - PERFORMS
+    - Process
+  - - Employee
+    - PERFORMS
+    - Process
+  - - Employee
+    - CONSULTS
+    - ServiceProvider
+  - - Employee
+    - CONSULTS
+    - Department
+- id: q6
+  text: Welche Systeme, Formulare und Meldewege werden für einen Vorgang benutzt?
+  priority: must
+  paths:
+  - - Employee
+    - USES
+    - System
+  - - Process
+    - USES
+    - System
+  - - System
+    - FORWARDED_TO
+    - Department
+  - - Policy
+    - REFERS_TO
+    - System
+  - - Employee
+    - CONTACTS
+    - Department
+- id: q7
+  text: Auf welche Gesetze, Vereinbarungen und anderen Richtlinien bezieht sich eine Richtlinie?
+  priority: should
+  paths:
+  - - Policy
+    - REFERS_TO
+    - Law
+  - - Policy
+    - REFERS_TO
+    - Policy
+- id: q8
+  text: Was ist verboten oder ausgeschlossen, und welche Risiken soll eine Regel verhindern?
+  priority: should
+  paths:
+  - - Policy
+    - PROHIBITS
+    - Prohibition
+  - - Policy
+    - PREVENTS
+    - Risk
+types:
+- id: t01
+  name: Company
+  label:
+    en: Company
+    de: Gesellschaft
+  definition: Eine rechtlich selbständige Gesellschaft mit eigener Rechtsform, etwa Arbeitgeber oder Konzerngesellschaft, für die eine Regel gilt oder die einen Vorgang trägt.
+  not: Department für Abteilungen, Betriebe oder Bereiche ohne eigene Rechtsform, z. B. Personalabteilung oder ZFV; eine Gesellschaft mit eigener Rechtsform bleibt Company.
+  examples:
+  - Bertelsmann SE & Co. KGaA
+  attributes: []
+  status: proposed
+- id: t02
+  name: Department
+  label:
+    en: Department
+    de: Abteilung
+  definition: Eine organisatorische Einheit ohne eigene Rechtsform, etwa Abteilung, Sekretariat, Betrieb, Geschäftsführung, Team oder Gremium, die Aufgaben, Genehmigungen oder Prozessschritte verantwortet.
+  not: Employee für eine einzelne Person oder Personengruppe in ihrer Rolle; Company für eine Gesellschaft mit eigener Rechtsform. Eine Einheit wie Corporate HR oder Geschäftsführung bleibt Department, auch wenn Personen für
+    sie handeln.
+  examples:
+  - Rechnungswesen
+  attributes: []
+  status: proposed
+- id: t03
+  name: Employee
+  label:
+    en: Employee
+    de: Mitarbeitende
+  definition: Eine Rolle oder Gruppe von Menschen, etwa Mitarbeitende, Vorgesetzte, Entsandte oder mitreisende Familienangehörige.
+  not: Der Name einer einzelnen Person ist kein Ding, er gehört zu Other; Department für Einheiten wie Personalabteilung, Management oder Geschäftsführung, auch wenn Personen sie vertreten.
+  examples:
+  - Auszubildende
+  key: null
+  attributes: []
+  status: proposed
+- id: t04
+  name: Location
+  label:
+    en: Location
+    de: Ort
+  definition: Ein Land, Ort oder Arbeitsort, in dem eine Regel gilt oder ein Vorgang stattfindet, etwa Heimat- oder Gastland, Homeoffice oder auswärtige Tätigkeitsstätte.
+  not: Company für den Arbeitgeber mit Rechtsform; Location ist ein geografischer oder tätigkeitsbezogener Ort.
+  examples:
+  - Frankreich
+  attributes: []
+  status: proposed
+- id: t05
+  name: Policy
+  label:
+    en: Policy
+    de: Richtlinie
+  definition: Eine vom Unternehmen selbst gesetzte verbindliche Regel, etwa Richtlinie, Betriebsvereinbarung, Datenschutzrichtlinie, Nutzungsbedingungen oder ein Grundsatz wie Vier-Augen-Prinzip, die festlegt, für wen und
+    wo sie gilt und welche Pflichten, Verbote, Ziele, Ausnahmen, Ausschlüsse oder Sanktionen sie enthält.
+  not: Law für Normen von außen oder vereinbarte Verträge wie Gesetz, Tarifvertrag, Einzelvertrag oder Rahmenvertrag, auch wenn eine interne Regel auf sie verweist; Process für Abläufe mit festen Schritten.
+  examples:
+  - Sicherheitsrichtlinie
+  attributes:
+  - name: provision_text
+    type: text
+  - name: provision_description
+    type: text
+  - name: section_number
+    type: text
+  - name: item_number
+    type: text
+  status: proposed
+- id: t06
+  name: Law
+  label:
+    en: Law
+    de: Gesetz
+  definition: Eine von außen gesetzte oder mit Dritten vereinbarte verbindliche Norm, etwa Gesetz, Verordnung, ausländische Vorschrift, Tarifvertrag, Rahmen- oder Einzelvertrag, Arbeitsvertrag, Rechtsgebiete wie Immigration,
+    Sozialversicherung oder Steuern sowie steuerliche Regeln wie Vorsteuerabzug.
+  not: Policy für Regeln, die das Unternehmen selbst setzt, auch wenn sie Gesetze umsetzen; Benefit für die Leistung, die der Mitarbeiter daraus erhält.
+  examples:
+  - Mutterschutzgesetz
+  attributes:
+  - name: item_number
+    type: text
+  status: proposed
+- id: t07
+  name: Process
+  label:
+    en: Process
+    de: Prozess
+  definition: Ein Ablauf mit mehreren Schritten, die nacheinander von bestimmten Personen oder Stellen ausgeführt werden, etwa Dienstreise, Entsendung (Lang- oder Kurzzeit), Versetzung, Reisekostenabrechnung oder Genehmigungsverfahren;
+    ein einzelner Antrag, der ihn durchläuft, ist ein Vorgang dieses Ablaufs.
+  not: System für das Werkzeug, Formular oder den Kanal, über den der Ablauf läuft, auch wenn er ein Portal nutzt; Policy für Grundsätze ohne feste Schrittfolge wie Vier-Augen-Prinzip.
+  examples:
+  - Onboarding
+  attributes:
+  - name: guidance_text
+    type: text
+  status: proposed
+- id: t08
+  name: System
+  label:
+    en: System
+    de: System
+  definition: Ein Mittel oder Datenbestand, über den bzw. in dem ein Vorgang erfasst, eingereicht, gespeichert oder gemeldet wird, etwa IT-Anwendung, Kanal wie Telefon oder Teams, Formular, Nachweis wie eine Aufenthaltserlaubnis,
+    Protokoll oder Datensatz wie Bankstammdaten.
+  not: Process für die Abfolge der Schritte mit Zuständigen, z. B. die Reisekostenabrechnung; organisatorische Einheiten wie HR gehören zu Department.
+  examples:
+  - Zeiterfassungs-App
+  attributes: []
+  status: proposed
+- id: t09
+  name: Benefit
+  label:
+    en: Benefit
+    de: Leistung
+  definition: Eine Leistung, ein Vorteil, eine Zahlung, Sachleistung oder Maßnahme, die das Unternehmen dem Mitarbeiter gewährt, etwa Reisekosten, Unterkunft, Mietwagen, Arbeitsmittel, Weiterbildung wie Gruppen- oder Einzelunterricht,
+    flexible Arbeitsmodelle oder Einmalzahlung.
+  not: Law für gesetzliche Ansprüche und steuerliche Regeln wie Vorsteuererstattung, doppelte Haushaltsführung oder gesetzliche Rentenversicherung; ServiceProvider ist der Träger; Limit ist nur der Betrag oder die Frist.
+  examples:
+  - Jobticket
+  attributes:
+  - name: explanation
+    type: text
+  - name: coverage_description
+    type: text
+  - name: item_number
+    type: text
+  status: proposed
+- id: t10
+  name: Limit
+  label:
+    en: Limit
+    de: Grenzwert
+  definition: Ein Betrag, Höchstsatz, eine Frist, nachgewiesene Höhe oder eine Voraussetzung wie Ausbildung, betriebliche Notwendigkeit oder Einreiseanforderung, die unter einer genannten Bedingung gilt.
+  not: Benefit für die Leistung selbst, die der Mitarbeiter erhält; Limit ist nur die Zahl, Frist oder Bedingung dazu.
+  examples:
+  - maximal 90 Tage
+  within: Policy
+  attributes:
+  - name: value
+    type: text
+  - name: condition
+    type: text
+  - name: explanation
+    type: text
+  status: proposed
+- id: t11
+  name: Risk
+  label:
+    en: Risk
+    de: Risiko
+  definition: Eine Gefahr oder ein möglicher Schaden, den eine Regel oder ein Verbot verhindern soll.
+  not: Policy für die Regel selbst, die verbietet oder vorschreibt; Prohibition für das verbotene Verhalten selbst wie Belästigung; Risk ist die Gefahr, gegen die sich eine Regel richtet.
+  examples:
+  - Betrug
+  attributes: []
+  status: proposed
+- id: t12
+  name: ServiceProvider
+  label:
+    en: Service provider
+    de: Dienstleister
+  definition: Eine externe Organisation, Behörde oder ein Geschäftspartner, der eine Leistung erbringt, finanziert, beauftragt oder als Auftraggeber bzw. Vertragspartner auftritt, etwa Reisebüro, Umzugsunternehmen, Sozialversicherungsträger,
+    Familienkasse oder Auswärtiges Amt.
+  not: Company für die eigene Gesellschaft, für die die Regel gilt; ServiceProvider ist ein fremder Erbringer, Träger oder Partner, die Leistung selbst gehört zu Benefit.
+  examples:
+  - Versicherungsmakler
+  attributes: []
+  status: proposed
+- id: t13
+  name: Prohibition
+  label:
+    en: Prohibition
+    de: Verbot
+  definition: Etwas, das eine Regel verbietet, ausschließt oder nicht bezahlt, etwa ein verbotenes Verhalten wie Bestechung, ein verbotener Gegenstand oder nicht erstattete Kosten.
+  not: Risk für die Gefahr oder den Schaden, den eine Regel verhindern soll; Benefit für Leistungen, die gewährt werden; Policy für die Regel selbst.
+  examples:
+  - Bestechung
+  attributes:
+  - name: condition
+    type: text
+  status: proposed
+relations:
+- id: r01
+  name: APPLIES_TO
+  label:
+    en: applies to
+    de: gilt für
+  pairs:
+  - - Policy
+    - Employee
+  - - Policy
+    - Location
+  - - Policy
+    - Company
+  - - Law
+    - Employee
+  - - Policy
+    - Department
+  definition: Eine Richtlinie gilt für eine Person, Personengruppe, einen Ort oder eine organisatorische Einheit (Department) wie Betrieb oder Abteilung.
+  status: proposed
+- id: r02
+  name: IS_RESPONSIBLE_FOR
+  label:
+    en: is responsible for
+    de: ist verantwortlich für
+  pairs:
+  - - Department
+    - Policy
+  - - Employee
+    - Policy
+  definition: Eine Abteilung oder Person trägt die Verantwortung für eine Richtlinie.
+  status: proposed
+- id: r03
+  name: APPROVES
+  label:
+    en: approves
+    de: genehmigt
+  pairs:
+  - - Department
+    - Benefit
+  - - Department
+    - Process
+  - - Employee
+    - Process
+  - - Employee
+    - Benefit
+  definition: Eine Person genehmigt eine Leistung, etwa eine Business Class Reise durch das zuständige GL-Mitglied. Für Abteilungen gilt APPROVES weiterhin mit Benefit, Process.
+  status: proposed
+- id: r04
+  name: LIMITED_BY
+  label:
+    en: limited by
+    de: wird begrenzt durch
+  pairs:
+  - - Benefit
+    - Limit
+  - - Law
+    - Limit
+  - - Policy
+    - Limit
+  definition: Eine Richtlinie gilt nur innerhalb eines Betrags, einer Frist oder einer Bedingung, etwa einer Vorlaufzeit oder einer Dauer. Für Leistungen und Gesetze gilt LIMITED_BY weiterhin mit Benefit und Law.
+  status: proposed
+- id: r05
+  name: COVERS_COSTS
+  label:
+    en: covers costs
+    de: übernimmt Kosten für
+  pairs:
+  - - Company
+    - Benefit
+  - - ServiceProvider
+    - Benefit
+  - - Department
+    - Benefit
+  definition: Eine organisatorische Einheit wie ein Betrieb oder eine Abteilung trägt die Kosten einer Leistung, etwa Weiterbildungsmaßnahmen. Für das Unternehmen mit Rechtsform gilt COVERS_COSTS weiterhin mit Company, für
+    externe Träger mit ServiceProvider.
+  status: proposed
+- id: r06
+  name: RECEIVES
+  label:
+    en: receives
+    de: erhält
+  pairs:
+  - - Employee
+    - Benefit
+  definition: Ein Mitarbeiter bekommt eine Leistung vom Unternehmen.
+  status: proposed
+- id: r07
+  name: PERFORMS
+  label:
+    en: performs
+    de: führt aus
+  pairs:
+  - - Employee
+    - Process
+  - - Department
+    - Process
+  definition: Eine Person oder Abteilung führt einen Schritt eines Prozesses aus.
+  status: proposed
+- id: r08
+  name: HAS_STEP
+  label:
+    en: has step
+    de: hat Schritt
+  pairs:
+  - - Process
+    - Process
+  definition: Ein Prozess umfasst einen Teilschritt in fester Reihenfolge.
+  status: proposed
+- id: r09
+  name: USES
+  label:
+    en: uses
+    de: nutzt
+  pairs:
+  - - Employee
+    - System
+  - - Process
+    - System
+  definition: Eine Person oder ein Prozess verwendet ein System, Formular oder einen Kanal.
+  status: proposed
+- id: r10
+  name: FORWARDED_TO
+  label:
+    en: forwarded to
+    de: wird weitergeleitet an
+  pairs:
+  - - System
+    - Department
+  definition: Ein Antrag oder Formular wird an eine Abteilung zur Bearbeitung übermittelt.
+  status: proposed
+- id: r11
+  name: REFERS_TO
+  label:
+    en: refers to
+    de: bezieht sich auf
+  pairs:
+  - - Policy
+    - Law
+  - - Policy
+    - Policy
+  - - Policy
+    - System
+  definition: Eine Richtlinie verweist auf ein Gesetz, eine Vereinbarung, eine andere Richtlinie oder auf ein Werkzeug, Formular oder Mittel, das sie regelt (z. B. Kassenrichtlinie und Barkasse, Reisekostenrichtlinie und mobile
+    Endgeräte). Für Gesetze und Richtlinien gilt REFERS_TO weiterhin mit Law und Policy.
+  status: proposed
+- id: r12
+  name: PROHIBITS
+  label:
+    en: prohibits
+    de: verbietet
+  pairs:
+  - - Policy
+    - Prohibition
+  definition: Die Richtlinie verbietet dieses Verhalten oder schließt diese Sache oder diese Kosten aus.
+  status: proposed
+- id: r13
+  name: PREVENTS
+  label:
+    en: prevents
+    de: verhindert
+  pairs:
+  - - Policy
+    - Risk
+  definition: Eine Richtlinie soll eine bestimmte Gefahr oder einen Schaden verhindern.
+  status: proposed
+- id: r14
+  name: CONSULTS
+  label:
+    en: consults
+    de: wendet sich an
+  pairs:
+  - - Employee
+    - ServiceProvider
+  - - Employee
+    - Department
+  definition: Ein Mitarbeiter wendet sich an eine Abteilung oder Stelle (z. B. Personalabteilung, zentrale Personalabteilung, Vorgesetzte), um Auskunft, Freigabe oder Unterstützung zu erhalten. Für externe Dienstleister gilt
+    CONSULTS weiterhin mit ServiceProvider als Ziel.
+  status: proposed
+- id: r15
+  name: CONTACTS
+  label:
+    en: contacts
+    de: kontaktiert
+  pairs:
+  - - Employee
+    - Department
+  definition: Ein Mitarbeiter wendet sich an eine Abteilung oder Stelle, um Auskunft, Klärung oder Freigabe zu erhalten, oder meldet dort einen Vorgang.
+  status: proposed
+- id: r16
+  name: VALID_IN
+  label:
+    en: valid in
+    de: gilt in
+  pairs:
+  - - Benefit
+    - Location
+  definition: Eine Leistung gilt nur in einem bestimmten Land oder Arbeitsort bzw. wird dort genutzt.
+  status: proposed
+- id: r17
+  name: GRANTS
+  label:
+    en: grants
+    de: gewährt
+  pairs:
+  - - Law
+    - Benefit
+  definition: Ein Gesetz oder eine Vereinbarung begründet einen Anspruch auf eine Leistung.
+  status: proposed
+- id: r18
+  name: PROVIDED_BY
+  label:
+    en: provided by
+    de: erbracht von
+  pairs:
+  - - Benefit
+    - ServiceProvider
+  definition: Eine Leistung wird von einem externen Träger, Anbieter oder Vertragspartner erbracht bzw. gebucht.
+  status: proposed

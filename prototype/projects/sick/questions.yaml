@@ -1,0 +1,72 @@
+# Test questions with the expected answer as patterns. Written from the text of the manuals before the graph was asked.
+# Set 1 showed gaps that led to version 0.3.0. Set 2 was written before these changes and was asked only after them.
+# Set 3 was written before version 0.4.0 and was asked only after it. Set 4 was written before version 0.5.0.
+- {set: 1, question: q1, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Aus welchen Komponenten besteht das Sicherheitssystem UE410 Safeguard Detector Box?", expect: ["Sensorpaar|Lichttaster|Sensoren", "UE410-SD|Auswertemodul"]}
+- {set: 1, question: q2, start: [Lector85x], text: "Welche Befestigungswinkel mit Artikelnummer passen zum Lector85x?", expect: ["2131327|2142354|2140246"]}
+- {set: 1, question: q2, start: [DME 2000], text: "Welche Folie wird als Zubehör zum DME 2000 im Reflektorbetrieb verwendet?", expect: ["Ref.exfolie|Diamond Grade"]}
+- {set: 1, question: q3, start: [Lector85x], text: "Welche Laser-Norm erfüllt der Lector85x?", expect: ["60825"]}
+- {set: 1, question: q3, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Nach welcher Norm hat das UE410 Safeguard Detector Box System den Performance Level d?", expect: ["13849"]}
+- {set: 1, question: q4, start: [Lector85x], text: "Welche Versorgungsspannung braucht der Lector85x?", expect: ["24 V"]}
+- {set: 1, question: q4, start: [Lector85x], text: "Welche Schutzart hat der Lector85x?", expect: ["IP ?65"]}
+- {set: 1, question: q4, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Wie lang ist die Ansprechzeit des gesamten Sicherheitssystems UE410 Safeguard Detector Box höchstens?", expect: ["160 ?ms"]}
+- {set: 1, question: q4, start: [WFL-XXB416, WFL], text: "Welche Gabelweiten gibt es beim WFL?", expect: ["2.*120"]}
+- {set: 1, question: q5, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Eine LED am UE410-SD blinkt 5-mal. Was bedeutet das, und was ist zu tun?", expect: ["Spannungsversorgung", "prüfen"]}
+- {set: 1, question: q5, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wie wird ein Diskrepanzfehler gelöscht?", expect: ["Rücksetztaster", "montiert|Montage"]}
+- {set: 1, question: q6, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wofür ist die Klemme I4 am UE410-SD da?", expect: ["Rücksetztaster"]}
+- {set: 1, question: q6, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wofür ist der Ausgang Y1 am UE410-SD da?", expect: ["Sensorpaar A"]}
+- {set: 1, question: q6, start: [DME 2000], text: "Wofür dient der Eingang S&H beim DME 2000?", expect: ["letzte|Momentan|festgehalten|festhalten|gespeichert|speicher"]}
+- {set: 1, question: q7, start: [Safeguard Detector, Sicherheitssystem], text: "Welche Version von Flexi Soft Designer braucht der Safeguard Detector mindestens?", expect: ["1\\.9\\.6"]}
+- {set: 1, question: q8, start: [Elektrofachkräfte, Elektrofachkraft, Elektrofachleute], text: "Welche Arbeiten dürfen nur Elektrofachkräfte durchführen?", expect: ["elektr"]}
+- {set: 2, question: q1, start: [Safeguard Detector, Sicherheitssystem], text: "Aus welchen Komponenten besteht das Sicherheitssystem Safeguard Detector mit Flexi Soft?", expect: ["WTB4|Sensor", "Flexi Soft|CPU0"]}
+- {set: 2, question: q2, start: [Lector85x], text: "Welcher Y-Verteiler passt zum Lector85x?", expect: ["NEXO|2148072"]}
+- {set: 2, question: q2, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Welche Artikelnummer hat der Befestigungswinkel BEF-KHS-N08 für das UE410 Safeguard Detector Box System?", expect: ["2051607"]}
+- {set: 2, question: q3, start: [Lector85x], text: "Nach welcher Norm ist die Schutzart des Lector85x angegeben?", expect: ["60529"]}
+- {set: 2, question: q3, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Nach welcher Norm hat das UE410 Safeguard Detector Box System SIL2?", expect: ["61508"]}
+- {set: 2, question: q4, start: [Lector85x], text: "Wie schwer ist der Lector85x?", expect: ["975"]}
+- {set: 2, question: q4, start: [Lector85x], text: "Welchen Arbeitsbereich hat der Lector85x?", expect: ["500.*2[. ]?400"]}
+- {set: 2, question: q4, start: [Sensor, Sensoren, Safeguard Detector, UE410 Safeguard Detector Box], text: "Welche Wellenlänge hat das Rotlicht der Sensoren der UE410 Safeguard Detector Box?", expect: ["650"]}
+- {set: 2, question: q5, start: [Sensor, Sensoren, UE410 Safeguard Detector Box], text: "Die grüne Status-LED eines Sensors der UE410 Safeguard Detector Box leuchtet nicht. Was kann die Ursache sein?", expect: ["Spannung"]}
+- {set: 2, question: q5, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Eine LED am UE410-SD blinkt 6-mal. Was bedeutet das?", expect: ["Selbstüberwachung|interner Fehler"]}
+- {set: 2, question: q6, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wofür ist die Klemme I2 am UE410-SD da?", expect: ["Q3"]}
+- {set: 2, question: q6, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wofür sind die Klemmen Q1 und Q2 am UE410-SD da?", expect: ["Sicherheitsausg|OSSD|sichere"]}
+- {set: 2, question: q6, start: [Lector85x], text: "Welche Feldbusse unterstützt der Lector85x?", expect: ["PROFINET", "EtherNet/IP", "EtherCAT"]}
+- {set: 2, question: q7, start: [Lector85x], text: "Mit welcher Software wird der Lector85x konfiguriert?", expect: ["SOPAS"]}
+- {set: 2, question: q8, start: [befähigte Person, befähigte Personen, befähigten Personen], text: "Was darf oder muss eine befähigte Person tun?", expect: ["prüf"]}
+- {set: 3, question: q1, start: [Sensorpaar Safeguard Detector, Sensorpaar, UE410 Safeguard Detector Box], text: "Aus wie vielen und welchen Geräten besteht ein Sensorpaar der UE410 Safeguard Detector Box?", expect: ["(zwei|2)", "Lichttaster"]}
+- {set: 3, question: q2, start: [Lector85x], text: "Welche Artikelnummer hat der Y-Verteiler für den Lector85x?", expect: ["2148072"]}
+- {set: 3, question: q3, start: [Lector85x], text: "Nach welcher Norm ist die Störfestigkeit des Lector85x angegeben?", expect: ["61000-6-2"]}
+- {set: 3, question: q3, start: [UE410 Safeguard Detector Box, Sicherheitssystem], text: "Nach welcher Norm ist die Schutzart der Sensoren der UE410 Safeguard Detector Box angegeben?", expect: ["60529"]}
+- {set: 3, question: q4, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wie lang ist die Diskrepanzzeit des UE410-SD höchstens?", expect: ["3000|3\\.000|3 s"]}
+- {set: 3, question: q4, start: [UE410-SD, UE410 Safeguard Detector Box, 'Steuerausgänge (Y1, Y2)', Steuerausgänge, Y1, Y2], text: "Welchen Ausgangsstrom liefern die Steuerausgänge Y1 und Y2 höchstens?", expect: ["120 ?mA"]}
+- {set: 3, question: q4, start: [WFL-XXB416, WFL], text: "Welche Versorgungsspannung hat der WFL?", expect: ["10.*30"]}
+- {set: 3, question: q4, start: [DME 2000], text: "Welche zwei Betriebsarten hat der DME 2000?", expect: ["Taster", "Reflektor"]}
+- {set: 3, question: q5, start: [Sensor, Sensoren, UE410 Safeguard Detector Box], text: "Was bedeutet es, wenn die gelbe Status-LED eines Sensors der UE410 Safeguard Detector Box blinkt?", expect: ["betriebsbereit|Betriebsbedingungen"]}
+- {set: 3, question: q6, start: [UE410-SD, UE410 Safeguard Detector Box, Sicherheits-Auswertemodul UE410-SD], text: "Wofür ist die Klemme Q3 am UE410-SD da?", expect: ["Meldeleuchte|Rücksetzen erforderlich"]}
+- {set: 3, question: q6, start: [Safeguard Detector, Sicherheitssystem, Sicherheitssteuerung], text: "Was wird beim Sicherheitssystem Safeguard Detector an die Klemme I4 angeschlossen?", expect: ["Rücksetztaster"]}
+- {set: 3, question: q8, start: ['Arbeiten an elektrischen Anlagen', 'Arbeiten an elektrischen Anlagen durchführen', Elektrofachkräfte], text: "Welche Gefahr besteht bei Arbeiten an elektrischen Anlagen?", expect: ["elektrische[rn]? (Spannung|Strom)|Stromschlag"]}
+- {set: 4, question: q3, start: [Lector85x], text: "Nach welcher Norm ist die Schockfestigkeit des Lector85x angegeben?", expect: ["60068-2-27"]}
+- {set: 4, question: q3, start: [UE410 Safeguard Detector Box, UE410-SD, Sicherheitssystem], text: "Nach welcher Norm ist die Schwingfestigkeit der UE410 Safeguard Detector Box angegeben?", expect: ["60068-2-64"]}
+- {set: 4, question: q3, start: [Safeguard Detector, Sicherheitssystem], text: "Nach welcher Norm ist die Performance Class D des Safeguard Detector angegeben?", expect: ["62998"]}
+- {set: 4, question: q3, start: [UE410 Safeguard Detector Box, UE410-SD, Sicherheitssystem], text: "Nach welcher Norm ist die Kategorie der UE410 Safeguard Detector Box angegeben?", expect: ["13849"]}
+- {set: 4, question: q4, start: [UE410 Safeguard Detector Box, UE410-SD, Sicherheitssystem], text: "Welche Kategorie hat die Logik der UE410 Safeguard Detector Box?", expect: ["Kategorie 4"]}
+- {set: 4, question: q4, start: [UE410 Safeguard Detector Box, UE410-SD, Sicherheitssystem], text: "Welchen PFHd-Wert hat die UE410 Safeguard Detector Box?", expect: ["1,5"]}
+- {set: 4, question: q2, start: [Lector85x], text: "Welche Art von Speicherkarte nutzt der Lector85x?", expect: ["(?i)micro ?SD"]}
+- {set: 4, question: q4, start: [Lector85x], text: "Welche Laserklasse hat der Lector85x?", expect: ["(Laserk|K)lasse 1"]}
+- {set: 4, question: q8, start: [qualifiziertes Personal, Projektierung und Programmierung, Projektierung], text: "Wer darf die Projektierung und Programmierung des Sicherheitssystems Safeguard Detector durchführen?", expect: ["(?i)qualifizier"]}
+- {set: 4, question: q1, start: [SAPP02D-06A0001, Sensorpaar, Sensorpaar Safeguard Detector], text: "Aus welchen Geräten besteht das Sensorpaar SAPP02D-06A0001?", expect: ["(zwei|2)", "Lichttaster"]}
+# Set 9: overview questions. The answer is spread over several manuals. Written from the text before any answer was read.
+- {set: 9, question: q3, start: ["@im"], text: "Auf welche der Geräte bezieht sich die Norm EN ISO 13849-1?", expect: ["UE410", "Safeguard Detector(?! Box)|SAPP"]}
+- {set: 9, question: q3, start: ["@im"], text: "Welche der Geräte nennen die Lasernorm IEC/EN 60825-1?", expect: ["DME", "Lector", "WFL"]}
+- {set: 9, question: q6, start: ["@im"], text: "Welche Geräte haben eine RS-232-Schnittstelle?", expect: ["DME", "Lector"]}
+- {set: 9, question: q4, start: ["@im"], text: "Welche Geräte haben die Schutzart IP 65?", expect: ["Lector", "WFL"]}
+- {set: 9, question: q6, start: ["@im"], text: "Für welche Geräte beschreibt die Anleitung die Schützkontrolle (EDM)?", expect: ["UE410", "Safeguard Detector(?! Box)|SAPP"]}
+- {set: 9, question: q8, start: ["@im"], text: "Bei welchen Geräten müssen optische Flächen oder Frontscheiben gereinigt werden?", expect: ["Lector", "UE410", "WFL"]}
+- {set: 9, question: q8, start: ["@im"], text: "Für welche Geräte beschreibt die Anleitung die Entsorgung?", expect: ["Lector", "UE410", "Safeguard Detector(?! Box)|SAPP"]}
+- {set: 9, question: q4, start: ["@im"], text: "Welche Geräte erreichen den Performance Level PL d?", expect: ["UE410", "Safeguard Detector(?! Box)|SAPP"]}
+# Set 10: more overview questions, written before the changed search was used for the first time.
+- {set: 10, question: q4, start: ["@im"], text: "Welche Geräte sind nach der Anleitung verpolsicher?", expect: ["DME", "UE410", "WFL"]}
+- {set: 10, question: q8, start: ["@im"], text: "In welchen Anleitungen wird die Maschinenrichtlinie genannt?", expect: ["Lector", "UE410", "WFL"]}
+- {set: 10, question: q3, start: ["@im"], text: "Bei welchen Geräten wird zur Schutzart die Norm IEC 60529 oder EN 60529 genannt?", expect: ["Lector", "UE410"]}
+- {set: 10, question: q4, start: ["@im"], text: "Für welche Geräte nennt die Anleitung eine Lagertemperatur?", expect: ["DME", "Lector", "UE410"]}
+- {set: 10, question: q4, start: ["@im"], text: "Bei welchen Geräten sind die Ausgänge kurzschlussfest?", expect: ["DME", "UE410", "WFL"]}
+- {set: 10, question: q8, start: ["@im"], text: "In welchen Anleitungen werden Elektrofachkräfte oder Elektrofachleute genannt?", expect: ["Lector", "UE410", "Safeguard Detector(?! Box)|SAPP"]}

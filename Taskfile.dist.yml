@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: "3"
+
+# This file only includes others, the tasks live in ./taskfiles/. Every taskfile
+# there is shipped with the project. This block is the switchboard: an include is
+# active when uncommented and inert when commented. Enable a feature later by
+# uncommenting its block (and providing the files it needs, e.g. terraform/,
+# alembic/). Copier pre-selected the set below from the answers you gave when the
+# project was generated.
+#
+# The qa, docker and terraform taskfiles can be included more than once, each time
+# under another name. Every one has an "Example" below that you can uncomment and
+# change. Include the others only once, they have no variables for a second target.
+includes:
+  # init, sync, upgrade, audit, clean. Also sets PROJECT for the files below.
+  project:
+    taskfile: ./taskfiles/Taskfile.project.yml
+    flatten: true
+  # test, lint, format, typecheck for the whole project, components included.
+  qa:
+    taskfile: ./taskfiles/Taskfile.qa.yml
+    flatten: true
+  # Example: the same tasks for one component, here as task my-component:test.
+  # COMPONENT_DIR is a folder with src/ and tests/.
+  # my-component:
+  #   taskfile: ./taskfiles/Taskfile.qa.yml
+  #   vars:
+  #     COMPONENT_DIR: components/my-component
+  release: ./taskfiles/Taskfile.release.yml
+
+  reflex:
+    taskfile: ./taskfiles/Taskfile.reflex.yml
+    flatten: true
+
+  db:
+    taskfile: ./taskfiles/Taskfile.db.yml
+
+  docker:
+    taskfile: ./taskfiles/Taskfile.docker.yml
+    vars:
+      IMAGE_NAME: "{{.PROJECT}}-image"
+  # Example: a second image, here as task api:build. dir is the folder with its
+  # Dockerfile.
+  # api:
+  #   taskfile: ./taskfiles/Taskfile.docker.yml
+  #   dir: ./services/api
+  #   vars:
+  #     IMAGE_NAME: api-image
+  docs: ./taskfiles/Taskfile.docs.yml
+
+  # dev:
+  #   taskfile: ./taskfiles/Taskfile.terraform.yaml
+  #   vars:
+  #     TF_DIR: "{{.ROOT_DIR}}/terraform"
+  #     ENVIRONMENT: dev
+  # prod:
+  #   taskfile: ./taskfiles/Taskfile.terraform.yaml
+  #   vars:
+  #     TF_DIR: "{{.ROOT_DIR}}/terraform"
+  #     ENVIRONMENT: prod
+  # Example: one more environment, here as task staging:migrate. It reads its values
+  # from terraform/staging.auto.tfvars.
+  # staging:
+  #   taskfile: ./taskfiles/Taskfile.terraform.yaml
+  #   vars:
+  #     TF_DIR: "{{.ROOT_DIR}}/terraform"
+  #     ENVIRONMENT: staging
+
+silent: true

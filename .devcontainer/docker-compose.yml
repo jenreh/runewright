@@ -1,0 +1,116 @@
+services:
+  app:
+    container_name: runewright-dev
+    image: runewright/dev-app
+    # Apple Container gives a container 1 GiB without a limit. No cpus limit, so
+    # Docker Desktop and OrbStack can use every core for builds and tests.
+    mem_limit: 6g
+    build:
+      # The Dockerfile copies nothing, so only send this folder as build context
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VARIANT: 3.14-trixie
+    volumes:
+      # Only this project: sibling repos and their .env files stay out of reach of
+      # the tools and coding agents running in the container.
+      - ..:/workspaces/runewright:rw,cached
+      # Generated trees stay on the engine's Linux filesystem: much faster than the
+      # bind mount, and host and container never overwrite each other's files.
+      - type: volume
+        source: project-cache
+        target: /workspaces/runewright/.cache
+        volume: { nocopy: true }
+      # The container has its own .env. The one of the host stays as it is and is
+      # hidden here. Keep the source in a subfolder: Apple Container loses the project
+      # mount when a file next to it is mounted.
+      - ./dotenv/.env:/workspaces/runewright/.env
+      - type: volume
+        source: reflex-web
+        target: /workspaces/runewright/.web
+        volume: { nocopy: true }
+      # Survives rebuilds: the container's .venv, pre-commit and antidote caches,
+      # uv-managed Python and tools, claude/copilot/codex logins and plugins (symlinked, see Dockerfile)
+      - dev-state:/home/vscode/.persist
+      # uv, npm and bun downloads, shared by the dev containers of all projects
+      - uv-cache:/cache/uv
+      - npm-cache:/cache/npm
+      # Socktainer (Apple Container) relays the socket only at this exact path
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WORKSPACE: /workspaces/runewright
+      DEVCONTAINER: "true"
+      # Keep the virtualenv in the dev-state volume: faster than the bind mount, and
+      # the host never sees it
+      UV_PROJECT_ENVIRONMENT: &venv /home/vscode/.persist/.venv
+      VIRTUAL_ENV: *venv
+      # The uv cache and the dev-state volume are different filesystems
+      UV_LINK_MODE: copy
+      # Keep .claude.json inside the persisted ~/.claude volume
+      CLAUDE_CONFIG_DIR: /home/vscode/.claude
+      # Bun and Node downloaded by Reflex survive rebuilds
+      REFLEX_DIR: /home/vscode/.persist/reflex
+      # One Reflex process at a time, all of them write to .web
+      RUN_LOCK: bash .devcontainer/run-once.sh
+      # Keeps the vault login across rebuilds
+      APPKIT_VAULT_CONFIG_DIR: /home/vscode/.persist/vault
+      # Downloads go to the shared cache volumes
+      UV_CACHE_DIR: /cache/uv
+      npm_config_cache: /cache/npm
+      BUN_INSTALL_CACHE_DIR: /cache/npm/bun
+    # VS Code connects before post-create.sh is done and needs these folders, which a
+    # volume from an older image lacks
+    # Docker Desktop and OrbStack resolve host.docker.internal themselves. Socktainer
+    # does not: run `appkit-vault agent install --container-dns` once on the Mac.
+    command:
+      - bash
+      - -c
+      - |
+        install -d -o vscode -g vscode /home/vscode/.persist/vscode/{,extensions,profiles} || exit 1
+        getent hosts host.docker.internal >/dev/null ||
+          echo "$${APPKIT_CONTAINER_DNS_IP:-203.0.113.113} host.docker.internal" >> /etc/hosts
+        exec sleep infinity
+    networks:
+      - runewright-network
+
+  db:
+    container_name: runewright-dev-db
+    mem_limit: 1g
+    cpus: 2
+    image: pgvector/pgvector:1.0.0-pg19-trixie
+    restart: unless-stopped
+    volumes:
+      # PostgreSQL 18+ images keep their data in a versioned subdirectory of this path
+      # and refuse a volume of another major version, so the volume name carries it.
+      - dev-postgres-data:/var/lib/postgresql
+      # Enables pgvector when the volume is created
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: runewright-db
+      # Development only: throwaway credentials, reachable from this machine alone.
+      POSTGRES_PASSWORD: postgres # betterleaks:allow (local dev database)
+    ports:
+      - "127.0.0.1:5434:5432"
+    networks:
+      - runewright-network
+
+networks:
+  runewright-network:
+    driver: bridge
+
+volumes:
+  # One cache for the dev containers of all projects. Compose warns that another
+  # project created these volumes; that is expected.
+  # Apple Container attaches a volume to one running container only. To run several dev
+  # containers there, put DEV_CACHE_PREFIX=runewright into .devcontainer/.env.
+  uv-cache:
+    name: ${DEV_CACHE_PREFIX:-dev}-uv-cache
+  npm-cache:
+    name: ${DEV_CACHE_PREFIX:-dev}-npm-cache
+  dev-state:
+    name: runewright-dev-state
+  project-cache:
+  reflex-web:
+  dev-postgres-data:
+    name: runewright-dev-postgres19-data

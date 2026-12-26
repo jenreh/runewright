@@ -1,0 +1,26 @@
+# Project settings for the two STULZ documents. The questions are written by Claude in place of the team and not yet confirmed by a customer.
+id: stulz-climate
+language: de
+profile:  # proposed by profile.py, then corrected by Claude in place of the team: shared, own and part
+  document: technical manual
+  documents: technical manuals
+  short: manual
+  subject: product
+  alias: das Gerät
+  value: 3,5 kW
+  values: technical data
+  named_values: named technical data, e.g. a cooling capacity of 3,5 kW
+  shared: the norm EN 378, the refrigerant R32 or the company STULZ GmbH
+  own: the compressor or the maximum pipe length of one product is not the one of the other product
+  part: the remote control in "Funktionen der Kabelfernbedienung"
+questions:
+  - {id: q1, priority: must, text: "Welche Innengeräte und Außengeräte passen zueinander, und zu welcher Baureihe gehört ein Gerät?"}
+  - {id: q2, priority: must, text: "Welche technischen Daten hat ein bestimmtes Gerätemodell, z. B. Kühlleistung, Schalldruckpegel oder Gewicht?"}
+  - {id: q3, priority: must, text: "Unter welchen Einsatzgrenzen darf ein Gerät betrieben werden, z. B. Außentemperatur oder Leitungslänge?"}
+  - {id: q4, priority: must, text: "Was bedeutet ein Fehlercode oder Alarm, was ist die Ursache, und wie wird die Störung behoben?"}
+  - {id: q5, priority: must, text: "Welche Fernbedienungen, Adapter, Optionen und Werkzeuge gibt es, und wofür werden sie gebraucht?"}
+  - {id: q6, priority: must, text: "Welche Bauteile hat ein Gerät, und wie oft werden sie gewartet?"}
+  - {id: q7, priority: should, text: "Welche Normen und Vorschriften gelten für ein Gerät oder eine Tätigkeit?"}
+  - {id: q8, priority: should, text: "Welche Gefahren bestehen bei einer Tätigkeit, und wer darf sie ausführen?"}
+# Found by code from the table headers. Listed here so that a sample of the records is read in the same way.
+several: [a00004845, stulz-cybercool2-ca-g42-0221]

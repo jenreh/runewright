@@ -1,0 +1,4 @@
+# local environment, model answers and text of the manuals
+.venv/
+runs/
+__pycache__/

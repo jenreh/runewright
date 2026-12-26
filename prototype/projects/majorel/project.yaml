@@ -1,0 +1,30 @@
+# Project settings for the 16 Majorel and Bertelsmann policies. The questions are written by Claude in place of the team and not yet confirmed by a customer.
+id: majorel-policies
+language: de
+profile:  # proposed by profile.py, then corrected by Claude in place of the team: value, shared, own and part
+  document: policy
+  documents: policies
+  short: document
+  subject: policy
+  alias: die Richtlinie
+  value: 300 €
+  values: a limit, an amount or a deadline
+  named_values: named amounts, limits and deadlines, e.g. a hotel price limit of 125 €
+  shared: a law, a named computer program or a department such as Corporate Treasury
+  own: the approval or the spending limit in one policy is not the one of another policy
+  part: the company car class in "Übersicht Dienstwagenklassen"
+questions:
+  - {id: q1, priority: must, text: "Für wen und wo gilt eine Richtlinie, und wer ist für sie verantwortlich?"}
+  - {id: q2, priority: must, text: "Wer muss einen Antrag oder eine Ausnahme genehmigen?"}
+  - {id: q3, priority: must, text: "Welche Grenzwerte, Beträge und Fristen gelten, und unter welcher Bedingung?"}
+  - {id: q4, priority: must, text: "Welche Leistungen bekommt ein Mitarbeiter, und wer trägt die Kosten?"}
+  - {id: q5, priority: must, text: "Welche Schritte hat ein Prozess, und wer führt sie aus?"}
+  - {id: q6, priority: must, text: "Welche Systeme, Formulare und Meldewege werden für einen Vorgang benutzt?"}
+  - {id: q7, priority: should, text: "Auf welche Gesetze, Vereinbarungen und anderen Richtlinien bezieht sich eine Richtlinie?"}
+  - {id: q8, priority: should, text: "Was ist verboten oder ausgeschlossen, und welche Risiken soll eine Regel verhindern?"}
+# Corrections of the subjects that the model found. Claude made them in place of the team. The other 13 of 16 were right.
+# The model had listed things as other names of the document, e.g. the certificate as a name of the handbook.
+subjects:
+  mj-de-ess-au-prozess-handbuc-75aa: {name: Handbuch Krankmeldung im ESS für Mitarbeitende, aliases: [das Handbuch, diese Anleitung]}
+  mj-de-ess-au-prozess-handbuc-a144: {name: Handbuch AU-Meldungen im ESS für HR, aliases: [das Handbuch, Anleitung AU-Meldungen]}
+  richtlinie-mobiles-arbeiten-9126: {name: Richtlinie Mobiles Arbeiten, aliases: [die Richtlinie, Richtlinie zum mobilen Arbeiten]}

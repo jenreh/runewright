@@ -1,0 +1,5 @@
+# Python 3.14. The extra "graphrag" also installs PyMuPDF for read.py.
+runic-py[graphrag,falkordb]==0.8.0
+falkordblite==0.13.0
+pydantic==2.14.4
+pyyaml==6.0.5

@@ -1,0 +1,69 @@
+# Test questions with the expected answer as patterns. Claude wrote all three sets from the text before any Majorel ontology existed.
+# Set 1 is used to find gaps. Set 2 is asked after the first corrections, and set 3 only at the end.
+# start: "@" and the beginning of a document name stands for the policy of this document. The English policies are asked in German.
+- {set: 1, question: q3, start: ["@20220504"], text: "Unter welchem Betrag pro Nacht sollen Hotelkosten in Deutschland bei Dienstreisen bleiben?", expect: ["125"]}
+- {set: 1, question: q3, start: ["@20220504"], text: "Wie viel wird bei einer Dienstreise pro Kilometer mit dem privaten Pkw erstattet?", expect: ["0,30"]}
+- {set: 1, question: q2, start: ["@20220504"], text: "Wer muss einen Flug in der Business Class bei interkontinentalen Dienstreisen genehmigen?", expect: ["GL-Mitglied|Geschäftsleitung|Mitglied der GL"]}
+- {set: 1, question: q6, start: ["@20220504"], text: "Worüber werden Flug, Hotel und Mietwagen für eine Dienstreise gebucht?", expect: ["Buchungstool|Vertragsreisebüro"]}
+- {set: 1, question: q3, start: ["@mj-dienstwagen"], text: "Wie hoch ist die monatliche Leasingrate in der Dienstwagenklasse 2?", expect: ["900"]}
+- {set: 1, question: q8, start: ["@mj-dienstwagen"], text: "Welche Außenfarben sind bei Dienstwagen ausgeschlossen?", expect: ["[Ww]eiß", "[Rr]ot"]}
+- {set: 1, question: q1, start: ["@mj-dienstwagen"], text: "Wer ist der Inhaber der Dienstwagenrichtlinie?", expect: ["HR Gütersloh"]}
+- {set: 1, question: q3, start: ["@richtlinie-mobiles"], text: "Wie viele Tage pro Woche darf ein Arbeitnehmer im Mobile Office höchstens mobil arbeiten?", expect: ["(4|vier) (Tage|Arbeitstage|\\(Flexi)"]}
+- {set: 1, question: q7, start: ["@richtlinie-mobiles"], text: "Welchem Gesetz muss der mobile Arbeitsplatz bei Unfallverhütung und Ergonomie entsprechen?", expect: ["Arbeitsschutzgesetz"]}
+- {set: 1, question: q3, start: ["@betriebsordnung"], text: "Bis zu welchem Wert dürfen Gelegenheitsgeschenke ohne Zustimmung angenommen werden?", expect: ["50"]}
+- {set: 1, question: q5, start: ["@payment"], text: "Welche Rolle führt die Rückruf-Prüfung (callback verification) bei Änderungen von Lieferanten-Bankdaten durch?", expect: ["[Vv]erifi"]}
+- {set: 1, question: q1, start: ["@payment"], text: "Wer ist für die Erstellung und Pflege des Payment Fraud Prevention Framework verantwortlich?", expect: ["(Corporate|C) Treasury"]}
+- {set: 1, question: q4, start: ["@entsende"], text: "Wie hoch ist die Relocation Allowance für ein Paar beim Umzug in eine unmöblierte Wohnung?", expect: ["7\\.200"]}
+- {set: 1, question: q4, start: ["@entsende"], text: "Wer übernimmt bei einer Entsendung die Flugkosten für den Look and See-Trip?", expect: ["Gastgesellschaft"]}
+- {set: 1, question: q6, start: ["@majorel-code"], text: "Über welchen Dienst können Verstöße gegen den Code of Conduct anonym gemeldet werden?", expect: ["Speak-?\\s?Up"]}
+- {set: 1, question: q1, start: ["@fair-working"], text: "Welche Abteilung ist Eigentümerin der Policy zu Employee Rights und Fair Working Conditions?", expect: ["(Corporate|C) (Human Resources|HR)"]}
+- {set: 2, question: q3, start: ["@20220504"], text: "Bis zu welcher Höhe ist ein Reisekostenvorschuss in bar möglich?", expect: ["300"]}
+- {set: 2, question: q3, start: ["@20220504"], text: "Bis zu wie viel Prozent des Rechnungsbetrags sind Trinkgelder im Inland zulässig?", expect: ["5 ?(%|Prozent)"]}
+- {set: 2, question: q4, start: ["@20220504"], text: "Bei welchem Versicherer besteht die Notfallkrankenversicherung für Geschäftsreisen?", expect: ["Allianz"]}
+- {set: 2, question: q3, start: ["@mj-dienstwagen"], text: "Wie hoch ist der Umweltbonus für ein reines Elektrofahrzeug?", expect: ["100"]}
+- {set: 2, question: q5, start: ["@mj-dienstwagen"], text: "Wem muss eine Abweichung von mehr als 5.000 Kilometern von der Jahreslaufleistung gemeldet werden?", expect: ["Fleet ?-?Management"]}
+- {set: 2, question: q8, start: ["@richtlinie-mobiles"], text: "Für welche im Ausland lebenden Mitarbeiter gilt das mobile Arbeiten nicht?", expect: ["Grenzgänger"]}
+- {set: 2, question: q4, start: ["@richtlinie-mobiles"], text: "Welche Arbeitsmittel stellt der Arbeitgeber für das mobile Arbeiten zur Verfügung?", expect: ["Notebook", "Smartphone"]}
+- {set: 2, question: q3, start: ["@betriebsordnung"], text: "Mit welcher Frist kann das Arbeitsverhältnis in der Probezeit gekündigt werden?", expect: ["(zwei|2) Wochen"]}
+- {set: 2, question: q3, start: ["@betriebsordnung"], text: "Bis wann muss übertragener Urlaub im Folgejahr genommen werden?", expect: ["April"]}
+- {set: 2, question: q3, start: ["@payment"], text: "Bis zu welchem Betrag können einmalige Lieferanten von der Rückruf-Prüfung ausgenommen werden?", expect: ["2[.,]?500"]}
+- {set: 2, question: q8, start: ["@payment"], text: "Welche Betrugsart gibt es, bei der sich jemand als Geschäftsführer ausgibt?", expect: ["CEO[ -][Ff]raud|CEO[- ]Betrug"]}
+- {set: 2, question: q3, start: ["@entsende"], text: "Wie lange darf eine Langzeitentsendung höchstens dauern?", expect: ["(fünf|5) Jahre"]}
+- {set: 2, question: q4, start: ["@entsende"], text: "Wie viel Gepäck pro Person darf bei einer Entsendung als Luftfracht transportiert werden?", expect: ["100 ?kg"]}
+- {set: 2, question: q6, start: ["@mj-de-ess-au-prozess-handbuc-a144"], text: "Welcher Viewer wird empfohlen, wenn die AU-Bescheinigung nicht angezeigt wird?", expect: ["ECL"]}
+- {set: 2, question: q3, start: ["@ev-ess"], text: "Wie lange muss ein Arbeitnehmer die Arbeitsunfähigkeitsbescheinigung im Original aufbewahren?", expect: ["(vier|4) Wochen"]}
+- {set: 2, question: q1, start: ["@impact"], text: "Welches Team ist für die Impact Sourcing Guidelines verantwortlich?", expect: ["Diversity|DE&I|DEI"]}
+- {set: 3, question: q3, start: ["@20220504"], text: "Ab welcher einfachen Entfernung darf statt der Kompaktklasse ein größerer Mietwagen bestellt werden?", expect: ["150"]}
+- {set: 3, question: q2, start: ["@20220504"], text: "Wer muss eine BahnCard Business genehmigen?", expect: ["Vorgesetzte"]}
+- {set: 3, question: q8, start: ["@mj-dienstwagen"], text: "Wie groß dürfen die Felgen eines Dienstwagens höchstens sein?", expect: ["18"]}
+- {set: 3, question: q4, start: ["@mj-dienstwagen"], text: "Wie hoch ist der monatliche Ausgleich in Klasse 1, wenn kein Dienstwagen genommen wird?", expect: ["512,50"]}
+- {set: 3, question: q6, start: ["@richtlinie-mobiles"], text: "Welches Formular muss für die steuerliche Beurteilung des mobilen Arbeitens ausgefüllt werden?", expect: ["Prognose"]}
+- {set: 3, question: q7, start: ["@richtlinie-mobiles"], text: "Was ersetzt die Richtlinie zum mobilen Arbeiten, wenn es zum gleichen Gegenstand eine Regelung mit dem Betriebsrat gibt?", expect: ["Betriebsvereinbarung"]}
+- {set: 3, question: q3, start: ["@betriebsordnung"], text: "Ab welchem Krankheitstag muss eine Arbeitsunfähigkeitsbescheinigung eingeholt werden?", expect: ["zweiten|2\\. "]}
+- {set: 3, question: q2, start: ["@payment"], text: "Wer muss Änderungen an Bankdaten von Mitarbeitern prüfen?", expect: ["HR[- ]?([Bb]usiness|[Mm]anager)"]}
+- {set: 3, question: q3, start: ["@payment"], text: "Innerhalb welcher Frist melden lokale CFOs Änderungen im Prüfteam?", expect: ["30 (Tage|days)"]}
+- {set: 3, question: q4, start: ["@entsende"], text: "Wer unterstützt den Mitarbeiter während der Entsendung und hält die Verbindung zur Heimatgesellschaft?", expect: ["Mentor"]}
+- {set: 3, question: q3, start: ["@entsende"], text: "Um wie viel sinkt die Relocation Allowance bei einer möblierten Wohnung?", expect: ["50 ?(%|Prozent)|Hälfte"]}
+- {set: 3, question: q4, start: ["@hr-richtlinien"], text: "Wer erstattet die Reisekosten bei einem Vorstellungsgespräch für einen internen Wechsel?", expect: ["aufnehmende"]}
+- {set: 3, question: q3, start: ["@hr-richtlinien"], text: "Gibt es bei einem internen Wechsel eine Probezeit?", expect: ["(keine|ohne) Probezeit"]}
+- {set: 3, question: q7, start: ["@fair-working"], text: "Welcher UN-Initiative ist Majorel im März 2022 beigetreten?", expect: ["Global Compact"]}
+- {set: 3, question: q6, start: ["@mj-de-ess-au-prozess-handbuc-75aa"], text: "Womit kann ein vergessenes ESS-Kennwort zurückgesetzt werden?", expect: ["Personalnummer|PIN"]}
+- {set: 3, question: q8, start: ["@dei-guidelines"], text: "Was wird nach den DE&I Guidelines nicht geduldet?", expect: ["[Dd]iskriminierung|[Bb]elästigung|[Dd]iscrimination|[Hh]arassment"]}
+# Set 9: overview questions. The answer is spread over several documents. Written from the text before any answer was read.
+- {set: 9, question: q8, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "In welchen Dokumenten ist Diskriminierung ein Thema?", expect: ["DE&I", "Fair Working|Employee Rights", "Code of Conduct"]}
+- {set: 9, question: q8, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente lehnen Kinderarbeit ab?", expect: ["Fair Working|Employee Rights", "Code of Conduct"]}
+- {set: 9, question: q5, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "In welchen Dokumenten geht es um die Meldung einer Arbeitsunfähigkeit?", expect: ["Betriebsordnung", "Betriebsvereinbarung|ev-ess", "Handbuch"]}
+- {set: 9, question: q7, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente enthalten Regeln zum Datenschutz?", expect: ["Code of Conduct", "Mobile", "Betriebsordnung"]}
+- {set: 9, question: q4, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "In welchen Richtlinien kommt die BahnCard vor?", expect: ["Reise", "Dienstwagen"]}
+- {set: 9, question: q5, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente behandeln das Visum oder die Arbeitserlaubnis?", expect: ["Reise", "Entsende", "International Guidelines"]}
+- {set: 9, question: q4, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente sehen ein interkulturelles Training vor?", expect: ["Reise", "Entsende", "International Guidelines"]}
+- {set: 9, question: q7, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente nennen die Unfallversicherung?", expect: ["Reise", "Entsende", "Dienstwagen"]}
+# Set 10: more overview questions, written before the changed search was used for the first time.
+- {set: 10, question: q4, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente regeln das Schulgeld für Kinder?", expect: ["Entsende", "International Guidelines"]}
+- {set: 10, question: q8, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "In welchen Dokumenten geht es um Geschenke?", expect: ["Reise", "Betriebsordnung", "Code of Conduct"]}
+- {set: 10, question: q8, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente behandeln Korruption?", expect: ["Fair Working|Employee Rights", "Code of Conduct"]}
+- {set: 10, question: q3, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "In welchen Dokumenten spielt der Wechselkurs eine Rolle?", expect: ["Entsende", "International Guidelines"]}
+- {set: 10, question: q5, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente nennen eine Steuerberatung oder einen Steuerberater?", expect: ["Entsende", "HR", "International Guidelines", "Mobile"]}
+- {set: 10, question: q1, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente erwähnen Homeoffice oder mobiles Arbeiten?", expect: ["Reise", "Betriebsordnung", "Mobile"]}
+- {set: 10, question: q8, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente schützen Menschen mit Behinderung vor Benachteiligung?", expect: ["DE&I", "Fair Working|Employee Rights", "Code of Conduct"]}
+- {set: 10, question: q4, start: ["@2022","@betriebs","@dei","@entsende","@ev-","@fair","@hr-","@impact","@international","@majorel","@mj-","@payment","@richtlinie"], text: "Welche Dokumente behandeln den Umzug?", expect: ["Entsende", "HR", "International Guidelines"]}

@@ -1,0 +1,52 @@
+# Test questions with the expected answer as patterns. Written by Claude from the text of both documents before any model result was read.
+# Set 1 is used to find gaps. Set 2 is closed. It is asked only once, after the last change of the ontology and the code.
+- {set: 1, question: q2, start: [SRK20ZSX-WF], text: "Wie hoch ist der COP beim Heizen für das SRK20ZSX-WF?", expect: ["5[,.]74"]}
+- {set: 1, question: q2, start: [FDE60VH], text: "Wie schwer ist das Innengerät FDE60VH?", expect: ["33(?:[,.]0)? ?kg"]}
+- {set: 1, question: q2, start: [CSO 4602 ASN], text: "Welche Nennleistung hat der CyberCool 2 CSO 4602 ASN?", expect: ["162"]}
+- {set: 1, question: q2, start: [CSO 1602 ASF], text: "Welchen EER hat das Gerät CSO 1602 ASF?", expect: ["3[,.]84"]}
+- {set: 1, question: q2, start: [CSO 2402 ASF], text: "Wie laut ist der Kaltwassersatz CSO 2402 ASF (Schalldruckpegel)?", expect: ["74 ?dB"]}
+- {set: 1, question: q2, start: [SRK35ZTL-W], text: "Welches Kabel braucht die Einspeisung beim SRK35ZTL-W?", expect: ["3 ?x ?1[,.]5"]}
+- {set: 1, question: q3, start: [CQO 4002 ASF], text: "Bis zu welcher Außentemperatur darf der CQO 4002 ASF bei Volllast mit 18/12 °C laufen?", expect: ["47[,.]4"]}
+- {set: 1, question: q3, start: [CyberCool 2], text: "Wie hoch darf der Glykolgehalt beim CyberCool 2 höchstens sein?", expect: ["35 ?%"]}
+- {set: 1, question: q3, start: ["SRC63, 71, 80ZR-W"], text: "Welche Raumtemperatur ist im Heizbetrieb bei den Außengeräten SRC63, 71 und 80ZR-W erlaubt?", expect: ["15 ?°C", "30 ?°C"]}
+- {set: 1, question: q1, start: [SRC-ZR-W], text: "Welche Innengeräte passen zum Außengerät SRC-ZR-W?", expect: ["SRK63ZR", "SRK71ZR|71ZR", "SRK80ZR|80ZR"]}
+- {set: 1, question: q1, start: [SRR50ZS-W], text: "Mit welchem Außengerät kann man das Kanalgerät SRR50ZS-W betreiben?", expect: ["SRC-?(?:50)?ZSX-W3"]}
+- {set: 1, question: q1, start: [FDTC50VH], text: "Welche Außengeräte passen zur Deckenkassette FDTC50VH?", expect: ["ZSX-W1", "ZSX-W2|W2", "ZSX-W3|W3"]}
+- {set: 1, question: q4, start: [E47], text: "Was bedeutet der Fehlercode E47 an der Fernbedienung?", expect: ["berspannung"]}
+- {set: 1, question: q4, start: [E09], text: "Was muss man bei Fehlercode E09 prüfen?", expect: ["Kondensat", "Schwimmerschalter|Kondensatwanne|Füllstand"]}
+- {set: 1, question: q4, start: [High pressure failure], text: "Welche Ursachen kann der Alarm 'High pressure failure' beim CyberCool 2 haben?", expect: ["Kondensatorl.fter|L.fter", "verschmutzt|Kondensatorregister"]}
+- {set: 1, question: q4, start: [Water flow alarm], text: "Was ist zu tun, wenn der CyberCool 2 'Water flow alarm' meldet?", expect: ["Pumpe", "Leckage|entl.ft"]}
+- {set: 1, question: q5, start: [SC-BIKN2-E], text: "Wofür braucht man die Adapterplatine SC-BIKN2-E?", expect: ["Kabelfernbedienung|Superlink|CompTrol"]}
+- {set: 1, question: q5, start: [RCN-KIT4-E2], text: "Für welche Geräte ist die Infrarotfernbedienung RCN-KIT4-E2 gedacht?", expect: ["FDUM|Kanalger"]}
+- {set: 1, question: q5, start: [AxiTop], text: "Was ist die Option AxiTop?", expect: ["Ventilatoraufsatz|Aufsatz|Diffusor"]}
+- {set: 1, question: q6, start: [Sicherheitsventil], text: "Wie oft muss das Sicherheitsventil des CyberCool 2 gewartet werden?", expect: ["5 Jahre|fünf Jahre"]}
+- {set: 1, question: q6, start: [Kurbelwannenheizung], text: "Wie lange vor dem ersten Start muss die Kurbelwannenheizung laufen, wenn es draußen wärmer als 10 °C ist?", expect: ["8 ?(?:Stunden|h)"]}
+- {set: 1, question: q6, start: [Expansionsventil], text: "Auf welchen Wert ist die Überhitzung beim CyberCool 2 ab Werk eingestellt?", expect: ["5 ?K"]}
+- {set: 1, question: q7, start: [R32], text: "Welche Norm muss man beim Umgang mit dem Kältemittel R32 beachten?", expect: ["378"]}
+- {set: 1, question: q8, start: [Kältefachkraft], text: "Wer darf Arbeiten am Kältekreislauf der S-Serie ausführen?", expect: ["K.ltefachkr"]}
+- {set: 1, question: q8, start: [Kältemittel], text: "Was ist bei Kaltverbrennungen durch Kältemittel als Erste Hilfe zu tun?", expect: ["15 ?Min", "Wasser"]}
+- {set: 2, question: q2, start: [SRK50ZS-WF], text: "Welche Kühlleistung hat das SRK50ZS-WF?", expect: ["5[,.]0"]}
+- {set: 2, question: q2, start: [SRK80ZR-WF], text: "Wie groß ist die Kühlleistung des SRK80ZR-WF, mit Minimum und Maximum?", expect: ["8[,.]0", "9[,.]7"]}
+- {set: 2, question: q2, start: [FDTC50VH], text: "Mit wie viel Ampere wird das FDTC50VH abgesichert?", expect: ["16"]}
+- {set: 2, question: q2, start: [SRF50ZSX-W], text: "Welchen Schallleistungspegel hat das Truhengerät SRF50ZSX-W auf höchster Stufe?", expect: ["58"]}
+- {set: 2, question: q2, start: [CQO 802 ASN], text: "Wie hoch ist die Nennleistung des CQO 802 ASN?", expect: ["3[,.]4"]}
+- {set: 2, question: q2, start: [CSO 5902 ASN], text: "Wie viel Kältemittel ist im CSO 5902 ASN eingefüllt?", expect: ["90[,.]7"]}
+- {set: 2, question: q2, start: [CSO 1902 ASN], text: "Welche Kühlleistung hat der CSO 1902 ASN?", expect: ["202"]}
+- {set: 2, question: q3, start: [SRK60ZSX-WF], text: "Wie lang darf die Leitung zwischen Innen- und Außengerät beim SRK60ZSX-WF höchstens sein?", expect: ["30 ?m|30"]}
+- {set: 2, question: q3, start: [CSO 1102 ASN], text: "Welchen Mindestvolumenstrom braucht das Modell C_O 1102 AS_?", expect: ["\\b7\\b"]}
+- {set: 2, question: q3, start: [CyberCool 2], text: "Welcher maximale Wasserdruck ist beim CyberCool 2 erlaubt?", expect: ["10 ?bar"]}
+- {set: 2, question: q1, start: [SRK35ZS-WF], text: "Mit welchen Außengeräten kann das Wandgerät SRK35ZS-WF verbunden werden?", expect: ["ZS-W\\b", "ZS-W1|W1", "ZS-W2|W2"]}
+- {set: 2, question: q1, start: [SRF25ZS-W], text: "Welches Außengerät gehört zum Truhengerät SRF25ZS-W?", expect: ["SRC-?(?:25)?ZS-W2"]}
+- {set: 2, question: q1, start: [FDE60VH], text: "Welche Außengeräte passen zum Deckengerät FDE60VH?", expect: ["ZSX-W1", "ZSX-W3|W3"]}
+- {set: 2, question: q4, start: [E75], text: "Was ist die Ursache für den Fehlercode E75?", expect: ["vertauscht|verwechselt"]}
+- {set: 2, question: q4, start: [E10], text: "Warum erscheint der Fehlercode E10?", expect: ["16"]}
+- {set: 2, question: q4, start: [E16], text: "Welches Teil ist bei Fehlercode E16 gestört?", expect: ["Ventilatormotor|Ventilator"]}
+- {set: 2, question: q4, start: [Low pressure failure], text: "Welche Ursachen nennt die Anleitung für den Alarm 'Low pressure failure'?", expect: ["K.ltemittelmangel|Leckage", "Expansionsventil|Elektroanschluss|Kabel"]}
+- {set: 2, question: q4, start: [Phase error], text: "Was soll man bei der Meldung 'Phase error' tun?", expect: ["Span+ungsversorgung|Versorgung"]}
+- {set: 2, question: q5, start: [SC-ADNA-E], text: "Welcher Kabelquerschnitt wird zwischen SC-BIKN2-E und SC-ADNA-E bei 400 m Länge empfohlen?", expect: ["1[,.]25"]}
+- {set: 2, question: q5, start: [RCN-TC-5AW-E3], text: "Zu welchen Geräten gehört die Fernbedienung RCN-TC-5AW-E3?", expect: ["FDTC|Deckenkassette"]}
+- {set: 2, question: q5, start: [Schwingungsdämpfer], text: "Wie viele Schwingungsdämpfer braucht ein Gerät der Baugröße 7?", expect: ["10"]}
+- {set: 2, question: q6, start: [Kompressor], text: "In welchem Abstand wird der Kompressor des CyberCool 2 gewartet?", expect: ["jährlich|einmal im Jahr|jedes Jahr|1 Jahr"]}
+- {set: 2, question: q6, start: [Verdampfer], text: "Welche Bauart hat der Verdampfer des CyberCool 2?", expect: ["Plattenverdampfer|Platten"]}
+- {set: 2, question: q7, start: [CyberCool 2], text: "Nach welcher Verordnung muss die Dichtheit des Kältekreislaufs beim CyberCool 2 alle 6 Monate kontrolliert werden?", expect: ["842"]}
+- {set: 2, question: q8, start: [Pump-Down], text: "Welche Gefahr besteht, wenn man beim Pump-Down die Leitungen bei laufendem Verdichter trennt?", expect: ["berst|explo|Druck"]}

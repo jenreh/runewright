@@ -1,0 +1,14 @@
+# Questions that need a complete list or a count. Written by Claude from the text and the tables of both documents, before any answer was read.
+# Group A is used while the code is changed. Group B is closed and is asked only once at the end.
+- {id: a1, group: A, where: one place, text: "Welche Innengeräte passen zum Außengerät SRC-ZSX-W1?", items: ["SRK50ZSX", "SRK60ZSX", "FDTC40", "FDTC50", "FDTC60", "FDUM40", "FDUM50", "FDUM60", "FDE40", "FDE50", "FDE60"]}
+- {id: a2, group: A, where: several places, text: "Welche Innengeräte haben eine Kühlleistung (Nennwert) von genau 5,0 kW?", items: ["SRK50ZS-WF", "SRK50ZSX-WF", "SRK50ZTL-W", "FDTC50VH", "SRR50ZS-W", "FDUM50VH", "FDE50VH", "SRF50ZSX-W"]}
+- {id: a3, group: A, where: one place, text: "Welche Komponenten des CyberCool 2 werden halbjährlich gewartet?", items: ["Kältemittelf.llung", "Schauglas", "lniveau", "Expansionsventil", "Dichti?g?k?h?eit"]}
+- {id: a4, group: A, where: several places, text: "Welche Alarme des CyberCool 2 betreffen das elektronische Expansionsventil (EEV)?", items: ["[Pp]ressure sensor", "[Tt]emperature sensor", "[Ss]tepper motor", "reliability"]}
+- {id: a5, group: A, where: several places, text: "Welche CyberCool-2-Modelle haben einen Schalldruckpegel von 78 dB(A)?", items: ["CSO 4602 ASF", "CSO 5002 ASF", "CSO 5902 ASF"]}
+- {id: a6, group: A, where: one document, text: "Welche Normen, Verordnungen und Richtlinien nennt die Anleitung des CyberCool 2?", items: ["EN ?378|378", "2014/68", "2012/19", "842", "3744", "50178"], also: ["Druckger", "ANSI", "WHG", "[Uu]nfallverh", "Atemschutz", "Beförderung"]}
+- {id: b1, group: B, where: one place, text: "Welche Innengeräte passen zum Außengerät SRC-ZSX-W3?", items: ["SRK50ZSX", "SRK60ZSX", "FDTC50", "FDTC60", "SRR50", "SRR60", "FDUM50", "FDUM60", "FDE50", "FDE60", "SRF50ZSX"]}
+- {id: b2, group: B, where: several places, text: "Bei welchen Innengeräten darf die Leitung zum Außengerät höchstens 25 m lang sein?", items: ["SRK50ZS-WF", "SRK20ZSX", "SRK25ZSX", "SRK35ZSX", "SRK50ZTL"]}
+- {id: b3, group: B, where: one place, text: "Welche Komponenten des CyberCool 2 werden jährlich gewartet?", items: ["ND/HD|HD/ND|ND- ?/ ?HD", "Kompressor", "Kurbelwannenheizung", "Kondensator", "Ventilator", "Verdampfer", "Elektrokasten", "Geräteinnenraum"]}
+- {id: b4, group: B, where: several places, text: "Welche CQO-Modelle haben einen Schalldruckpegel von 71 dB(A)?", items: ["CQO 1302 ASF", "CQO 1602 ASF", "CQO 1902 ASF", "CQO 2402 ASF", "CQO 2802 ASF", "CQO 3702 ASF"]}
+- {id: b5, group: B, where: one place, text: "Welche Alarme des CyberCool 2 betreffen die Wassertemperatur?", items: ["inlet.*high", "inlet.*low", "outlet.*high", "outlet.*low"], also: ["[Ff]rost"]}
+- {id: b6, group: B, where: several places, text: "Mit welchen Außengeräten kann das SRK50ZSX-WF kombiniert werden?", items: ["ZSX-W$|ZSX-W[^1-3]", "ZSX-W1", "ZSX-W2", "ZSX-W3"]}
