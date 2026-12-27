@@ -1,2 +1,5 @@
 # Fingerprints of false positives, one per line. A finding shows its fingerprint in the
 # report of `betterleaks ... -o -`.
+# Invented passwords in tests/test_bootstrap_admin.py, commit 798f6a7.
+3309a43b56a9ad27a391546fcedf432e4c68e9c9708138633185864873babb34
+f5a5ecc0d8cf1d147c91970df3dd595f044ec70dfd5eb0a05e27a3a2c9ce5ae8
