@@ -103,10 +103,13 @@ def _paths(page: pypdfium2.PdfPage, shown: Shown) -> tuple[int, list[Line]]:
     def walk(form: pypdfium2.PdfObject | None, outer: list) -> None:
         nonlocal count
         for item in page.get_objects(max_depth=1, form=form):
+            # A shading has no matrix, and only forms and paths are needed.
+            if item.type not in {pdfium.FPDF_PAGEOBJ_FORM, pdfium.FPDF_PAGEOBJ_PATH}:
+                continue
             matrices = [item.get_matrix(), *outer]
             if item.type == pdfium.FPDF_PAGEOBJ_FORM:
                 walk(item, matrices)
-            elif item.type == pdfium.FPDF_PAGEOBJ_PATH:
+            else:
                 count += 1
 
                 def place(x: float, y: float, chain: list = matrices) -> Point:

@@ -23,6 +23,11 @@ def _pdf(path: Path, pages: list[list[str]]) -> Path:
             f"/Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * i} 0 R >>"
         )
         objects.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+    return _write_objects(path, objects)
+
+
+def _write_objects(path: Path, objects: list[str]) -> Path:
+    """Write a PDF of the given objects, the first one is the catalog."""
     body, offsets = "%PDF-1.4\n", []
     for number, content in enumerate(objects, start=1):
         offsets.append(len(body))
@@ -233,3 +238,30 @@ def test_a_missing_path_or_a_wrong_kind_of_file_is_an_error(tmp_path) -> None:
         read_documents([tmp_path / "none"])
     with pytest.raises(ReadingError, match="not read yet"):
         read_documents([tmp_path / "a.png"])
+
+
+def test_pdf_with_a_colour_gradient(tmp_path) -> None:
+    """pdfium gives no matrix for a shading, as brochures and manuals use them."""
+    shade = (
+        "<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 600 0] "
+        "/Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> >>"
+    )
+    stream = "BT /F1 12 Tf 50 750 Td (Pump P-1 runs.) Tj ET /S sh"
+    path = tmp_path / "shaded.pdf"
+    _write_objects(
+        path,
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R "
+            "/Resources << /Font << /F1 5 0 R >> /Shading << /S 6 0 R >> >> >>",
+            f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            shade,
+        ],
+    )
+
+    result = _read(path)
+
+    assert result.errors == []
+    assert [r.text for r in result.records] == ["Pump P-1 runs."]
