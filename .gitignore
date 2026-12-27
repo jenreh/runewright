@@ -163,3 +163,4 @@ uploads/
 
 # Stored model answers of runewright. They contain text from documents.
 .runewright/
+demodata/
