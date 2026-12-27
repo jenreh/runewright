@@ -27,6 +27,7 @@ from extract import many_things  # noqa: E402
 from lists import score  # noqa: E402
 from project import read, settings  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
+from pydantic_ai import models  # noqa: E402
 from redislite import FalkorDB  # noqa: E402
 from runic.ogm.driver.falkordb import FalkorDBDriver  # noqa: E402
 from runic.rag import (  # noqa: E402
@@ -48,6 +49,7 @@ from runic.rag.domain import RetrievalContext  # noqa: E402
 from runic.rag.facts import flat  # noqa: E402
 from runic.rag.services.ingestion import _embedded  # noqa: E402
 
+models.ALLOW_MODEL_REQUESTS = False  # only llm.py asks a model
 GATE = threading.Semaphore(
     int(os.environ.get("WORKERS", "6"))
 )  # at most this many model calls at the same time

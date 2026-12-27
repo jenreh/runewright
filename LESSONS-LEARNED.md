@@ -94,6 +94,8 @@ These are the points that I would attack first:
    | `lists`, complete of 12 | 10 | 8 | 11 |
    | `lists`, complete and clean of 12 | 6 | 6 | 9 |
 
+   The commit `4166017` gives exactly these results, but 21 of 6,803 text values are not complete in its graphs. The line in `_add_values` in `runic/rag/facts.py` that joins several texts had cut or shortened them. This is fixed on 2026-12-27 in the folder of the branch, but not committed. All text values are complete now, and all scores are the same.
+
    Any change of a prompt in runic leads to new model calls. The first full run of all questions and lists cost $1.61, although a quarter of the answers to the questions was already stored.
 
    The search of runic 0.8.0 has its own check too, see [`probes/README.md`](probes/README.md). `runic_retrieval.py` must find 53, 49 and 45 questions in the line "the same as a retriever inside runic", and `runic_changes.py` must print only "ok".
@@ -140,6 +142,7 @@ These are the points that I would attack first:
 - I wrote new code that fills merged cells, and the test questions passed at once. I only found its wrong values because I compared a random sample with the page. Do this after every change to the reading of tables.
 - I trusted `caffeinate -i` to keep the computer awake. It went to sleep anyway, and short commands seemed to take 15 minutes. Look at `pmset -g log` before you search for an error in the code.
 - I used the score of the full text search of FalkorDB to sort the passages. It is different from run to run, so my first numbers could not be repeated. Run a measurement twice before you trust it.
+- I looked only at the scores after I had fixed the errors of the review. All scores were the same, but one fix had damaged 13 more values. Compare every node and edge of the old and the new graph after a change to runic, and check that each value of the model is complete in the graph.
 - I compared two versions on different sets of questions and saw a loss that did not exist. Compare only runs with the same questions.
 - I compared a unit as a part of the text, so "25 m" was also equal to "25 mm". No test question showed this. I found it when I read the code again. Read new code once more after the tests pass.
 - I wrote in the concept that runic reports joined names and keeps SRK50ZS-WF and SRK50ZSX-WF apart. Neither was true in the code. Check each sentence about the code against the code.
@@ -156,7 +159,7 @@ These are the points that I would attack first:
 - The model calls use the signed-in `claude` command. An `OPENAI_API_KEY` exists in the environment. Do not use it without asking.
 - The changes in runic have the numbers R1 to R23 in section 11 of the concept, in the steps A to E. Never give a number a new meaning, because this file and the memory refer to them.
 - The question sets contain texts of customers and manufacturers. Never copy them into the runic repository.
-- The changes for runic are in the branch `feature/rag-ontology-graph`, in the folder `/Users/jens/Workspace/projekte/runic/.claude/worktrees/rag-ontology-graph`. The user asked for them. Nothing is committed. Do not touch the main folder of runic, because it has two modified Docker files that belong to the user.
+- The changes for runic are in the branch `feature/rag-ontology-graph`, in the folder `/Users/jens/Workspace/projekte/runic/.claude/worktrees/rag-ontology-graph`. The user asked for them. They are committed there as `4166017` and not pushed. Do not touch the main folder of runic, because it has two modified Docker files that belong to the user.
 - The generator is `python -m runic.rag generate`. `prototype/generate.py` and `prototype/contentgraph.py` were its draft and are only kept because two measurements use them.
 - The repository `jenreh/runewright` on GitHub is public. Check for texts of customers and manufacturers before each push.
 - Write all texts in the style of the skill `jenreh-core:plain-writing`.
