@@ -160,3 +160,6 @@ assets/external/
 stores/
 uploaded_files/
 uploads/
+
+# Stored model answers of runewright. They contain text from documents.
+.runewright/

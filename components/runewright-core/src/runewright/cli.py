@@ -1,0 +1,194 @@
+"""The command line of Runewright."""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from runewright.configuration import local_model_hosts, quiet_libraries
+from runewright.evidence import EvidenceError, load_evidence
+from runewright.models import (
+    CallStore,
+    ModelError,
+    Profile,
+    StructuredModel,
+    build_model,
+)
+from runewright.ontology import (
+    Change,
+    Ontology,
+    OntologyError,
+    diff_ontologies,
+    find_problems,
+    load_ontology,
+    output_model,
+)
+from runewright.testing import (
+    Report,
+    TestSetError,
+    compare,
+    evaluate,
+    load_report,
+    load_testset,
+    save_report,
+)
+from runewright.testing.domain import Half
+
+app = typer.Typer(
+    help="Build ontologies from documents.",
+    no_args_is_help=True,
+    pretty_exceptions_show_locals=False,
+)
+ontology_app = typer.Typer(help="Work with ontology files.", no_args_is_help=True)
+app.add_typer(ontology_app, name="ontology")
+
+File = Annotated[Path, typer.Argument(help="An ontology file.")]
+
+
+def _load(path: Path) -> Ontology:
+    try:
+        return load_ontology(path)
+    except OntologyError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+
+
+@ontology_app.command()
+def check(
+    paths: Annotated[list[Path], typer.Argument(help="Ontology files.")],
+) -> None:
+    """Check the format and the structure of ontology files."""
+    failed = False
+    for path in paths:
+        try:
+            ontology = load_ontology(path)
+        except OntologyError as exc:
+            typer.echo(str(exc), err=True)
+            failed = True
+            continue
+        findings = find_problems(ontology)
+        summary = f"{len(ontology.types)} types, {len(ontology.relations)} relations"
+        count = len(findings)
+        problems = f"{count or 'no'} problem{'' if count == 1 else 's'}"
+        typer.echo(f"{path}: {summary}, {problems}")
+        for finding in findings:
+            typer.echo(f"  {finding.severity}: {finding.message}")
+        failed = failed or any(f.severity == "error" for f in findings)
+    if failed:
+        raise typer.Exit(1)
+
+
+@ontology_app.command()
+def card(path: File) -> None:
+    """Show the text about the ontology that the model reads."""
+    typer.echo(_load(path).card())
+
+
+@ontology_app.command()
+def schema(path: File) -> None:
+    """Show the JSON schema of the answer that the model must give."""
+    typer.echo(json.dumps(output_model(_load(path)).model_json_schema(), indent=2))
+
+
+def _line(change: Change) -> str:
+    line = f"{change.action} {change.kind} "
+    line += f"{change.old_name} to {change.name}" if change.old_name else change.name
+    if change.fields:
+        line += f" ({', '.join(f.rstrip('_') for f in change.fields)})"
+    return line + (", needs a new reading" if change.needs_reading else "")
+
+
+@ontology_app.command()
+def diff(old: File, new: File) -> None:
+    """Compare two versions of an ontology."""
+    changes = diff_ontologies(_load(old), _load(new))
+    for change in changes:
+        typer.echo(_line(change))
+    if not changes:
+        typer.echo("no changes")
+
+
+def _show(report: Report) -> None:
+    typer.echo(
+        f"{report.ontology} {report.version}, {report.model}: {report.passages} "
+        f"passages of the half {report.half}, {report.runs} runs"
+    )
+    for m in report.measures:
+        ratio = m.code == "split_things"
+        value = "no data" if m.value is None else f"{m.value:.3f}"
+        limit = ""
+        if m.value is not None and not ratio:
+            value = f"{m.value:.1%}"
+        if m.limit is not None:
+            number = f"{m.limit:.2f}" if ratio else f"{m.limit:.0%}"
+            limit = f"{'>=' if m.at_least else '<='} {number}"
+        state = {True: "ok", False: "not met", None: ""}[m.met] if limit else ""
+        typer.echo(f"  {m.label:<34}{value:>8}  {limit:<9} {state}".rstrip())
+    if report.failed:
+        typer.echo(f"{report.failed} readings failed: the answer was not valid")
+    if report.suggestions:
+        typer.echo("Suggestions:")
+        for suggestion in report.suggestions:
+            typer.echo(f"  - {suggestion.message}")
+
+
+@app.command("test")
+def model_test(  # noqa: PLR0917 - Typer reads the options from the signature
+    ontology: File,
+    evidence: Annotated[Path, typer.Argument(help="Evidence records, JSON lines.")],
+    testset: Annotated[Path, typer.Argument(help="The marked passages.")],
+    profile: Annotated[Profile, typer.Option(help="Where the model runs.")] = "cloud",
+    model: Annotated[str | None, typer.Option(help="Name of the model.")] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="Address of a local model.")
+    ] = None,
+    runs: Annotated[int, typer.Option(min=1, help="Readings of each passage.")] = 3,
+    half: Annotated[
+        Half, typer.Option(help="Keep 'confirm' to check an improvement.")
+    ] = "improve",
+    cache: Annotated[Path, typer.Option(help="Folder of the stored answers.")] = Path(
+        ".runewright/cache"
+    ),
+    report: Annotated[Path | None, typer.Option(help="Write the report here.")] = None,
+    baseline: Annotated[
+        Path | None, typer.Option(help="Report of the version before.")
+    ] = None,
+) -> None:
+    """Test an ontology with a model. Exit code 1 if a limit is missed."""
+    quiet_libraries()
+    try:
+        earlier = load_report(baseline) if baseline else None
+        chosen, name = build_model(profile, model, base_url, local_model_hosts())
+        result = asyncio.run(
+            evaluate(
+                _load(ontology),
+                load_evidence(evidence),
+                load_testset(testset),
+                StructuredModel(chosen, name, CallStore(cache)),
+                half=half,
+                runs=runs,
+            )
+        )
+    except* (EvidenceError, ModelError, TestSetError) as group:
+        for problem in _leaves(group):
+            typer.echo(str(problem), err=True)
+        raise typer.Exit(1) from group
+    _show(result)
+    if report:
+        save_report(result, report)
+    fallen = compare(earlier, result) if earlier else []
+    for line in fallen:
+        typer.echo(line)
+    if fallen or not result.passed:
+        raise typer.Exit(1)
+
+
+def _leaves(group: BaseExceptionGroup) -> list[BaseException]:
+    """Return each different error once, also from nested groups."""
+    found: dict[str, BaseException] = {}
+    for error in group.exceptions:
+        inner = _leaves(error) if isinstance(error, BaseExceptionGroup) else [error]
+        found |= {str(e): e for e in inner}
+    return list(found.values())

@@ -1,0 +1,104 @@
+from runewright.evidence import Evidence
+from runewright.ontology import load_ontology
+from runewright.testing import Extraction, Subject, check_extraction
+
+TEXT = "Pump P-1 stands in room R-2. The unit has 16 bar."
+
+
+def _check(data, write, things, relations=(), *, text=TEXT, subject=None):
+    ontology = load_ontology(write(data))
+    record = Evidence(id="e1", document_id="d1", kind="prose", text=text)
+    return check_extraction(
+        ontology,
+        record,
+        subject or Subject(name="d1"),
+        Extraction(entities=list(things), relations=list(relations)),
+    )
+
+
+def _thing(name, type_="Machine", quote="Pump P-1", **values):
+    return {"name": name, "type": type_, "quote": quote, "attributes": values}
+
+
+def _rel(source, target, rel="LOCATED_IN", quote="stands in room"):
+    return {"source": source, "rel_type": rel, "target": target, "quote": quote}
+
+
+BOTH = (_thing("P-1"), _thing("R-2", "Room", "room R-2"))
+
+
+def test_a_thing_with_an_exact_quote_is_kept(data, write) -> None:
+    reading = _check(data, write, [_thing("P-1", quote="PUMP p-1,")])
+
+    assert [(t.name, t.type) for t in reading.things] == [("P-1", "Machine")]
+    assert (reading.quotes, reading.exact_quotes) == (1, 1)
+
+
+def test_an_invented_quote_drops_the_thing(data, write) -> None:
+    reading = _check(data, write, [_thing("P-9", quote="Pump P-9")])
+
+    assert reading.things == []
+    assert (reading.quotes, reading.exact_quotes) == (1, 0)
+
+
+def test_a_reversed_relation_is_turned(data, write) -> None:
+    reading = _check(data, write, BOTH, [_rel("R-2", "P-1")])
+
+    (found,) = reading.relations
+    assert (found.source, found.target, found.turned) == ("P-1", "R-2", True)
+
+
+def test_relations_that_the_ontology_does_not_allow_are_refused(data, write) -> None:
+    relations = [
+        _rel("P-1", "R-2", rel="OWNS"),
+        _rel("P-1", "nobody"),
+        _rel("P-1", "R-2", quote="not there"),
+    ]
+
+    reading = _check(data, write, BOTH, relations)
+
+    assert reading.relations == []
+    assert [r.reason for r in reading.refused] == [
+        "not allowed",
+        "end not found",
+        "quote not in the text",
+    ]
+
+
+def test_the_other_names_of_the_subject_become_its_name(data, write) -> None:
+    data["main"] = "Machine"
+    subject = Subject(name="P-1", aliases=["the unit"])
+
+    reading = _check(
+        data,
+        write,
+        [_thing("the unit", quote="The unit"), BOTH[1]],
+        [_rel("the unit", "R-2")],
+        subject=subject,
+    )
+
+    assert reading.things[0].name == "P-1"
+    assert reading.relations[0].source == "P-1"
+
+
+def test_names_with_a_fixed_form_are_found_without_the_model(data, write) -> None:
+    data["types"][0]["pattern"] = r"P-\d"
+
+    reading = _check(data, write, [])
+
+    assert [(t.name, t.type) for t in reading.things] == [("P-1", "Machine")]
+    assert reading.quotes == 0
+
+
+def test_values_without_an_attribute_are_reported(data, write) -> None:
+    reading = _check(data, write, [_thing("P-1", pressure="16 bar", colour="red")])
+
+    assert [(v.type, v.attribute) for v in reading.lost_values] == [
+        ("Machine", "colour")
+    ]
+
+
+def test_a_type_that_the_ontology_does_not_have_is_dropped(data, write) -> None:
+    reading = _check(data, write, [_thing("P-1", "Robot")])
+
+    assert reading.things == []

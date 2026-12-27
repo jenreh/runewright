@@ -30,6 +30,16 @@ task init
 
 This installs the required Python version, syncs dependencies, and installs the pre-commit hooks.
 
+## Command line
+
+`runewright` checks, compares and tests ontology files:
+
+```sh
+uv run runewright ontology check examples/pump-station.ontology.yaml
+```
+
+See [the command line](docs/cli.md) and the [build phases](docs/development/phases.md).
+
 ## Tasks
 
 Run `task` to list all commands. `Taskfile.dist.yml` only includes the files in
