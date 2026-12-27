@@ -26,6 +26,7 @@ from runewright.ontology import (
     output_model,
 )
 from runewright.project import ProjectError, create_project, load_project
+from runewright.proposing import ProposalError, load_known, propose, save_proposal
 from runewright.reading import ReadingError, read_documents
 from runewright.testing import (
     Report,
@@ -203,6 +204,63 @@ def read_files(
         typer.echo(error, err=True)
     if result.errors:
         raise typer.Exit(1)
+
+
+@app.command("propose")
+def propose_draft(  # noqa: PLR0917 - Typer reads the options from the signature
+    evidence: Annotated[
+        Path, typer.Argument(help="Evidence records, JSON lines.")
+    ] = Path("evidence.jsonl"),
+    out: Annotated[Path, typer.Option(help="The ontology file to write.")] = Path(
+        "ontology.yaml"
+    ),
+    model: Annotated[str | None, typer.Option(help="Name of the model.")] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="Address of a local model.")
+    ] = None,
+    cache: Annotated[Path, typer.Option(help="Folder of the stored answers.")] = Path(
+        ".runewright/cache"
+    ),
+    force: Annotated[bool, typer.Option(help="Replace the ontology file.")] = False,
+) -> None:
+    """Propose a draft ontology for the questions of the project."""
+    quiet_libraries()
+    try:
+        project = load_project(Path.cwd())
+    except ProjectError as exc:
+        raise _fail(exc) from exc
+    if project is None:
+        raise _fail("there is no project here: create one with 'runewright new'")
+    if out.exists() and not force:
+        raise _fail(f"{out} exists already, replace it with --force")
+    try:
+        subjects, tables = load_known(out.parent)
+        chosen, name = build_model(
+            project.profile, model, base_url, local_model_hosts()
+        )
+        result = asyncio.run(
+            propose(
+                project.name,
+                project.languages,
+                project.questions,
+                list(load_evidence(evidence).values()),
+                StructuredModel(chosen, name, CallStore(cache)),
+                subjects=subjects,
+                tables=tables,
+            )
+        )
+        save_proposal(result, out)
+    except* (EvidenceError, ModelError, ProposalError) as group:
+        for problem in _leaves(group):
+            typer.echo(str(problem), err=True)
+        raise typer.Exit(1) from group
+    draft = result.ontology
+    typer.echo(f"{out}: {len(draft.types)} types, {len(draft.relations)} relations")
+    for note in result.notes:
+        typer.echo(f"  {note}")
+    typer.echo(
+        "Check subjects.yaml and tables.yaml. Set 'confirmed: true' to keep an entry."
+    )
 
 
 @app.command("test")

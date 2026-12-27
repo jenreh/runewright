@@ -1,8 +1,8 @@
 # Command line
 
-The command `runewright` creates projects, reads documents, and checks,
-compares and tests ontology files. It needs no database and no `.env`. Only
-`test` needs a model.
+The command `runewright` creates projects, reads documents, proposes a draft
+ontology, and checks, compares and tests ontology files. It needs no database and
+no `.env`. Only `propose` and `test` need a model.
 
 ```bash
 uv run runewright ontology check examples/pump-station.ontology.yaml
@@ -78,6 +78,54 @@ included.
 
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
+
+## Proposing a draft
+
+Add the questions that the finished graph must answer to `runewright.yaml`:
+
+```yaml
+questions:
+  - {id: q1, priority: must, text: "Which machines stand in a given room?"}
+  - {id: q2, priority: should, text: "Which standards apply to a machine?"}
+```
+
+Then, in the project folder:
+
+```bash
+uv run runewright read documents
+```
+
+```bash
+uv run runewright propose
+```
+
+`propose` uses the profile of the project and takes `--model`, `--base-url` and
+`--cache` like `test`. It writes four files:
+
+| File | Content |
+|---|---|
+| `ontology.yaml` | The draft. Every type and relation has the status `proposed`. `--out` names another file, and `--force` replaces it. |
+| `subjects.yaml` | What each document describes, as the model named it |
+| `tables.yaml` | What the columns of each table mean |
+| `support.yaml` | The evidence records behind each type, relation and attribute |
+
+Check `subjects.yaml` and `tables.yaml`, because mistakes there change the draft.
+Set `confirmed: true` on an entry that you checked or corrected. The next run
+then keeps it and does not ask the model about it.
+
+The steps are fixed, and code checks each answer of the model:
+
+1. Name the subject of each document from its first records.
+2. Read each table three times and take the most frequent answer.
+3. Read passages in batches of 50, until two batches add nothing new. An item
+   without an exact quote is dropped.
+4. Draft the types four times, sort all candidates into each draft, and keep the
+   draft with the best score. Repair it up to three times.
+5. Choose attributes and keys, then relations and question paths. A draft that
+   fails the structure check goes back to the model.
+
+`propose` prints what a person should look at, for example a type that no
+question needs.
 
 ## Testing with a model
 

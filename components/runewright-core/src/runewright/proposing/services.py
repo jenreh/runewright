@@ -1,0 +1,166 @@
+"""Propose a draft: read a sample, collect candidates and let code check each step."""
+
+from runewright.evidence import Evidence
+from runewright.ontology import Question
+from runewright.proposing import prompts
+from runewright.proposing.calls import Limited, Model, gather
+from runewright.proposing.candidates import (
+    Candidates,
+    batches,
+    keep_quoted,
+    norm,
+    table_candidates,
+)
+from runewright.proposing.domain import (
+    KnownSubject,
+    PassageAnswer,
+    Proposal,
+    ProposalError,
+    SubjectAnswer,
+    TableAnswer,
+    TableMapping,
+)
+from runewright.proposing.drafting import Drafting, choose_details, own_names, relate
+from runewright.proposing.support import find_support, review
+
+VOTES = 3  # readings of each table
+
+
+async def _subject(
+    model: Limited, document: str, records: list[Evidence]
+) -> KnownSubject:
+    """Name what a document describes, from its notes and first records."""
+    notes = [r.text for r in records if r.kind == "note"]
+    first = [r.text for r in records if r.kind != "note"][:3]
+    text = "\n\n".join([f"File: {document}", *notes, *first])[:4000]
+    answer = await model.ask(prompts.SUBJECT, text, SubjectAnswer)
+    if answer is None:
+        return KnownSubject(name=document)
+    return KnownSubject.model_validate(answer.model_dump())
+
+
+async def _mapping(model: Limited, record: Evidence) -> TableMapping | None:
+    """Ask several times and take the most frequent answer."""
+    text = f"Section: {record.section}\n{record.text[:3500]}"
+    answers = await gather(
+        [model.ask(prompts.TABLE, text, TableAnswer, run) for run in range(VOTES)]
+    )
+    given = [a for a in answers if a is not None]
+    if not given:
+        return None
+    meanings = [(a.layout, norm(a.kind), [c.role for c in a.columns]) for a in given]
+    best = max(range(len(given)), key=lambda i: meanings.count(meanings[i]))
+    return TableMapping(
+        record=record.id, document=record.document_id, **given[best].model_dump()
+    )
+
+
+async def _passages(
+    model: Limited,
+    records: list[Evidence],
+    subjects: dict[str, KnownSubject],
+    task: str,
+    found: Candidates,
+) -> None:
+    """Read batches until two in a row add no kind that two documents have."""
+    documents = min(2, len({r.document_id for r in records}) or 1)
+    quiet = 0
+
+    async def read(record: Evidence) -> tuple[Evidence, PassageAnswer | None]:
+        subject = subjects[record.document_id]
+        text = (
+            f"The document describes: {subject.name}\n"
+            f"Section: {record.section}\n\n{record.text}"
+        )
+        return record, await model.ask(task, text, PassageAnswer)
+
+    for batch in batches([r for r in records if r.kind == "prose"]):
+        before = found.common(documents)
+        for record, answer in await gather([read(r) for r in batch]):
+            if answer is None:
+                continue
+            kept = keep_quoted(answer, record)
+            kinds = {t.name: t.kind for t in kept.things}
+            for thing in kept.things:
+                found.things.append((thing.kind, thing.name, record.document_id))
+                found.found.append((thing.kind, record.id))
+            found.links += [
+                (kinds[r.source], r.relation, kinds[r.target], record.id)
+                for r in kept.relations
+                if r.source in kinds and r.target in kinds
+            ]
+        quiet = quiet + 1 if found.common(documents) <= before else 0
+        if quiet == 2:
+            break
+
+
+async def propose(
+    name: str,
+    languages: list[str],
+    questions: list[Question],
+    records: list[Evidence],
+    model: Model,
+    *,
+    subjects: dict[str, KnownSubject] | None = None,
+    tables: dict[str, TableMapping] | None = None,
+    workers: int = 8,
+) -> Proposal:
+    """Return a draft ontology for *records* that answers *questions*."""
+    if not questions:
+        raise ProposalError("the project needs at least one question")
+    if not records:
+        raise ProposalError("there are no evidence records")
+    limited = Limited(model, workers)
+    documents: dict[str, list[Evidence]] = {}
+    for record in records:
+        documents.setdefault(record.document_id, []).append(record)
+
+    known = {k: v for k, v in (subjects or {}).items() if v.confirmed}
+    new = [d for d in documents if d not in known]
+    answers = await gather([_subject(limited, d, documents[d]) for d in new])
+    named = known | dict(zip(new, answers, strict=True))
+
+    confirmed = {k: v for k, v in (tables or {}).items() if v.confirmed}
+    table_records = [r for r in records if r.kind == "table"]
+    asked = [r for r in table_records if r.id not in confirmed]
+    mapped = await gather([_mapping(limited, r) for r in asked])
+    mappings = confirmed | {m.record: m for m in mapped if m is not None}
+
+    found = Candidates()
+    for record in table_records:
+        if mapping := mappings.get(record.id):
+            candidates = table_candidates(record, mapping)
+            found.things += candidates.things
+            found.fields += candidates.attributes
+            found.found += [(kind, record.id) for kind, _, _ in candidates.things]
+            found.links += [(s, v, t, record.id) for s, v, t, _ in candidates.links]
+    listed = prompts.listed(questions)
+    task = prompts.PASSAGE.format(data=prompts.DATA, questions=listed)
+    await _passages(limited, records, named, task, found)
+    if not found.things:
+        raise ProposalError("the model found nothing to draft types from")
+
+    drafting = Drafting(limited, questions, languages, found.things)
+    plan, where = await drafting.best()
+    texts = {r.document_id: r.text[:300] for r in reversed(records)}
+    own = await own_names(limited, found, where, texts)
+    details = await choose_details(limited, plan, where, found, drafting.asked)
+    ontology = await relate(
+        limited,
+        name,
+        languages,
+        questions,
+        plan=plan,
+        where=where,
+        details=details,
+        own=own,
+        found=found,
+    )
+    support = find_support(ontology, where, found)
+    return Proposal(
+        ontology=ontology,
+        subjects=named,
+        tables=mappings,
+        support=support,
+        notes=review(ontology, support, {r.id: r.document_id for r in records}),
+    )

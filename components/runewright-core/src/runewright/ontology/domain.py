@@ -77,6 +77,26 @@ type Status = Literal["proposed", "agreed", "rejected"]
 type AttributeType = Literal["text", "number", "date", "yes_no"]
 
 
+def is_reserved_field(name: str) -> bool:
+    """Return whether runic or Python use *name* itself."""
+    return name in _RUNIC_FIELDS or iskeyword(name)
+
+
+def is_type_name(name: str) -> bool:
+    """Return whether a type may have *name*."""
+    return bool(_TYPE_NAME.fullmatch(name)) and name not in _RUNIC_TYPES
+
+
+def is_relation_name(name: str) -> bool:
+    """Return whether a relation may have *name*."""
+    return bool(_RELATION_NAME.fullmatch(name)) and name not in _RUNIC_RELATIONS
+
+
+def is_field_name(name: str) -> bool:
+    """Return whether an attribute may have *name*."""
+    return bool(_FIELD_NAME.fullmatch(name)) and not is_reserved_field(name)
+
+
 class Attribute(DomainModel):
     """A value that belongs to a thing or a relation, e.g. a pressure in bar."""
 
