@@ -82,8 +82,14 @@ def read_csv(path: Path) -> Found:
         dialect = csv.Sniffer().sniff(text[:10_000], delimiters=";,\t|")
     except csv.Error:
         dialect = csv.excel  # a single column has no delimiter
-    rows = [r for r in csv.reader(text.splitlines(), dialect) if any(r)]
-    return ([Table(rows=rows)] if rows else []), []
+    lines = list(csv.reader(text.splitlines(), dialect))
+    rows = [r for r in lines if any(r)]
+    if not rows:
+        return [], []
+    table = Table(
+        rows=rows, delimiter=dialect.delimiter, first_row=lines.index(rows[0]) + 1
+    )
+    return [table], []
 
 
 # ── HTML ───────────────────────────────────────────────────────────────────
@@ -228,9 +234,12 @@ def read_excel(path: Path) -> Found:
             for y in range(area.min_row - 1, area.max_row):
                 for x in range(area.min_col - 1, area.max_col):
                     rows[y][x] = value
-        rows = [r for r in rows if any(r)]
-        if rows:
-            blocks += [Heading(level=1, text=sheet.title), Table(rows=rows)]
+        first = next((i for i, r in enumerate(rows, 1) if any(r)), None)
+        if first:
+            table = Table(
+                rows=[r for r in rows if any(r)], sheet=sheet.title, first_row=first
+            )
+            blocks += [Heading(level=1, text=sheet.title), table]
     return blocks, []
 
 

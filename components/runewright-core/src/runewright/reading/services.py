@@ -82,7 +82,9 @@ def read_documents(paths: list[Path], *, chunk_size: int = CHUNK_SIZE) -> ReadRe
     for (path, below), document_id in zip(files, _ids(files), strict=True):
         try:
             blocks, notes = READERS[path.suffix.lower()](path)
-            found = to_evidence(document_id, blocks, chunk_size=chunk_size)
+            found = to_evidence(
+                document_id, blocks, chunk_size=chunk_size, file=path.name
+            )
         except Exception as exc:  # noqa: BLE001 - a hostile file can raise anything
             errors.append(f"{below}: cannot be read: {type(exc).__name__}: {exc}")
             continue

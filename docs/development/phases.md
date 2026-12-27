@@ -10,7 +10,7 @@ ends with something that can be used.
 | 2 | Testing with the small model: model profiles, stored calls, test set, measures, suggestions | `test` | done, not yet run with a real model |
 | 3 | Reading prose and tables into evidence records | `new`, `read` | done, without tables in PDF files |
 | 4 | The subject of each document, the roles of table columns, proposing and consolidating a draft from the project questions | `propose` | done, tried once on invented documents |
-| 5 | Corrections by hand, decisions, release and export | `release`, `export` | open |
+| 5 | Corrections by hand, release and export | `correct`, `release`, `export` | done |
 | 6 | Drawings and plans | `read` | open |
 | 7 | The app, as in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md) | `serve` | open |
 
@@ -18,7 +18,7 @@ Some points are not covered by the finished phases:
 
 - Answering test questions from a temporary graph, comparing it with a text
   search, and the migration after a change, need the changes of runic in section 11
-  of the concept. They are in runic 0.9.0, which is not on PyPI yet.
+  of the concept. runic 0.9.1 has them, but Runewright does not build a graph yet.
 - Phase 0 of the concept checks the models with documents of a customer. It
   needs these documents and is not code.
 - Phase 4 does not yet do these steps of the concept: choose one language per
@@ -26,6 +26,10 @@ Some points are not covered by the finished phases:
   general type, pair text boxes, and keep records of the test set out of the
   proposal. Corrections that the model proposes for gaps in the filled graph
   need the graph and follow with it.
+- The log of the decisions in a workshop (`decisions.jsonl`) comes with the app
+  in phase 7. Until then, a person sets the `status` in the ontology file.
+- runic finds corrected facts again and applies them. Runewright only writes and
+  checks the entries, so it does not show the list "To decide".
 
 ## First run with a real model
 

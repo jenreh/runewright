@@ -55,6 +55,20 @@ async def _mapping(model: Limited, record: Evidence) -> TableMapping | None:
     )
 
 
+def _placed(mapping: TableMapping, where: dict[str, str]) -> TableMapping:
+    """Note the types that the draft gives a table, unless a person has set them."""
+    if mapping.type:
+        return mapping
+    targets = {
+        c.label: where.get(norm(c.target_kind or c.name), "")
+        for c in mapping.columns
+        if c.role == "reference"
+    }
+    return mapping.model_copy(
+        update={"type": where.get(norm(mapping.kind), ""), "targets": targets}
+    )
+
+
 async def _passages(
     model: Limited,
     records: list[Evidence],
@@ -156,6 +170,7 @@ async def propose(
         found=found,
     )
     support = find_support(ontology, where, found)
+    mappings = {k: _placed(m, where) for k, m in mappings.items()}
     return Proposal(
         ontology=ontology,
         subjects=named,

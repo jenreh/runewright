@@ -1,7 +1,8 @@
 # Command line
 
 The command `runewright` creates projects, reads documents, proposes a draft
-ontology, and checks, compares and tests ontology files. It needs no database and
+ontology, checks, compares and tests ontology files, stores corrections and
+writes releases. It needs no database and
 no `.env`. Only `propose` and `test` need a model.
 
 ```bash
@@ -72,9 +73,7 @@ units, and other columns with the same values. The model sees only the header
 and nine rows.
 
 Not read yet: PowerPoint, images, scanned pages, pictures and text boxes in Word
-files, and headings in PDF files. PDF tables need a reader that either has a
-known vulnerability (through Pillow) or has the AGPL license, so none is
-included.
+files, and headings and tables in PDF files.
 
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
@@ -106,7 +105,7 @@ uv run runewright propose
 |---|---|
 | `ontology.yaml` | The draft. Every type and relation has the status `proposed`. `--out` names another file, and `--force` replaces it. |
 | `subjects.yaml` | What each document describes, as the model named it |
-| `tables.yaml` | What the columns of each table mean |
+| `tables.yaml` | What the columns of each table mean, its `type`, and the type that each referring column points to (`targets`) |
 | `support.yaml` | The evidence records behind each type, relation and attribute |
 
 Check `subjects.yaml` and `tables.yaml`, because mistakes there change the draft.
@@ -168,4 +167,70 @@ To try the command without a model, add `--model test`. The answers are then
 made up, so the measures say nothing about the ontology.
 
 The command does not yet ask the test questions of the ontology. That needs the
-graph search of runic 0.9.0, which Runewright does not use yet.
+graph search of runic, which Runewright does not use yet.
+
+## Corrections
+
+A person who finds a missing or wrong fact stores a correction. `correct` adds
+one line to `corrections.jsonl` in the format of runic, which applies the lines
+to the graph after each reading. Nobody edits or deletes a line.
+
+```bash
+uv run runewright correct add "Machine:P-101 -STANDS_IN-> Room:R-012" --by user-07 --quote "P-101 stands in R-012"
+```
+
+A thing is written `Type:name`, or `Type:name @ owner` for a name that is only
+unique inside its owner. A relation is written `thing -RELATION-> thing`. The
+ontology must have the types, the relation, the pair and the attributes.
+
+| Command | When a person uses it |
+|---|---|
+| `correct add FACT` | A thing or a relation is missing |
+| `correct change OLD NEW` | A name, a type, a value or one end of a relation is wrong |
+| `correct remove FACT` | The fact is wrong |
+| `correct confirm FACT` | The fact is right |
+| `correct merge STAYS OTHER` | Two things are the same. The first one stays. |
+| `correct keep-apart ONE OTHER` | Two things share a name, but they are different |
+| `correct withdraw ID` | An earlier entry was wrong |
+| `correct list` | Shows all entries |
+
+- `--by` is an id such as `user-07`. Do not use a name, because the file goes
+  into releases.
+- `--set name=value` adds an attribute value to `add`, `change` and `confirm`.
+- `--quote` names the words of the document. Runewright finds them in
+  `evidence.jsonl`; `--document` and `--page` choose between several places. A
+  fact without a quote is allowed, and the release counts it.
+- A fact that has a correction already is refused and the earlier entry is
+  shown. `--again` stores the new one anyway. Things that are kept apart can only
+  be joined after that entry is withdrawn.
+
+## Releases
+
+```bash
+uv run runewright release 1.0.0 --report report.json
+```
+
+`release` writes `releases/1.0.0` with the ontology file under this version, the
+table mappings in the format of runic, the corrections and `release.yaml`. A
+version is written once. The working files do not change.
+
+A release needs a report of `test --report` for the same content of the
+ontology, with every limit met. `--anyway "reason"` releases without it and
+stores the reason. An error in the structure stops the release in every case.
+Before the folder appears, runic's own loaders read the files.
+
+The command lists the corrections without a source, the types and relations that
+are still `proposed`, and everything in the tables that it left out. A table is
+released only if its mapping has `confirmed: true` and it comes from a CSV or
+Excel file, because runic reads only those. Records that an older version of
+`read` wrote do not say where a table stands, so run `read` again first.
+
+## Export
+
+```bash
+uv run runewright export runic --out ../graph/ontology
+```
+
+This copies `ontology.yaml`, `tables.yaml` and `corrections.jsonl` of the newest
+release, or of the one named by `--release`. `--force` replaces files that are
+there already.

@@ -29,6 +29,8 @@ class ProfiledTable(DomainModel):
     rows: list[list[str]]
     caption: str
     columns: list[ColumnProfile]
+    titles: int = 0  # rows above the header
+    headed: bool = True  # False if the columns are only numbered
 
 
 def join_continued(blocks: list[Block]) -> list[Block]:
@@ -85,13 +87,17 @@ def profile(rows: list[list[str]], caption: str = "") -> ProfiledTable:
     while width > 1 and len(rows) > 1 and len({c for c in rows[0] if c}) == 1:
         titles.append(next(c for c in rows.pop(0) if c))
     caption = " ".join([*([caption] if caption else []), *titles])
+    headed = True
     if rows and not any(_is_value(c) for c in rows[0]):
         header, rows = rows[0], rows[1:]
     else:
+        headed = False
         header = [f"column {i}" for i in range(1, width + 1)]
     return ProfiledTable(
         header=header,
         rows=rows,
         caption=caption,
         columns=[_column(name, [r[i] for r in rows]) for i, name in enumerate(header)],
+        titles=len(titles),
+        headed=headed,
     )

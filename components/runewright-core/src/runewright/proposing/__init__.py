@@ -8,3 +8,4 @@ from runewright.proposing.domain import (
 )
 from runewright.proposing.repositories import load_known, save_proposal
 from runewright.proposing.services import propose
+from runewright.proposing.tables import runic_tables

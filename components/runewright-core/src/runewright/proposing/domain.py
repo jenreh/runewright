@@ -195,6 +195,8 @@ class TableMapping(DomainModel):
     kind: str
     columns: list[Column]
     confirmed: bool = False
+    type: str = ""  # the type of the things in the table
+    targets: dict[str, str] = Field(default_factory=dict)  # type by column
 
 
 class Proposal(DomainModel):

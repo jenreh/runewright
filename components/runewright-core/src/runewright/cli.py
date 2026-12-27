@@ -8,7 +8,9 @@ from typing import Annotated
 import typer
 
 from runewright.configuration import local_model_hosts, quiet_libraries
+from runewright.correcting import commands as correcting
 from runewright.evidence import EvidenceError, load_evidence, save_evidence
+from runewright.exporting import commands as exporting
 from runewright.models import (
     CallStore,
     ModelError,
@@ -46,6 +48,9 @@ app = typer.Typer(
 )
 ontology_app = typer.Typer(help="Work with ontology files.", no_args_is_help=True)
 app.add_typer(ontology_app, name="ontology")
+app.add_typer(correcting.app, name="correct")
+app.add_typer(exporting.export_app, name="export")
+app.command()(exporting.release)
 
 File = Annotated[Path, typer.Argument(help="An ontology file.")]
 

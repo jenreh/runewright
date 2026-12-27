@@ -27,8 +27,9 @@ def _split(text: str, size: int) -> list[str]:
 
 
 class _Records:
-    def __init__(self, document_id: str, chunk_size: int) -> None:
+    def __init__(self, document_id: str, chunk_size: int, file: str) -> None:
         self.document_id = document_id
+        self.file = file
         self.size = chunk_size
         self.records: list[Evidence] = []
         self.headings: list[Heading] = []
@@ -77,14 +78,26 @@ class _Records:
         lines += [" | ".join(r) for r in [found.header, *found.rows[:SHOWN_ROWS]]]
         if len(found.rows) > SHOWN_ROWS:
             lines.append(f"({len(found.rows)} rows in all)")
-        self.add("table", "\n".join(lines), block.page, found.model_dump())
+        data = found.model_dump(exclude={"titles", "headed"})
+        if self.file and block.first_row and found.headed:
+            data |= {
+                "file": self.file,
+                "sheet": block.sheet,
+                "delimiter": block.delimiter,
+                "header_row": block.first_row + found.titles,
+            }
+        self.add("table", "\n".join(lines), block.page, data)
 
 
 def to_evidence(
-    document_id: str, blocks: list[Block], *, chunk_size: int = CHUNK_SIZE
+    document_id: str,
+    blocks: list[Block],
+    *,
+    chunk_size: int = CHUNK_SIZE,
+    file: str = "",
 ) -> list[Evidence]:
     """Return the records of one document, in the order of the document."""
-    out = _Records(document_id, chunk_size)
+    out = _Records(document_id, chunk_size, file)
     for block in join_continued(blocks):
         match block:
             case Heading():

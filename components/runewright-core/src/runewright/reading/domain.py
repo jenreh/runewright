@@ -32,6 +32,10 @@ class Table(DomainModel):
     rows: list[list[str]]
     page: int | None = None
     caption: str = ""
+    # Set for CSV files and spreadsheets, which runic can read again.
+    sheet: str | None = None
+    delimiter: str | None = None
+    first_row: int | None = None  # of the file, counted from 1
 
 
 type Block = Heading | Paragraph | Note | Table
