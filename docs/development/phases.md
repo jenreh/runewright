@@ -11,7 +11,7 @@ ends with something that can be used.
 | 3 | Reading prose and tables into evidence records | `new`, `read` | done, without tables in PDF files |
 | 4 | The subject of each document, the roles of table columns, proposing and consolidating a draft from the project questions | `propose` | done, tried once on invented documents |
 | 5 | Corrections by hand, release and export | `correct`, `release`, `export` | done |
-| 6 | Drawings and plans | `read` | open |
+| 6 | Drawings and plans | `read` | done for PDF files with text, tried only on invented drawings |
 | 7 | The app, as in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md) | `serve` | open |
 
 Some points are not covered by the finished phases:
@@ -28,6 +28,9 @@ Some points are not covered by the finished phases:
   need the graph and follow with it.
 - The log of the decisions in a workshop (`decisions.jsonl`) comes with the app
   in phase 7. Until then, a person sets the `status` in the ontology file.
+- Phase 6 does not read scans or images, which need a vision model. It does not
+  crop pictures of the regions, read the legend of a drawing in a manual, or
+  note a tag that is printed near a room. The starter vocabularies are missing.
 - runic finds corrected facts again and applies them. Runewright only writes and
   checks the entries, so it does not show the list "To decide".
 

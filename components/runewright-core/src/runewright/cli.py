@@ -29,7 +29,13 @@ from runewright.ontology import (
 )
 from runewright.project import ProjectError, create_project, load_project
 from runewright.proposing import ProposalError, load_known, propose, save_proposal
-from runewright.reading import ReadingError, read_documents
+from runewright.reading import (
+    PDF_LIBRARY,
+    ROOM_PATTERN,
+    PdfLibrary,
+    ReadingError,
+    read_documents,
+)
 from runewright.testing import (
     Report,
     TestSetError,
@@ -193,16 +199,29 @@ def read_files(
     chunk_size: Annotated[
         int, typer.Option(min=200, help="Characters of a passage at most.")
     ] = 1200,
+    room_pattern: Annotated[
+        str | None, typer.Option(help="How a room number on a plan looks, a regex.")
+    ] = None,
+    pdf_library: Annotated[
+        PdfLibrary, typer.Option(help="Reads drawings. pymupdf is AGPL.")
+    ] = PDF_LIBRARY,
 ) -> None:
     """Read documents into evidence records. No model is called."""
     try:
-        result = read_documents(paths, chunk_size=chunk_size)
+        result = read_documents(
+            paths,
+            chunk_size=chunk_size,
+            room_pattern=room_pattern or ROOM_PATTERN,
+            pdf_library=pdf_library,
+        )
         save_evidence(result.records, out)
     except (ReadingError, EvidenceError) as exc:
         raise _fail(exc) from exc
     for d in result.documents:
         typer.echo(f"{d.document_id}: {d.passages} passages, {d.tables} tables")
     typer.echo(f"{len(result.records)} records written to {out}")
+    for line in result.review:
+        typer.echo(line)
     for warning in result.warnings:
         typer.echo(f"warning: {warning}", err=True)
     for error in result.errors:

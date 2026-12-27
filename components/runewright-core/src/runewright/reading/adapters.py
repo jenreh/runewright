@@ -14,6 +14,8 @@ import pypdfium2
 from docx.table import Table as WordTable
 
 from runewright.reading.domain import Block, Heading, Note, Paragraph, Table
+from runewright.reading.drawings import ROOM_PATTERN, drawing_blocks
+from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary, drawing_pages
 
 # A Word or Excel file is a zip archive, so a small file can unpack to very much.
 MAX_UNPACKED = 200_000_000
@@ -257,21 +259,37 @@ def _repeated(pages: list[list[str]]) -> set[str]:
     return {line for line, n in counts.items() if n > len(pages) / 2}
 
 
-def read_pdf(path: Path) -> Found:
+def read_pdf(
+    path: Path,
+    room_pattern: str = ROOM_PATTERN,
+    library: PdfLibrary = PDF_LIBRARY,
+) -> Found:
+    drawings = {
+        page.number: blocks
+        for page in drawing_pages(path, library)
+        if (blocks := drawing_blocks(page, room_pattern)) is not None
+    }
     with pypdfium2.PdfDocument(path) as document:
         pages = [
-            [
+            []
+            if number in drawings
+            else [
                 x.strip()
                 for x in page.get_textpage().get_text_bounded().splitlines()
                 if x.strip()
             ]
-            for page in document
+            for number, page in enumerate(document, 1)
         ]
     repeated = _repeated(pages)
     blocks: list[Block] = []
     notes: dict[str, str] = {}
-    warnings = ["tables are not recognized in PDF files, their text is read as prose"]
+    warnings = []
+    if len(drawings) < len(pages):
+        warnings.append("tables are not recognized in PDF text, they are read as prose")
     for number, lines in enumerate(pages, start=1):
+        if number in drawings:
+            blocks += drawings[number]
+            continue
         if not lines:
             warnings.append(f"page {number} has no text, it may be a scan")
             continue

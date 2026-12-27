@@ -1,5 +1,7 @@
 """What a reader finds in a file, before it is cut into records."""
 
+from typing import Literal
+
 from pydantic import Field
 
 from runewright.base import DomainModel
@@ -36,9 +38,17 @@ class Table(DomainModel):
     sheet: str | None = None
     delimiter: str | None = None
     first_row: int | None = None  # of the file, counted from 1
+    kind: Literal["table", "parts_list", "room_label"] = "table"
 
 
-type Block = Heading | Paragraph | Note | Table
+class TitleBlock(DomainModel):
+    """The fixed fields of a drawing."""
+
+    fields: dict[str, str]
+    page: int | None = None
+
+
+type Block = Heading | Paragraph | Note | Table | TitleBlock
 
 
 class DocumentSummary(DomainModel):
@@ -52,3 +62,4 @@ class ReadResult(DomainModel):
     documents: list[DocumentSummary] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)  # files that were not read
+    review: list[str] = Field(default_factory=list)  # what a person should decide

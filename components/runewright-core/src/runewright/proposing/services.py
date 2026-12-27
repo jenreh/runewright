@@ -24,6 +24,7 @@ from runewright.proposing.drafting import Drafting, choose_details, own_names, r
 from runewright.proposing.support import find_support, review
 
 VOTES = 3  # readings of each table
+TABLE_KINDS = ("table", "parts_list", "room_label")
 
 
 async def _subject(
@@ -135,7 +136,7 @@ async def propose(
     named = known | dict(zip(new, answers, strict=True))
 
     confirmed = {k: v for k, v in (tables or {}).items() if v.confirmed}
-    table_records = [r for r in records if r.kind == "table"]
+    table_records = [r for r in records if r.kind in TABLE_KINDS]
     asked = [r for r in table_records if r.id not in confirmed]
     mapped = await gather([_mapping(limited, r) for r in asked])
     mappings = confirmed | {m.record: m for m in mapped if m is not None}

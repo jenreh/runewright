@@ -65,7 +65,7 @@ passage, 1200 characters by default.
 | Word (`.docx`) | Headings, paragraphs, tables, headers and footers |
 | Excel (`.xlsx`), CSV | Each sheet as one table |
 | HTML, Markdown, text | Headings, paragraphs and tables |
-| PDF | Text and page numbers. **Tables are not recognized.** |
+| PDF | Text and page numbers. **Tables are not recognized**, except on [drawings](#drawings-and-plans). |
 
 Passages are cut along headings. A table is one record with all rows and a
 profile of each column: type, samples, share of different and empty values,
@@ -73,10 +73,45 @@ units, and other columns with the same values. The model sees only the header
 and nine rows.
 
 Not read yet: PowerPoint, images, scanned pages, pictures and text boxes in Word
-files, and headings and tables in PDF files.
+files, and headings and tables in the running text of PDF files.
 
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
+
+### Drawings and plans
+
+A PDF page with line work, little text and either a drawing number or at least
+two room labels is read as a drawing. No model is called, so the text must be in
+the PDF. A scan is not read.
+
+| Record | Content |
+|---|---|
+| `title_block` | Drawing number, revision, title, scale, date, material, building and storey, in English or German |
+| `parts_list` | A ruled table with a position column, listed downwards or upwards. The column `Assembly` names what the drawing shows. |
+| `room_label` | Number, name and area of each room, with storey and building from the title block |
+| `note` | All other text, such as dimensions |
+
+`propose` treats a parts list and the room labels like other tables.
+
+Each value of a title block needs a second source: the file name, such as
+`PU-4711_rev_B.pdf`, or a drawing list, which is any table with a column
+`Drawing No`. `read` prints a `conflict` where the sources differ and names the
+values that no source confirms. The record holds `confirmed`, `conflict` or
+`open` in `checked`.
+
+Text is read with pypdfium2. For drawings, `--pdf-library` chooses the library:
+
+| Library | Tables | License |
+|---|---|---|
+| `pypdfium2` (default) | Built by Runewright from the ruled lines. A line across 80% of the sheet counts as its frame and is ignored. | Apache-2.0 or BSD-3-Clause |
+| `pymupdf` | The table finder of PyMuPDF | AGPL-3.0 |
+
+`pymupdf` is the extra `runewright-core[pymupdf]`. runic 0.9.1 still installs
+PyMuPDF for `release`, until runic itself reads PDF files with pypdfium2.
+
+A room number looks like `R-012` or `0.012`. `--room-pattern` takes a regular
+expression for plans with another style, and at least one label on a plan needs
+an area.
 
 ## Proposing a draft
 

@@ -4,7 +4,14 @@ import hashlib
 import re
 
 from runewright.evidence import Evidence, EvidenceKind
-from runewright.reading.domain import Block, Heading, Note, Paragraph, Table
+from runewright.reading.domain import (
+    Block,
+    Heading,
+    Note,
+    Paragraph,
+    Table,
+    TitleBlock,
+)
 from runewright.reading.tables import join_continued, profile
 
 # Part of every id. Raise it when the readers or the cutting change.
@@ -86,7 +93,7 @@ class _Records:
                 "delimiter": block.delimiter,
                 "header_row": block.first_row + found.titles,
             }
-        self.add("table", "\n".join(lines), block.page, data)
+        self.add(block.kind, "\n".join(lines), block.page, data)
 
 
 def to_evidence(
@@ -109,6 +116,16 @@ def to_evidence(
             case Note():
                 out.flush()
                 out.add("note", block.text, block.page, {})
+            case TitleBlock():
+                out.flush()
+                text = "; ".join(f"{k}: {v}" for k, v in block.fields.items())
+                fields = {k: {"value": v} for k, v in block.fields.items()}
+                out.add(
+                    "title_block",
+                    f"Title block: {text}",
+                    block.page,
+                    {"fields": fields},
+                )
             case Table() if any(c.strip() for r in block.rows for c in r):
                 out.flush()
                 out.table(block)

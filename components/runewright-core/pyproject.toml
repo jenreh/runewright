@@ -22,6 +22,11 @@ dependencies = [
 [project.scripts]
 runewright = "runewright.cli:app"
 
+[project.optional-dependencies]
+pymupdf = [
+    "pymupdf>=2.3",
+]
+
 [build-system]
 requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"

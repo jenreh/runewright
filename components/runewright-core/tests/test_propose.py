@@ -173,6 +173,15 @@ def test_a_table_is_mapped_three_times_and_only_until_confirmed() -> None:
     assert "TableAnswer" not in [s for s, _ in again.asked]
 
 
+@pytest.mark.parametrize("kind", ["parts_list", "room_label"])
+def test_the_tables_of_drawings_are_mapped_like_other_tables(kind: str) -> None:
+    records = [*RECORDS[:2], RECORDS[2].model_copy(update={"kind": kind})]
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, records, Fake()))
+
+    assert result.tables["t1"].kind == "pump"
+
+
 def test_questions_are_needed() -> None:
     with pytest.raises(ProposalError, match="question"):
         asyncio.run(propose("demo", ["en"], [], RECORDS, Fake()))

@@ -1,14 +1,18 @@
 """Read files and folders into evidence records."""
 
+import re
 from collections import Counter
 from pathlib import Path
 
 from runewright.evidence import Evidence
-from runewright.reading.adapters import READERS
+from runewright.reading.adapters import READERS, read_pdf
 from runewright.reading.cutting import CHUNK_SIZE, to_evidence
 from runewright.reading.domain import DocumentSummary, ReadingError, ReadResult
+from runewright.reading.drawings import ROOM_PATTERN, check_title_blocks
+from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary
 
 _NOT_YET = "this kind of file is not read yet"
+TABLES = ("table", "parts_list", "room_label")
 
 
 def _files(paths: list[Path]) -> tuple[list[tuple[Path, str]], list[str]]:
@@ -51,7 +55,7 @@ def _compare_columns(records: list[Evidence]) -> list[Evidence]:
     """Note for each column which columns of other tables hold its values."""
     values: dict[tuple[str, int], tuple[str, set[str]]] = {}
     for record in records:
-        if record.kind != "table":
+        if record.kind not in TABLES:
             continue
         for i, column in enumerate(record.data["columns"]):
             cells = {r[i] for r in record.data["rows"] if r[i]}
@@ -59,7 +63,7 @@ def _compare_columns(records: list[Evidence]) -> list[Evidence]:
                 title = f"{record.document_id}: {column['name']}"
                 values[(record.id, i)] = (title, cells)
     for record in records:
-        if record.kind != "table":
+        if record.kind not in TABLES:
             continue
         for i, column in enumerate(record.data["columns"]):
             if (record.id, i) not in values:
@@ -73,15 +77,30 @@ def _compare_columns(records: list[Evidence]) -> list[Evidence]:
     return records
 
 
-def read_documents(paths: list[Path], *, chunk_size: int = CHUNK_SIZE) -> ReadResult:
+def read_documents(
+    paths: list[Path],
+    *,
+    chunk_size: int = CHUNK_SIZE,
+    room_pattern: str = ROOM_PATTERN,
+    pdf_library: PdfLibrary = PDF_LIBRARY,
+) -> ReadResult:
     """Read every file of *paths*. A damaged file does not stop the others."""
+    try:
+        re.compile(room_pattern)
+    except re.error as exc:
+        raise ReadingError(f"the room pattern is not valid: {exc}") from exc
     files, warnings = _files(paths)
     records: list[Evidence] = []
     documents: list[DocumentSummary] = []
     errors: list[str] = []
+    names: dict[str, str] = {}
     for (path, below), document_id in zip(files, _ids(files), strict=True):
         try:
-            blocks, notes = READERS[path.suffix.lower()](path)
+            suffix = path.suffix.lower()
+            if suffix == ".pdf":
+                blocks, notes = read_pdf(path, room_pattern, pdf_library)
+            else:
+                blocks, notes = READERS[suffix](path)
             found = to_evidence(
                 document_id, blocks, chunk_size=chunk_size, file=path.name
             )
@@ -90,15 +109,18 @@ def read_documents(paths: list[Path], *, chunk_size: int = CHUNK_SIZE) -> ReadRe
             continue
         warnings += [f"{below}: {note}" for note in notes]
         records += found
+        names[document_id] = path.stem
         documents.append(
             DocumentSummary(
                 document_id=document_id,
                 passages=sum(r.kind == "prose" for r in found),
-                tables=sum(r.kind == "table" for r in found),
+                tables=sum(r.kind in TABLES for r in found),
             )
         )
+    records, review = check_title_blocks(_compare_columns(records), names)
     return ReadResult(
-        records=_compare_columns(records),
+        records=records,
+        review=review,
         documents=documents,
         warnings=warnings,
         errors=errors,

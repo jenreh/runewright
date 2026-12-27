@@ -2609,18 +2609,25 @@ dependencies = [
     { name = "typer" },
 ]
 
+[package.optional-dependencies]
+pymupdf = [
+    { name = "pymupdf" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-ai-slim", extras = ["anthropic", "openai"], specifier = ">=2.84.0" },
+    { name = "pymupdf", marker = "extra == 'pymupdf'", specifier = ">=2.3" },
     { name = "pypdfium2", specifier = ">=5.16.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "runic-py", extras = ["graphrag"], specifier = ">=0.9.1" },
     { name = "typer", specifier = ">=0.29.5" },
 ]
+provides-extras = ["pymupdf"]
 
 [[package]]
 name = "runewright-ui"
