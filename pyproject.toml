@@ -64,10 +64,10 @@ include = [
 
 # Every folder in components/ is a package that shares this uv.lock.
 [tool.uv]
-# runic 0.8.0 requires Pillow but never imports it, and Pillow has a vulnerability
+# runic 0.9.1 requires Pillow but never imports it, and Pillow has a vulnerability
 # without a fix (GHSA-rr9w-vmjp-9cg9).
 exclude-dependencies = [
-    { package = { name = "runic-py", version = "0.8.0" }, dependencies = ["pillow"] },
+    { package = { name = "runic-py", version = "0.9.1" }, dependencies = ["pillow"] },
 ]
 
 [tool.uv.workspace]
