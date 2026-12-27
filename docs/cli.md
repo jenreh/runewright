@@ -133,8 +133,7 @@ Text is read with pypdfium2. For drawings, `--pdf-library` chooses the library:
 | `pypdfium2` (default) | Built by Runewright from the ruled lines. A line across 80% of the sheet counts as its frame and is ignored. | Apache-2.0 or BSD-3-Clause |
 | `pymupdf` | The table finder of PyMuPDF | AGPL-3.0 |
 
-`pymupdf` is the extra `runewright-core[pymupdf]`. runic 0.9.1 still installs
-PyMuPDF for `release`, until runic itself reads PDF files with pypdfium2.
+`pymupdf` is the extra `runewright-core[pymupdf]`.
 
 A room number looks like `R-012` or `0.012`. `--room-pattern` takes a regular
 expression for plans with another style, and at least one label on a plan needs
