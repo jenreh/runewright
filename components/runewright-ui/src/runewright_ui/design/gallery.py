@@ -1,0 +1,246 @@
+"""All colors, texts and components on one page, to compare them with the spec.
+
+The page exists only in development. Its texts are therefore not in ``texts/``.
+"""
+
+import appkit_mantine as mn
+import reflex as rx
+
+from runewright_ui import kit
+from runewright_ui.design.icons import FALLBACK_ICON, TYPE_ICONS
+from runewright_ui.design.tokens import COLORS, FONT_SIZES, KINDS
+
+_KINDS = [
+    ("Device", "box"),
+    ("Component", "cpu"),
+    ("Specification", "gauge"),
+    ("Standard", "badge_check"),
+    ("Fault", "zap"),
+    ("Hazard", "triangle_alert"),
+    ("Role", "user"),
+    ("Procedure", "wrench"),
+]
+
+_DOCUMENTS = [
+    ("Lector85x", "PDF, German", "119"),
+    ("UE410 Safeguard Detector Box", "PDF, German", "52"),
+    ("DME 2000", "Scanned PDF, German and English", "42"),
+]
+
+
+class GalleryState(rx.State):
+    """Opens and closes the example dialog."""
+
+    is_dialog_open: bool = False
+
+    @rx.event
+    def set_dialog_open(self, value: bool) -> None:
+        """Open or close the dialog."""
+        self.is_dialog_open = value
+
+
+def _swatch(name: str) -> rx.Component:
+    return mn.group(
+        rx.box(
+            width="44px",
+            height="44px",
+            border="1px solid var(--rw-line)",
+            border_radius="var(--rw-radius-sm)",
+            background_color=f"var(--rw-{name})",
+        ),
+        mn.text(name, size="sm"),
+        gap="sm",
+    )
+
+
+def _colors() -> rx.Component:
+    names = [*COLORS, *(f"kind-{number}" for number in range(1, len(KINDS) + 1))]
+    return kit.card(
+        mn.simple_grid(*(_swatch(name) for name in names), cols=5, spacing="md"),
+        title="Colors",
+    )
+
+
+def _texts() -> rx.Component:
+    return kit.card(
+        *(
+            rx.el.p(
+                f"{name}: Which faults does the safety relay show?",
+                style={
+                    "font_size": f"var(--rw-{name}-size)",
+                    "line_height": f"var(--rw-{name}-line)",
+                    "font_weight": f"var(--rw-{name}-weight)",
+                },
+            )
+            for name in FONT_SIZES
+        ),
+        mn.text("Geist Mono: n412, im0077949, 58 of 89", ff="monospace"),
+        title="Text sizes",
+    )
+
+
+def _buttons() -> rx.Component:
+    saved = mn.notifications.show(title="Relation added", message="Saved.")
+    return kit.card(
+        mn.group(
+            kit.main_button("Add the relation", icon="plus", on_click=saved),
+            kit.second_button("Compare the two"),
+            kit.quiet_button("Decide later"),
+            kit.remove_button("Diskrepanzfehler", on_confirm=saved),
+        ),
+        mn.group(
+            kit.main_button("Add", disabled=True, hint="Choose a relation first."),
+            kit.second_button("Compare", disabled=True, hint="Choose two things."),
+            kit.main_button("Add the relation", loading=True),
+            kit.second_button("In a toolbar", size="sm", icon="search"),
+            kit.icon_button("undo_2", "Undo"),
+            kit.icon_button("share_2", "Share", size="lg"),
+        ),
+        title="Buttons",
+    )
+
+
+def _fields() -> rx.Component:
+    return kit.card(
+        mn.simple_grid(
+            mn.text_input(label="Name", placeholder="Name of the thing"),
+            mn.text_input(label="Value", error="Enter a number, e.g., 24."),
+            mn.select(
+                label="Relation",
+                data=["has fault", "resolves fault"],
+                placeholder="Choose a relation",
+            ),
+            mn.textarea(label="Reason", placeholder="Why is this right?"),
+            cols=2,
+            spacing="lg",
+        ),
+        mn.group(
+            mn.segmented_control(data=["Page", "As read"], default_value="Page"),
+            mn.checkbox(label="Quotes"),
+            mn.switch(label="Page pictures", default_checked=True),
+            gap="xl",
+        ),
+        title="Fields",
+    )
+
+
+def _labels() -> rx.Component:
+    return kit.card(
+        mn.group(
+            *(
+                kit.kind_label(name, kind=number, icon=icon)
+                for number, (name, icon) in enumerate(_KINDS, 1)
+            )
+        ),
+        mn.group(
+            *(kit.state_label(state, person="Lena K.") for state in kit.FactState)
+        ),
+        mn.group(
+            kit.counter(3),
+            kit.counter(128),
+            kit.people(["Lena K.", "Aiko R.", "Tom B.", "Jo F.", "Sam W."]),
+        ),
+        title="Labels",
+    )
+
+
+def _icons() -> rx.Component:
+    return kit.card(
+        mn.group(
+            *(
+                mn.tooltip(rx.icon(icon, size=20), label=", ".join(words))
+                for icon, words in TYPE_ICONS.items()
+            ),
+            mn.tooltip(rx.icon(FALLBACK_ICON, size=20), label="No word fits"),
+        ),
+        title="Icons for types",
+    )
+
+
+def _table() -> rx.Component:
+    return kit.card(
+        kit.table(
+            mn.table.thead(
+                mn.table.tr(
+                    mn.table.th("Document"),
+                    mn.table.th("Type"),
+                    mn.table.th("Pages", class_name="rw-number"),
+                )
+            ),
+            mn.table.tbody(
+                *(
+                    mn.table.tr(
+                        mn.table.td(name),
+                        mn.table.td(kind),
+                        mn.table.td(pages, class_name="rw-number"),
+                    )
+                    for name, kind, pages in _DOCUMENTS
+                )
+            ),
+        ),
+        title="Table",
+    )
+
+
+def _views() -> rx.Component:
+    return mn.simple_grid(
+        kit.card(
+            kit.empty_view(
+                "No documents yet",
+                "Upload the first document to begin.",
+                icon="file_text",
+                action=kit.second_button("Upload", icon="upload"),
+            ),
+            title="Empty",
+        ),
+        kit.card(kit.loading_lines(4), title="Loading"),
+        cols=2,
+        spacing="lg",
+    )
+
+
+def _dialog() -> rx.Component:
+    return kit.card(
+        mn.group(
+            kit.second_button("Open", on_click=GalleryState.set_dialog_open(True))
+        ),
+        mn.modal(
+            mn.stack(
+                mn.text_input(label="Name", placeholder="Name of the project"),
+                mn.group(
+                    kit.quiet_button(
+                        "Cancel", on_click=GalleryState.set_dialog_open(False)
+                    ),
+                    kit.main_button("Create the project"),
+                    justify="flex-end",
+                ),
+                gap="lg",
+            ),
+            title="Start with a question",
+            opened=GalleryState.is_dialog_open,
+            on_close=GalleryState.set_dialog_open(False),
+        ),
+        title="Dialog",
+    )
+
+
+def gallery() -> rx.Component:
+    """Return the page."""
+    return rx.box(
+        mn.notifications_provider(),
+        mn.stack(
+            mn.title("Design system", order=1),
+            _colors(),
+            _texts(),
+            _buttons(),
+            _fields(),
+            _labels(),
+            _icons(),
+            _table(),
+            _views(),
+            _dialog(),
+            gap="lg",
+        ),
+        padding="var(--rw-space-24)",
+        max_width="1280px",
+    )

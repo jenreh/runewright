@@ -12,6 +12,7 @@ import sys
 from appkit_auth.database.entities import UserEntity
 from appkit_auth.users.password_policy import PASSWORD_REGEX
 from appkit_commons.configuration.logging import init_logging
+from appkit_commons.configuration.secret_backends.env import EnvSecretBackend
 from appkit_commons.configuration.secret_provider import (
     SecretNotFoundError,
     get_secret,
@@ -26,6 +27,13 @@ logger = logging.getLogger(__name__)
 
 class BootstrapError(ValueError):
     pass
+
+
+def _admin_secret(name: str) -> str:
+    try:
+        return get_secret(name)
+    except SecretNotFoundError:
+        return EnvSecretBackend().get(name)
 
 
 def build_admin(email: str, password: str) -> UserEntity:
@@ -61,8 +69,8 @@ async def bootstrap_admin() -> bool:
             return False
 
         try:
-            email = get_secret("run-admin-email")
-            password = get_secret("run-admin-password")
+            email = _admin_secret("run-admin-email")
+            password = _admin_secret("run-admin-password")
         except SecretNotFoundError:
             logger.warning(
                 "No active administrator exists. Set run-admin-email and "

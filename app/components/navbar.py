@@ -1,5 +1,7 @@
 import appkit_mantine as mn
 import reflex as rx
+from runewright_ui import kit
+from runewright_ui.texts import text
 
 
 def app_navbar() -> rx.Component:
@@ -8,6 +10,13 @@ def app_navbar() -> rx.Component:
             mn.text("Project Kit Navbar", fw=700, size="md"),
             rx.link("Home", href="/"),
             rx.link("Users", href="/admin/users"),
+            mn.group(
+                kit.icon_button(
+                    "sun_moon",
+                    text("colormode.toggle"),
+                    on_click=rx.toggle_color_mode,
+                )
+            ),
         ),
         padding="2rem",
         border_right="1px solid",

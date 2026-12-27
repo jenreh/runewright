@@ -24,6 +24,7 @@ dependencies = [
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
     "runic-py>=0.8.0",
+    "runewright-ui",
 ]
 
 [dependency-groups]
@@ -61,8 +62,18 @@ include = [
 ]
 
 # Every folder in components/ is a package that shares this uv.lock.
+[tool.uv]
+# runic 0.8.0 requires Pillow but never imports it, and Pillow has a vulnerability
+# without a fix (GHSA-rr9w-vmjp-9cg9).
+exclude-dependencies = [
+    { package = { name = "runic-py", version = "0.8.0" }, dependencies = ["pillow"] },
+]
+
 [tool.uv.workspace]
 members = ["components/*"]
+
+[tool.uv.sources]
+runewright-ui = { workspace = true }
 
 [tool.bumpversion]
 commit = false
@@ -85,6 +96,12 @@ replace = 'current_version = "{new_version}"'
 filename = "configuration/config.yaml"
 search = 'version: {current_version}'
 replace = 'version: {new_version}'
+
+[[tool.bumpversion.files]]
+filename = "README.md"
+search = 'badge/version-{current_version}-blue'
+replace = 'badge/version-{new_version}-blue'
+
 [tool.ruff]
 cache-dir = ".cache/ruff"
 indent-width = 4
@@ -191,7 +208,9 @@ select = [
     "RUF059",
 ]
 # Command line scripts print their output and run tools with fixed arguments.
-"{scripts,terraform}/*.py" = ["T201", "S603", "S607"]
+"{scripts,terraform,prototype,probes}/*.py" = ["T201", "S603", "S607"]
+# Invented tables and samples use a fixed seed, so that each run gives the same result.
+"{probes/table_profile,prototype/sample}.py" = ["S311"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -200,7 +219,8 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 docstring-code-format = true
 docstring-code-line-length = "dynamic"
-exclude = ["*.pyi"]
+# runic writes the generated packages, and they must not be edited.
+exclude = ["*.pyi", "examples/generated/**"]
 
 [tool.ruff.lint.isort]
 known-local-folder = ["app"]

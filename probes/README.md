@@ -9,9 +9,10 @@ These scripts produced the numbers in section 3 of the [concept](../spec/runewri
 | `runic_today.py` | What does runic do with a designed ontology today? | none |
 | `runic_retrieval.py` | How many of the 181 test questions does the search of runic find, and how many with the changes R14 and R15? | none |
 | `runic_changes.py` | Do the database statements in section 11 of the concept work on FalkorDB? | none |
+| `runic_extraction.py` | Does the new extraction inside runic apply an ontology as well as the best prompt of the first test? | 30, about $0.03 |
 | `compile_ontology.py` | Module that checks the ontology file and compiles it for the model and for runic | none |
 
-The first two use the signed-in `claude` command. Each script lists its command at the top. `RUNIC` is the path of a runic checkout, which the scripts only read.
+`runic_extraction.py` needs the branch `feature/rag-ontology-graph` of runic. The scripts with model calls use the signed-in `claude` command. Each script lists its command at the top. `RUNIC` is the path of a runic checkout, which the scripts only read.
 
 Results of `small_model.py`, for three runs per prompt:
 
@@ -22,7 +23,13 @@ Results of `small_model.py`, for three runs per prompt:
 | Overlapping types merged | 35, 35, 35 | 10, 10, 10 | 6, 6, 6 | 22 of 22, 24 of 24, 22 of 22 |
 | Compiled example file | 35, 35, 35 | 10, 10, 10 | 6, 6, 6 | 22 of 22, 22 of 22, 22 of 22 |
 
-## Search in runic
+Results of `runic_extraction.py`, for three runs. The texts and the ontology are those of the last row above:
+
+| Same type, of 35 | Relation names | Relations, allowed | Exact quotes | Gaps in the graph |
+|---|---|---|---|---|
+| 35, 35, 35 | 6, 6, 6 | 22 of 22, 21 of 21, 21 of 21 | all | none |
+
+## Search in runic 0.8.0
 
 `runic_retrieval.py` needs the run folders of the prototype, so it works only on a machine that has them. The three calls can run at the same time and take less than a minute:
 

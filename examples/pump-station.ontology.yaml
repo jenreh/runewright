@@ -1,7 +1,7 @@
 # Example of the Runewright ontology file. All content is invented.
 format: runewright/1
 id: pump-station
-version: 0.3.0
+version: 0.4.0
 languages: [en, de]
 
 questions:
@@ -85,9 +85,18 @@ types:
     status: proposed
 
 relations:
-  - {id: r01, name: PART_OF, label: {en: is part of, de: ist Teil von}, pairs: [[Component, Equipment], [Equipment, Equipment]], definition: The source is built into or mounted on the target., status: agreed}
+  - {id: r01, name: PART_OF, label: {en: is part of, de: ist Teil von}, pairs: [[Component, Equipment], [Equipment, Equipment]], definition: The source is built into or mounted on the target., status: agreed, attributes: [{name: quantity, type: number}]}
   - {id: r02, name: DRIVEN_BY, label: {en: is driven by, de: wird angetrieben von}, pairs: [[Equipment, Equipment]], definition: The target supplies the motion., status: agreed}
   - {id: r03, name: LOCATED_IN, label: {en: stands in, de: steht in}, pairs: [[Equipment, Room], [Room, Storey], [Storey, Building]], definition: The source is inside the target., status: agreed}
   - {id: r04, name: MADE_OF, label: {en: is made of, de: besteht aus}, pairs: [[Component, Material], [Equipment, Material]], definition: The material of the source., status: agreed}
   - {id: r05, name: SHOWN_IN, label: {en: is shown in, de: ist dargestellt in}, pairs: [[Component, Document], [Equipment, Document]], definition: The document shows or describes the source., status: agreed}
   - {id: r06, name: MUST_MEET, label: {en: must meet, de: muss erfüllen}, pairs: [[Component, Standard], [Equipment, Standard]], definition: The standard applies to the source., status: proposed}
+
+# Both parts below are optional. The content layer with documents, sections, pages and passages is always generated.
+metadata:
+  - {name: customer, type: text, applies_to: [document, passage]}
+  - {name: valid_from, type: date, applies_to: [document]}
+  - {name: cost_center, type: text, applies_to: [thing]}
+  - {name: checked_by, type: text, applies_to: [relation]}
+
+content: {chunk_size: 1200, before: 1, after: 1, language: en}

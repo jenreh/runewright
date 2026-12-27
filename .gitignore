@@ -84,6 +84,9 @@ tests/mcp_test.py
 *.kv-env.*
 *.log
 out
+# The site is a Git repository of its own. Without this line, `git add` records it
+# as a submodule without a URL, and every checkout in CI fails.
+/sites/runewright/
 sketchpad/
 tmp.txt
 

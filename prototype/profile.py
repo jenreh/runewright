@@ -1,11 +1,12 @@
 """Step 0. The small model proposes the words that the later prompts use for these documents. A person can correct them in the project file."""
+
 from __future__ import annotations
 
-import json, sys
+import json
+import sys
 from pathlib import Path
 
 import yaml
-
 from llm import SPENT, TEXT, ask, obj
 from project import LANGUAGE, read
 
@@ -20,16 +21,47 @@ PROFILE = """You prepare the analysis of a set of documents of one customer. You
 - own: a name that occurs in many documents but means a different thing in each of them, as a clause, e.g. the supply voltage or the terminal A1 of one product is not the one of the other product.
 - part: something that a table in these documents could be about although it is not the subject of the document, with an invented table title, e.g. the module in "Datenblatt AB-12".
 All examples above are from other domains. Use examples that fit these documents."""
-KEYS = ("document", "documents", "subject", "alias", "values", "value", "named_values", "shared", "own", "part")
+KEYS = (
+    "document",
+    "documents",
+    "subject",
+    "alias",
+    "values",
+    "value",
+    "named_values",
+    "shared",
+    "own",
+    "part",
+)
 
 if __name__ == "__main__":
     run = Path(sys.argv[1])
     project = read(run, "project.yaml")
     records = [json.loads(x) for x in (run / "evidence.jsonl").read_text().splitlines()]
     docs = sorted({e["document"] for e in records})
-    start = lambda d: "\n".join(e["text"] for e in records if e["document"] == d and e["use"])[:900]  # noqa: E731
-    text = "Main language: " + LANGUAGE[project["language"]] + "\n\nQuestions:\n" + "\n".join("- " + q["text"] for q in project["questions"])
-    out = ask(PROFILE, obj(**{k: TEXT for k in KEYS}), text + "".join(f"\n\n=== document {i}\n{start(d)}" for i, d in enumerate(docs[:16], 1)), int(sys.argv[2]) if len(sys.argv) > 2 else 0)
+
+    def start(d: str) -> str:
+        used = [e["text"] for e in records if e["document"] == d and e["use"]]
+        return "\n".join(used)[:900]
+
+    text = (
+        "Main language: "
+        + LANGUAGE[project["language"]]
+        + "\n\nQuestions:\n"
+        + "\n".join("- " + q["text"] for q in project["questions"])
+    )
+    out = ask(
+        PROFILE,
+        obj(**dict.fromkeys(KEYS, TEXT)),
+        text
+        + "".join(
+            f"\n\n=== document {i}\n{start(d)}" for i, d in enumerate(docs[:16], 1)
+        ),
+        int(sys.argv[2]) if len(sys.argv) > 2 else 0,
+    )
     out = {k: v.strip().rstrip(".") for k, v in out.items()} | {"short": "document"}
-    (run / "profile.yaml").write_text("# Proposed by the small model with profile.py.\n" + yaml.safe_dump(out, allow_unicode=True, sort_keys=False, width=200))
+    (run / "profile.yaml").write_text(
+        "# Proposed by the small model with profile.py.\n"
+        + yaml.safe_dump(out, allow_unicode=True, sort_keys=False, width=200)
+    )
     print(yaml.safe_dump(out, allow_unicode=True, sort_keys=False, width=200), SPENT)

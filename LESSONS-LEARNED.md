@@ -1,6 +1,6 @@
 # Lessons learned
 
-Status: 26 December 2026, after four tests of the [concept](spec/runewright-concept.md). The first test used five SICK manuals. The second test used 16 policies from Majorel and Bertelsmann, and it built the SICK ontology again from the beginning. The third test asked both sets for complete lists and counts. The fourth test used two STULZ manuals for air conditioning, which describe many products and have most facts in tables. After these tests, I checked what runic itself finds for the same questions, and I changed the plan for runic because of the result.
+Status: 26 December 2026, after four tests of the [concept](spec/runewright-concept.md). The first test used five SICK manuals. The second test used 16 policies from Majorel and Bertelsmann, and it built the SICK ontology again from the beginning. The third test asked both sets for complete lists and counts. The fourth test used two STULZ manuals for air conditioning, which describe many products and have most facts in tables. After these tests, I checked what runic itself finds for the same questions, and I changed the plan for runic because of the result. The changes are now written in a branch of runic, and I asked all questions again through runic.
 
 Part 1 is for people who build an ontology from documents. Part 2 lists where the concept is weakest, so you can challenge it. Part 3 has the instructions for Claude.
 
@@ -34,15 +34,21 @@ Part 1 is for people who build an ontology from documents. Part 2 lists where th
 18. **Give each fact its context.** A fact needs the name of its document and the heading above it. An amount needs the header of its column.
 19. **Let code collect, compare and count.** The small model counts badly and forgets lines without saying so. It also chose devices with "50" in their name when the question asked for 5.0 kW. It should only choose the fitting lines. Code should compare exact values and check that no line got lost.
 20. **Compare with the full text if all documents fit into one call.** For the first two sets, this gave the best lists. It costs about 20 cents per question, and a search costs about one cent.
-21. **Check the search of your framework before you build a graph on it.** The full text search of runic 0.8.0 finds nothing for 180 of 181 questions, because every word must match. The search also has no way to look at passages directly. With a small change it finds the passages for 147 questions. The ontology cannot make up for such a gap.
-22. **Limit what the graph gives to the model.** The present expansion of runic returns up to 1,253 relations for one question, and most of them do not fit. Give passages and facts their own share of the context.
+21. **Check the search of your framework before you build a graph on it.** The full text search of runic 0.8.0 finds nothing for 180 of 181 questions, because every word must match. The search also has no way to look at passages directly. With a small change it found the passages for 147 questions, and with the finished changes for 169. The ontology cannot make up for such a gap.
+22. **Limit what the graph gives to the model.** The present expansion of runic returns up to 1,253 relations for one question, and most of them do not fit. Give passages and facts their own share of the context. Sort the facts by the question before you cut them off. Without an order, the right fact is often the one that is lost.
+23. **Search by words and by meaning.** Words alone found 153 questions with 20 passages, meaning alone 112, and both together 163. If each document also gets its best hit first, it is 169.
+24. **Choose the length of the passages with a test.** With the same length of context, passages of 1,200 characters found 169 questions, and passages of 2,400 characters found 139.
+25. **Do not expect much from the text around a hit.** The passages before and after a hit help if you show only ten passages. With 20 passages they add almost nothing on average.
+26. **Search with other words too.** The documents often use other words than the question, or another language. Search words from the small model raised the right answers of the text search from 163 to 170.
+27. **Ask about each document separately if the question is about all documents.** One search for "Which devices have a laser?" forgets devices. When the model decided about each document by its best passages, the right answers went from 22 to 28 of 30.
+28. **Show doubtful entries, do not delete them.** The small model removed right entries from 16 of 33 lists when it could delete them alone. Now two answers must agree, and the entry is shown under "Not certain".
 
 ### When you judge the result
 
-23. **Read the wrong answers yourself.** My expected lists were incomplete for 5 of 36 list questions. The model had found standards and laws that I had missed.
-24. **Write new questions before each change.** Questions that you already know show that an error is fixed. Only new questions show that the change helps in general.
-25. **Do not trust small differences.** The same text search got between 57 and 63 of 67, only because the model chose other search words. A change of the spaces in the prompt moved the complete lists for SICK from 11 to 10 of 12.
-26. **Check single facts as well as totals.** Take a random sample and compare it with the page. `sample.py` prints one. The wrong height limit did not show up in any of the 62 STULZ questions. A sample of 24 values found it.
+29. **Read the wrong answers yourself.** My expected lists were incomplete for 5 of 36 list questions. The model had found standards and laws that I had missed.
+30. **Write new questions before each change.** Questions that you already know show that an error is fixed. Only new questions show that the change helps in general.
+31. **Do not trust small differences.** The same text search got between 57 and 63 of 67, only because the model chose other search words. A change of the spaces in the prompt moved the complete lists for SICK from 11 to 10 of 12.
+32. **Check single facts as well as totals.** Take a random sample and compare it with the page. `sample.py` prints one. The wrong height limit did not show up in any of the 62 STULZ questions. A sample of 24 values found it.
 
 ## Part 2. Where the concept is weakest
 
@@ -50,9 +56,10 @@ These are the points that I would attack first:
 
 | Weak point | What is known | What would settle it |
 |---|---|---|
-| The ontology brings little gain for single facts. | Graph and text together answer 64 of 67, 60 of 64 and 49 of 50 questions. The text alone answers 57, 58 and 48. | A comparison with the present hybrid mode of runic. It needs an embedding model, which is not installed. |
-| The gain of the repaired search in runic is measured only for finding passages. | runic finds the passages for 147 of 181 questions with R14 and R15, and for 1 with its full text search today. The vector search was not part of this check. The sets have at most 856 passages, and I knew the questions. | New questions, a set of 200 documents, and answers in place of found passages. |
-| Lists and counts show no clear gain either. | With the text added, the graph gave 31 of 36 complete lists, and the text search gave 25 to 27. Complete and clean were 24 and 25 to 27. On the last six questions that were asked only once, the text search was better with 6 to 5. | New questions about what several documents have in common. The graph was better there, but only on six questions. |
+| The ontology brings little gain for answers. | With the finished changes, runic answers 176 of 181 questions with graph and passages, and 170 with the passages alone and search words from the model. This lead is not larger than the differences in lesson 31. | New questions, and a comparison with the embedding model of the project. |
+| All numbers of the new runic come from known questions. | I used the 181 questions and 36 lists to find the errors of the first version. The sets have at most 1,065 passages, and the vectors came from a weak model of the operating system. | New questions, a set of 200 documents, and a good embedding model. |
+| Lists miss their limit. | runic gives 29 of 36 complete lists, and 31 with the entries under "Not certain". 21 of them are complete and clean. The limits are 31 and more than 27. General terms and similar things still get into the lists. | Better rules for what a type is, and new questions. Do not tune the prompts on the old questions any further. |
+| Lists and counts show no clear gain over the text. | In the prototype, with the text added, the graph gave 31 of 36 complete lists, and the text search gave 25 to 27. Complete and clean were 24 and 25 to 27. On the last six questions that were asked only once, the text search was better with 6 to 5. | New questions about what several documents have in common. The graph was better there, but only on six questions. |
 | The full text beats the graph on small sets. | It gave 21 of 24 complete and clean lists. I did not ask this way for STULZ, because one question would need about 250,000 tokens. | A set of documents that does not fit into one call, e.g. 200 documents. |
 | Claude played every part. | Claude wrote the questions, marked the passages and made the decisions of the workshop. | A domain expert repeats a part of this without seeing the results. |
 | Tables with a damaged header give wrong values. | One of 24 checked table values was wrong. Code now leaves out such rows. 3,890 of 4,530 values are confirmed by a second program, and the others are not. | A better reader for merged cells, e.g. Docling, and a check of 200 values by a person. |
@@ -79,7 +86,19 @@ These are the points that I would attack first:
 
    The check also prints the list questions. With graph and text, the lines that begin with "TOTAL both" must say 11 of 12 complete for SICK, 9 of 12 for Majorel and 11 of 12 for STULZ.
 
-   The search of runic has its own check, see [`probes/README.md`](probes/README.md). `runic_retrieval.py` must find 53, 49 and 45 questions in the line "the same as a retriever inside runic", and `runic_changes.py` must print only "ok".
+   The branch of runic has its own check. `run_runic.py` loads a set into runic and asks all questions or lists. These are the expected results:
+
+   | Check | SICK | Majorel | STULZ |
+   |---|---|---|---|
+   | `answers`, right | 63 of 67 | 64 of 64 | 49 of 50 |
+   | `lists`, complete of 12 | 10 | 8 | 11 |
+   | `lists`, complete and clean of 12 | 6 | 6 | 9 |
+
+   The commit `4166017` gives exactly these results, but 21 of 6,803 text values are not complete in its graphs. The line in `_add_values` in `runic/rag/facts.py` that joins several texts had cut or shortened them. This is fixed on 2026-12-27 in the folder of the branch, but not committed. All text values are complete now, and all scores are the same.
+
+   Any change of a prompt in runic leads to new model calls. The first full run of all questions and lists cost $1.61, although a quarter of the answers to the questions was already stored.
+
+   The search of runic 0.8.0 has its own check too, see [`probes/README.md`](probes/README.md). `runic_retrieval.py` must find 53, 49 and 45 questions in the line "the same as a retriever inside runic", and `runic_changes.py` must print only "ok".
 
 3. Treat these decisions of the user as settled:
    - Drawings are mechanical drawings and building or floor plans.
@@ -122,6 +141,11 @@ These are the points that I would attack first:
 - I gave the graph several improvements and left the text search with the words of the question. The graph then looked twice as good. With search words from the model, the lead was gone. Before you write down a gain, improve the simple method with the same effort.
 - I wrote new code that fills merged cells, and the test questions passed at once. I only found its wrong values because I compared a random sample with the page. Do this after every change to the reading of tables.
 - I trusted `caffeinate -i` to keep the computer awake. It went to sleep anyway, and short commands seemed to take 15 minutes. Look at `pmset -g log` before you search for an error in the code.
+- I used the score of the full text search of FalkorDB to sort the passages. It is different from run to run, so my first numbers could not be repeated. Run a measurement twice before you trust it.
+- I looked only at the scores after I had fixed the errors of the review. All scores were the same, but one fix had damaged 13 more values. Compare every node and edge of the old and the new graph after a change to runic, and check that each value of the model is complete in the graph.
+- I compared two versions on different sets of questions and saw a loss that did not exist. Compare only runs with the same questions.
+- I compared a unit as a part of the text, so "25 m" was also equal to "25 mm". No test question showed this. I found it when I read the code again. Read new code once more after the tests pass.
+- I wrote in the concept that runic reports joined names and keeps SRK50ZS-WF and SRK50ZSX-WF apart. Neither was true in the code. Check each sentence about the code against the code.
 - I planned 13 changes for runic and never ran its search with a whole question. One run would have shown on the first day that it finds nothing. Run the existing code with real questions before you plan changes to it.
 - My example in a prompt was about order numbers. The model then gave order numbers to a question for type codes. Use an example from another topic.
 
@@ -133,7 +157,9 @@ These are the points that I would attack first:
 - The manuals are in `/Users/jens/Downloads/operating_instructions_*.pdf`. The policies are in `/Users/jens/Workspace/work/demodaten/majorel/Deutschland`. The STULZ manuals are in `/Users/jens/Workspace/work/demodaten/Stulz`. `wordcraft-cli convert` in `/Applications/WordCraft.app/Contents/MacOS` makes PDF files from them without a window.
 - `prototype/runs` contains the text of the documents and names of people. Never publish that folder. Keep names of people out of the examples, the concept and your messages.
 - The model calls use the signed-in `claude` command. An `OPENAI_API_KEY` exists in the environment. Do not use it without asking.
-- The changes in runic have the numbers R1 to R17 in section 11 of the concept, in the steps A to E. Never give a number a new meaning, because this file and the memory refer to them.
+- The changes in runic have the numbers R1 to R23 in section 11 of the concept, in the steps A to E. Never give a number a new meaning, because this file and the memory refer to them.
 - The question sets contain texts of customers and manufacturers. Never copy them into the runic repository.
-- Do not change the runic repository without a request. It has two modified Docker files that belong to the user.
+- The changes for runic are in the branch `feature/rag-ontology-graph`, in the folder `/Users/jens/Workspace/projekte/runic/.claude/worktrees/rag-ontology-graph`. The user asked for them. They are committed there as `4166017` and not pushed. Do not touch the main folder of runic, because it has two modified Docker files that belong to the user.
+- The generator is `python -m runic.rag generate`. `prototype/generate.py` and `prototype/contentgraph.py` were its draft and are only kept because two measurements use them.
+- The repository `jenreh/runewright` on GitHub is public. Check for texts of customers and manufacturers before each push.
 - Write all texts in the style of the skill `jenreh-core:plain-writing`.

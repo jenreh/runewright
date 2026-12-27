@@ -4,10 +4,16 @@ python -I read_word.py <evidence.jsonl> <folder with the same files as PDF, or n
 
 Text and tables come from the Word file. The PDF of the same file gives the page numbers. If most of the text is in text
 boxes, e.g. on slides, the boxes are paired by their position on the page, because Word stores them in any order."""
+
 from __future__ import annotations
 
-import hashlib, json, re, sys, unicodedata, zipfile
+import hashlib
+import json
+import re
+import sys
+import unicodedata
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -16,16 +22,20 @@ from read import MAX, language  # noqa: E402
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
-LIMIT = 60_000_000  # bytes of one XML part, so a manipulated file cannot fill the memory
+LIMIT = (
+    60_000_000  # bytes of one XML part, so a manipulated file cannot fill the memory
+)
 
 
 def xml(z: zipfile.ZipFile, name: str) -> ET.Element | None:
     if name not in z.namelist() or z.getinfo(name).file_size > LIMIT:
         return None
     raw = z.read(name)
-    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:  # Word never writes these, and they can be used for attacks
+    if (
+        b"<!DOCTYPE" in raw or b"<!ENTITY" in raw
+    ):  # Word never writes these, and they can be used for attacks
         raise ValueError(f"{name} contains a DTD")
-    return ET.fromstring(raw)
+    return ET.fromstring(raw)  # noqa: S314  a DTD is refused above
 
 
 def text_of(node: ET.Element) -> str:
@@ -62,8 +72,12 @@ def labelled(rows: list[list[str]]) -> list[str]:
         cells = [c for c in dict.fromkeys(r) if c]
         if len(cells) == 1:
             title.append(cells[0])
-        elif cells and len(cells) % 2 == 0 and all(c.rstrip().endswith(":") for c in cells[::2]):
-            lines += [f"{a} {b}" for a, b in zip(cells[::2], cells[1::2])]
+        elif (
+            cells
+            and len(cells) % 2 == 0
+            and all(c.rstrip().endswith(":") for c in cells[::2])
+        ):
+            lines += [f"{a} {b}" for a, b in zip(cells[::2], cells[1::2], strict=False)]
         elif cells:
             return []
     return title + lines if len(lines) > 1 else []
@@ -77,8 +91,16 @@ def table_rows(t: ET.Element) -> list[list[str]]:
         for tc in tr.findall(W + "tc"):
             span = tc.find(f"{W}tcPr/{W}gridSpan")
             down = tc.find(f"{W}tcPr/{W}vMerge")
-            cell = " ".join(filter(None, (" ".join(text_of(p).split()) for p in tc.iter(W + "p"))))
-            if down is not None and down.get(W + "val") != "restart" and not cell and rows and len(row) < len(rows[-1]):
+            cell = " ".join(
+                filter(None, (" ".join(text_of(p).split()) for p in tc.iter(W + "p")))
+            )
+            if (
+                down is not None
+                and down.get(W + "val") != "restart"
+                and not cell
+                and rows
+                and len(row) < len(rows[-1])
+            ):
                 cell = rows[-1][len(row)]
             row += [cell] * int(span.get(W + "val") if span is not None else 1)
         if any(row):
@@ -111,7 +133,9 @@ def items(body: ET.Element, kinds: dict) -> list[tuple[str, int, object]]:
         for e in parent:
             if e.tag == W + "p":
                 style = e.find(f"{W}pPr/{W}pStyle")
-                kind, level = kinds.get(style.get(W + "val") if style is not None else "", ("text", 0))
+                kind, level = kinds.get(
+                    style.get(W + "val") if style is not None else "", ("text", 0)
+                )
                 line = " ".join(text_of(e).split())
                 if kind == "text" and e.find(f"{W}pPr/{W}numPr") is not None:
                     kind = "list"
@@ -124,7 +148,9 @@ def items(body: ET.Element, kinds: dict) -> list[tuple[str, int, object]]:
                 if len(rows) > 1 and len(rows[0]) > 1:
                     out.append(("table", 0, rows))
                 else:  # a table with one row or one column is only layout
-                    out.extend(("text", 0, c) for r in rows for c in dict.fromkeys(r) if c)
+                    out.extend(
+                        ("text", 0, c) for r in rows for c in dict.fromkeys(r) if c
+                    )
             elif e.tag in (W + "sdt", W + "sdtContent", W + "ins", W + "smartTag"):
                 walk(e)
 
@@ -137,32 +163,75 @@ def joined(parts: list[tuple[str, int, object]]) -> list[tuple[str, int, object]
     out: list[tuple[str, int, object]] = []
     for kind, level, x in parts:
         last = out[-1] if out else None
-        if kind == "text" and last and last[0] in ("text", "list") and re.match(r"[a-zäöüß(&]", x) and not re.search(r"[.:!?;]$", last[2]):
-            glue = "" if re.search(r"[a-zäöüß]-$", last[2]) and not x.startswith(("und ", "oder ", "and ", "or ")) else " "
-            out[-1] = (last[0], last[1], (last[2][:-1] if not glue else last[2]) + glue + x)
+        if (
+            kind == "text"
+            and last
+            and last[0] in ("text", "list")
+            and re.match(r"[a-zäöüß(&]", x)
+            and not re.search(r"[.:!?;]$", last[2])
+        ):
+            glue = (
+                ""
+                if re.search(r"[a-zäöüß]-$", last[2])
+                and not x.startswith(("und ", "oder ", "and ", "or "))
+                else " "
+            )
+            out[-1] = (
+                last[0],
+                last[1],
+                (last[2][:-1] if not glue else last[2]) + glue + x,
+            )
         else:
             out.append((kind, level, x))
     return out
 
 
-LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl"}
-CONTENTS = r"(?i)\W*(inhalt|inhaltsverzeichnis|inhaltsübersicht|(table of )?contents)\W*"
+LIGATURES = {
+    "\ufb00": "ff",
+    "\ufb01": "fi",
+    "\ufb02": "fl",
+    "\ufb03": "ffi",
+    "\ufb04": "ffl",
+}
+CONTENTS = (
+    r"(?i)\W*(inhalt|inhaltsverzeichnis|inhaltsübersicht|(table of )?contents)\W*"
+)
 
 
 def words(parts: list[tuple[str, int, object]]) -> Counter:
     """All words of the document. They show how a word is written if a line break has split it elsewhere."""
-    texts = [x if isinstance(x, str) else " ".join(c for r in x for c in r) for _, _, x in parts]
+    texts = [
+        x if isinstance(x, str) else " ".join(c for r in x for c in r)
+        for _, _, x in parts
+    ]
     return Counter(w.lower() for t in texts for w in re.findall(r"\w+(?:-\w+)*", t))
 
 
 def whole(text: str, known: Counter) -> str:
     """Joins words that a conversion from PDF has split, e.g. "Mit- arbeiter". It keeps "Hin- und Rückflug"."""
+
     def glue(m: re.Match) -> str:
         a, b = m.groups()
-        if b.lower() in ("und", "oder", "bzw", "sowie", "als", "and", "or", "to", "bis"):
+        if b.lower() in (
+            "und",
+            "oder",
+            "bzw",
+            "sowie",
+            "als",
+            "and",
+            "or",
+            "to",
+            "bis",
+        ):
             return m.group(0)
         plain, dashed = known[(a + b).lower()], known[f"{a}-{b}".lower()]
-        return f"{a}-{b}" if dashed > plain or b[0].isupper() or a.lower() in ("non", "long", "short", "self") else a + b
+        return (
+            f"{a}-{b}"
+            if dashed > plain
+            or b[0].isupper()
+            or a.lower() in ("non", "long", "short", "self")
+            else a + b
+        )
 
     return re.sub(r"(\w+)- (\w+)", glue, "".join(LIGATURES.get(c, c) for c in text))
 
@@ -173,9 +242,30 @@ def slides(pdf: Path) -> list[tuple[str, int, object, int]]:
 
     out: list[tuple[str, int, object, int]] = []
     for page in pymupdf.open(pdf):
-        lines = [(pymupdf.Rect(n["bbox"]), "".join(s["text"] for s in n["spans"]).strip(), max(s["size"] for s in n["spans"])) for b in page.get_text("dict")["blocks"] for n in b.get("lines", [])]
-        lines = sorted((n for n in lines if re.search(r"\w", n[1]) and n[2] > 7), key=lambda n: (round(n[0].y0), n[0].x0))
-        fills = sorted((d["rect"] for d in page.get_drawings() if d.get("fill") and d["rect"].width > 40 and d["rect"].height > 12 and d["rect"].get_area() < page.rect.get_area() / 3), key=lambda r: r.get_area())
+        lines = [
+            (
+                pymupdf.Rect(n["bbox"]),
+                "".join(s["text"] for s in n["spans"]).strip(),
+                max(s["size"] for s in n["spans"]),
+            )
+            for b in page.get_text("dict")["blocks"]
+            for n in b.get("lines", [])
+        ]
+        lines = sorted(
+            (n for n in lines if re.search(r"\w", n[1]) and n[2] > 7),
+            key=lambda n: (round(n[0].y0), n[0].x0),
+        )
+        fills = sorted(
+            (
+                d["rect"]
+                for d in page.get_drawings()
+                if d.get("fill")
+                and d["rect"].width > 40
+                and d["rect"].height > 12
+                and d["rect"].get_area() < page.rect.get_area() / 3
+            ),
+            key=lambda r: r.get_area(),
+        )
         cells: dict[tuple, list[str]] = {}
         free = []
         for box, text, size in lines:
@@ -187,7 +277,9 @@ def slides(pdf: Path) -> list[tuple[str, int, object, int]]:
                 cells.setdefault(tuple(round(v) for v in home), []).append(text)
         rows: list[list[tuple]] = []
         for c in sorted(cells, key=lambda c: (c[1] + c[3], c[0])):
-            if rows and abs((rows[-1][0][1] + rows[-1][0][3]) - (c[1] + c[3])) < (c[3] - c[1]):
+            if rows and abs((rows[-1][0][1] + rows[-1][0][3]) - (c[1] + c[3])) < (
+                c[3] - c[1]
+            ):
                 rows[-1].append(c)
             else:
                 rows.append([c])
@@ -199,13 +291,26 @@ def slides(pdf: Path) -> list[tuple[str, int, object, int]]:
         out += [("text", 0, t, page.number + 1) for _, t in free]
         if len(pairs) > 2:
             out.append(("table", 0, [["", ""], *pairs], page.number + 1))
-        out += [("text", 0, " ".join(cells[c]), page.number + 1) for r in rows if len(r) != 2 or len(pairs) <= 2 for c in r]
+        out += [
+            ("text", 0, " ".join(cells[c]), page.number + 1)
+            for r in rows
+            if len(r) != 2 or len(pairs) <= 2
+            for c in r
+        ]
     return out
 
 
 def slug(path: str) -> str:
-    path = unicodedata.normalize("NFC", path)  # an umlaut in a file name can be stored in two ways
-    name = re.sub(r"[^a-z0-9]+", "-", Path(path).stem.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))).strip("-")
+    path = unicodedata.normalize(
+        "NFC", path
+    )  # an umlaut in a file name can be stored in two ways
+    name = re.sub(
+        r"[^a-z0-9]+",
+        "-",
+        Path(path)
+        .stem.lower()
+        .translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})),
+    ).strip("-")
     return name[:28].strip("-") + "-" + hashlib.sha256(name.encode()).hexdigest()[:4]
 
 
@@ -218,106 +323,244 @@ def number(out: list[dict], pdf: Path) -> None:
     for e in out:
         if e["kind"] == "note" or e["page"]:
             continue
-        text = flat(" ".join(c for r in e["rows"] for c in r) if e["kind"] == "table" else e["text"])
-        probes = [text[i:i + 24] for i in range(0, max(1, min(len(text), 700) - 23), 12)]
+        text = flat(
+            " ".join(c for r in e["rows"] for c in r)
+            if e["kind"] == "table"
+            else e["text"]
+        )
+        probes = [
+            text[i : i + 24] for i in range(0, max(1, min(len(text), 700) - 23), 12)
+        ]
         order = [*range(last, len(pages)), *range(last)]
-        last = max(order, key=lambda n: sum(q in pages[n] for q in probes[:12]) * 2 + sum(q in pages[n] for q in probes)) if probes else last
+        last = (
+            max(
+                order,
+                key=lambda n: (
+                    sum(q in pages[n] for q in probes[:12]) * 2
+                    + sum(q in pages[n] for q in probes)
+                ),
+            )
+            if probes
+            else last
+        )
         e["page"] = last + 1
+
+
+class Records:
+    """The records of one document. Lines are collected until a heading, a table or the size ends the passage."""
+
+    def __init__(self, doc: str, file: str) -> None:
+        self.doc, self.file = doc, file
+        self.out: list[dict] = []
+        self.trail: dict[int, str] = {}
+        self.block: list[str] = []
+        self.spoken = "?"
+        self.place: int | None = None
+
+    def add(self, kind: str, text: str, **data) -> None:
+        name = f"{self.doc}|{len(self.out)}|{text}"
+        key = hashlib.sha256(name.encode()).hexdigest()[:12]
+        self.out.append(
+            {
+                "id": f"{self.doc}-{key}",
+                "document": self.doc,
+                "page": self.place,
+                "bbox": [],
+                "kind": kind,
+                "section": " > ".join(self.trail[k] for k in sorted(self.trail)),
+                "language": language(text),
+                "text": text,
+                "file": self.file,
+                **data,
+            }
+        )
+
+    def flush(self) -> None:
+        if self.block:
+            self.add("prose", "\n".join(self.block))
+        self.block, self.spoken = [], "?"
+
+    def turn_to(self, place: int | None) -> None:
+        """A passage never goes over two pages."""
+        if place != self.place:
+            self.flush()
+            self.place = place
+
+    def heading(self, level: int, x: str) -> None:
+        if sum(map(len, self.block)) > 80 or level <= 1:
+            self.flush()
+        elif self.block:
+            self.block.append(x)
+        above = {k: v for k, v in self.trail.items() if k < level}
+        self.trail = above | {level: x[:120]}
+
+    def table(self, x: list[list[str]]) -> None:
+        last = self.block[-1] if self.block else ""
+        caption = last if len(last) < 250 else ""
+        self.flush()
+        text = caption + "\n" + "\n".join(" | ".join(r) for r in x)
+        self.add("table", text, caption=caption, rows=x)
+
+    def text(self, kind: str, x: str) -> None:
+        new, size = language(x), sum(map(len, self.block)) + len(x)
+        if self.block and (
+            (size > MAX and kind != "list")
+            or size > MAX * 1.5
+            or ("?" not in (new, self.spoken) and new != self.spoken)
+        ):
+            self.flush()
+        self.spoken = new if new != "?" else self.spoken
+        self.block.append(("- " if kind == "list" else "") + x)
+
+
+def size(e: ET.Element) -> int:
+    return sum(len(t.text or "") for t in e.iter(W + "t"))
+
+
+def content(
+    path: str, pdf: Path | None
+) -> tuple[list[tuple], list, bool, list[str], int]:
+    """The parts of the document, their pages, whether most text is in boxes, the headers and footers, and the number of pictures."""
+    with zipfile.ZipFile(path) as z:
+        body = xml(z, "word/document.xml").find(W + "body")
+        boxed = pdf and sum(map(size, boxes(body))) > 0.4 * (
+            size(body) - sum(map(size, body.iter(MC + "Fallback")))
+        )
+        parts = slides(pdf) if boxed else joined(items(body, styles(z)))
+        places = [p[3] for p in parts] if boxed else [None] * len(parts)
+        parts = [p[:3] for p in parts]
+        known = words(parts)
+        parts = [
+            (
+                k,
+                n,
+                whole(x, known)
+                if isinstance(x, str)
+                else [[whole(c, known) for c in r] for r in x],
+            )
+            for k, n, x in parts
+        ]
+        margins = [
+            " ".join(text_of(p).split())
+            for n in z.namelist()
+            if re.match(r"word/(header|footer)\d*\.xml", n)
+            for p in xml(z, n).iter(W + "p")
+        ]
+        pictures = sum("/media/" in n for n in z.namelist())
+    return parts, places, boxed, margins, pictures
+
+
+def mark_used(out: list[dict]) -> str:
+    """Each document is read in its main language."""
+    main = Counter(
+        e["language"] for e in out if e["kind"] == "prose" and e["language"] != "?"
+    ).most_common(1)
+    main = main[0][0] if main else "?"
+    for e in out:
+        e["use"] = e["kind"] == "table" or (
+            e["kind"] == "prose"
+            and e["language"] in (main, "?")
+            and (
+                len(e["text"]) >= 80
+                or bool(re.search(r"(\w+\W+){4,}\w+[.!]$", e["text"]))
+            )
+        )
+        e["main_language"] = main
+    return main
 
 
 def evidence(path: str, folder: Path | None) -> list[dict]:
     doc = slug(path)
     pdf = folder / f"{doc}.pdf" if folder and (folder / f"{doc}.pdf").exists() else None
-    with zipfile.ZipFile(path) as z:
-        body = xml(z, "word/document.xml").find(W + "body")
-        size = lambda e: sum(len(t.text or "") for t in e.iter(W + "t"))  # noqa: E731
-        boxed = pdf and sum(map(size, boxes(body))) > .4 * (size(body) - sum(map(size, body.iter(MC + "Fallback"))))
-        parts = slides(pdf) if boxed else joined(items(body, styles(z)))
-        places = [p[3] for p in parts] if boxed else [None] * len(parts)
-        parts = [p[:3] for p in parts]
-        known = words(parts)
-        parts = [(k, n, whole(x, known) if isinstance(x, str) else [[whole(c, known) for c in r] for r in x]) for k, n, x in parts]
-        margins = [" ".join(text_of(p).split()) for n in z.namelist() if re.match(r"word/(header|footer)\d*\.xml", n) for p in xml(z, n).iter(W + "p")]
-        pictures = sum("/media/" in n for n in z.namelist())
-    seen = Counter(x if isinstance(x, str) else json.dumps(x) for k, _, x in parts if k in ("text", "list", "table"))
-    listed = {re.sub(r"[\W\d]+", "", x).lower() for k, _, x in parts if k == "heading"}  # a table of contents repeats these
+    parts, places, boxed, margins, pictures = content(path, pdf)
+    seen = Counter(
+        x if isinstance(x, str) else json.dumps(x)
+        for k, _, x in parts
+        if k in ("text", "list", "table")
+    )
+    listed = {
+        re.sub(r"[\W\d]+", "", x).lower() for k, _, x in parts if k == "heading"
+    }  # a table of contents repeats these
     once: set[str] = set()
     contents = False
-    out: list[dict] = []
-    trail: dict[int, str] = {}
-    block: list[str] = []
-    spoken = "?"
-    place = None
+    records = Records(doc, Path(path).name)
 
-    def section() -> str:
-        return " > ".join(trail[k] for k in sorted(trail))
-
-    def add(kind: str, text: str, **data) -> None:
-        key = hashlib.sha256(f"{doc}|{len(out)}|{text}".encode()).hexdigest()[:12]
-        out.append({"id": f"{doc}-{key}", "document": doc, "page": place, "bbox": [], "kind": kind, "section": section(), "language": language(text), "text": text, "file": Path(path).name, **data})
-
-    def flush() -> None:
-        nonlocal block, spoken
-        if block:
-            add("prose", "\n".join(block))
-        block, spoken = [], "?"
-
-    for (kind, level, x), here in zip(parts, places):
-        if here != place:
-            flush()
-            place = here
-        if kind == "toc" or kind != "table" and (re.search(r"\.{6,}\s*\d*$", x) or re.fullmatch(r"[\W\d]*", x) or seen[x] > 5):
+    for (kind, level, x), here in zip(parts, places, strict=False):
+        records.turn_to(here)
+        if kind == "toc" or (
+            kind != "table"
+            and (
+                re.search(r"\.{6,}\s*\d*$", x)
+                or re.fullmatch(r"[\W\d]*", x)
+                or seen[x] > 5
+            )
+        ):
             continue
-        if kind != "table" and re.fullmatch(CONTENTS, x):  # skip the table of contents up to the first line that is no heading of the document
+        if (
+            kind != "table" and re.fullmatch(CONTENTS, x)
+        ):  # skip the table of contents up to the first line that is no heading of the document
             contents = True
             continue
-        if contents and kind in ("text", "list") and (re.search(r"\s\d+$", x) or re.sub(r"[\W\d]+", "", x).lower() in listed):
+        if (
+            contents
+            and kind in ("text", "list")
+            and (re.search(r"\s\d+$", x) or re.sub(r"[\W\d]+", "", x).lower() in listed)
+        ):
             continue
-        if contents and kind == "table" and sum(bool(re.search(r"(^|\D)\d{1,3}$", " ".join(r).strip())) for r in x) > len(x) * .6:
+        if (
+            contents
+            and kind == "table"
+            and sum(bool(re.search(r"(^|\D)\d{1,3}$", " ".join(r).strip())) for r in x)
+            > len(x) * 0.6
+        ):
             continue
         contents = False
-        if kind == "table" and seen[json.dumps(x)] > 2:  # the same table on every page, e.g. owner and version, is read once
+        if (
+            kind == "table" and seen[json.dumps(x)] > 2
+        ):  # the same table on every page, e.g. owner and version, is read once
             if json.dumps(x) in once:
                 continue
             once.add(json.dumps(x))
-        if kind == "table" and not boxed and sum(bool(c) for r in x for c in r) < len(x) * len(x[0]) * .4:  # an empty form has no facts
-            flush()
-            add("form", "\n".join(" | ".join(c for c in r if c) for r in x), rows=x)
+        if (
+            kind == "table"
+            and not boxed
+            and sum(bool(c) for r in x for c in r) < len(x) * len(x[0]) * 0.4
+        ):  # an empty form has no facts
+            records.flush()
+            form = "\n".join(" | ".join(c for c in r if c) for r in x)
+            records.add("form", form, rows=x)
             continue
-        if kind == "table" and len(x) <= 8 and (labels := labelled(x)):  # a small form, e.g. "Owner: HR | Version: 1.4", reads better as text
-            flush()
-            add("prose", "\n".join(labels))
+        if (
+            kind == "table" and len(x) <= 8 and (labels := labelled(x))
+        ):  # a small form, e.g. "Owner: HR | Version: 1.4", reads better as text
+            records.flush()
+            records.add("prose", "\n".join(labels))
             continue
         if kind in ("heading", "title"):
-            if sum(map(len, block)) > 80 or level <= 1:
-                flush()
-            elif block:
-                block.append(x)
-            trail = {k: v for k, v in trail.items() if k < level} | {level: x[:120]}
+            records.heading(level, x)
         elif kind == "table":
-            caption = block[-1] if block and len(block[-1]) < 250 else ""
-            flush()
-            add("table", caption + "\n" + "\n".join(" | ".join(r) for r in x), caption=caption, rows=x)
+            records.table(x)
         else:
-            new = language(x)
-            if block and (sum(map(len, block)) + len(x) > MAX and kind != "list" or sum(map(len, block)) + len(x) > MAX * 1.5 or "?" not in (new, spoken) and new != spoken):
-                flush()
-            spoken = new if new != "?" else spoken
-            block.append(("- " if kind == "list" else "") + x)
-    flush()
+            records.text(kind, x)
+    records.flush()
+    out = records.out
     if pdf:
         number(out, pdf)
     if margins := [m for m in dict.fromkeys(margins) if re.search(r"[A-Za-z]{3}", m)]:
-        add("note", "\n".join(margins[:12]))
-    main = Counter(e["language"] for e in out if e["kind"] == "prose" and e["language"] != "?").most_common(1)
-    main = main[0][0] if main else "?"
-    for e in out:  # each document is read in its main language
-        e["use"] = e["kind"] == "table" or e["kind"] == "prose" and e["language"] in (main, "?") and (len(e["text"]) >= 80 or bool(re.search(r"(\w+\W+){4,}\w+[.!]$", e["text"])))
-        e["main_language"] = main
-    print(f"{doc:34} {main} used {dict(Counter(e['kind'] for e in out if e['use']))} not used {dict(Counter(e['kind'] + ' ' + e['language'] for e in out if not e['use']))} characters used {sum(len(e['text']) for e in out if e['use'])} pictures not read {pictures}")
+        records.add("note", "\n".join(margins[:12]))
+    main = mark_used(out)
+    print(
+        f"{doc:34} {main} used {dict(Counter(e['kind'] for e in out if e['use']))} not used {dict(Counter(e['kind'] + ' ' + e['language'] for e in out if not e['use']))} characters used {sum(len(e['text']) for e in out if e['use'])} pictures not read {pictures}"
+    )
     return out
 
 
 if __name__ == "__main__":
     target, folder, *paths = sys.argv[1:]
-    Path(target).write_text("\n".join(json.dumps(e, ensure_ascii=False) for p in paths for e in evidence(p, None if folder == "none" else Path(folder))))
+    Path(target).write_text(
+        "\n".join(
+            json.dumps(e, ensure_ascii=False)
+            for p in paths
+            for e in evidence(p, None if folder == "none" else Path(folder))
+        )
+    )

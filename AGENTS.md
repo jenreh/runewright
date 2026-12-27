@@ -6,6 +6,9 @@ A reflex.dev / AppKit web application.
 - Never guess. If you are unsure about a library, API, tool or behavior, read
   the docs first (Context7 or a matching skill), because training data can be
   out of date. If you still can't confirm it, say so.
+- Before creating or changing UI, read and follow the
+  [design system](https://github.com/jenreh/runewright/blob/main/spec/design-system.md)
+  and its [implementation guide](https://github.com/jenreh/runewright/blob/main/docs/development/design-system.md).
 
 ## Commands
 - `task test`: pytest, coverage must stay at 80% or more.

@@ -12,22 +12,24 @@ from appkit_user.authentication.pages import (  # noqa: F401
 from appkit_user.authentication.templates import authenticated_page
 from appkit_user.user_management.components.user_profile import user_profile_view
 from appkit_user.user_management.pages import (
-    create_login_page,
     create_password_reset_confirm_page,
     create_password_reset_request_page,
     create_welcome_page,
 )
+from runewright_ui.design.theme import set_runewright_theme
 from starlette.types import ASGIApp
 
 from app.components.templates import app_layout, public_layout
+from app.pages.design import add_design_page
+from app.pages.login import login_page  # noqa: F401
 from app.pages.users import users_page  # noqa: F401
-from app.styles import base_style, base_stylesheets
+from app.styles import base_stylesheets
 
-create_login_page(public_layout)
 create_password_reset_request_page(public_layout)
 create_password_reset_confirm_page(public_layout)
 # Users who wait for an admin to approve their account are sent here.
 create_welcome_page(public_layout)
+add_design_page()
 
 
 @authenticated_page(route="/profile", title="Profil", template=app_layout)
@@ -60,9 +62,11 @@ def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
     )
 
 
+# The theme goes into the provider around every page, so it is set before the app.
+set_runewright_theme()
+
 app = rx.App(
     stylesheets=base_stylesheets,
-    style=base_style,  # ty: ignore[invalid-argument-type]  # reflex dynamic styling
     # The session guard sits inside the scheme correction, so it already sees the
     # corrected scheme when it issues a redirect.
     api_transformer=[add_session_guard, add_https_middleware],
