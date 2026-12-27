@@ -20,3 +20,9 @@ def test_the_style_sheets_come_from_the_app() -> None:
 @pytest.mark.parametrize("route", ["/design", "/index", "/profile"])
 def test_a_page_needs_a_session(route: str) -> None:
     assert not is_public_route(route)
+
+
+def test_the_color_mode_follows_the_system() -> None:
+    from rxconfig import config
+
+    assert config.default_color_mode == "system"

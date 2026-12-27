@@ -1,8 +1,8 @@
-"""All values of the design system. No other file may contain a color or a size.
+"""All values of the design system. No other file may contain a color or a font size.
 
-The style sheet gets these values as CSS variables, see ``stylesheet.py``. Mantine
-gets them through the theme, see ``theme.py``. The graph gets the color values
-directly, because Cytoscape paints on a canvas and cannot read CSS variables.
+Python is the only source. ``plugin.py`` turns the values into CSS variables and
+``theme.py`` into the Mantine theme. The graph reads the colors directly, because
+Cytoscape paints on a canvas and cannot read CSS variables.
 """
 
 from typing import Final, NamedTuple
@@ -56,10 +56,23 @@ PALETTES: Final[dict[str, list[str]]] = {
         "#642318",
         "#45180F",
     ],
+    # The gray scale of Mantine in dark mode: 0 is the text, 7 the background.
+    "dark": [
+        "#E9EFEC",
+        "#C6D2CD",
+        "#A9B9B3",
+        "#657A71",
+        "#3E4C46",
+        "#26332E",
+        "#1A2C26",
+        "#12201C",
+        "#0C1512",
+        "#060B09",
+    ],
 }
 """Ten shades of each color, from light to dark, because Mantine needs exactly ten."""
 
-_RUNE, _GRAY, _OCHRE, _RED = PALETTES.values()
+_RUNE, _GRAY, _OCHRE, _RED, _DARK = PALETTES.values()
 
 COLORS: Final[dict[str, str]] = {
     "ground": _GRAY[1],
@@ -80,6 +93,7 @@ COLORS: Final[dict[str, str]] = {
     "wait-soft": _OCHRE[1],
     "danger": _RED[6],
     "danger-soft": _RED[0],
+    "dock-ground": _GRAY[9],
     "dock-accent": "#6FD6BC",
     "dock-wait": _OCHRE[3],
     "dock-muted": "#A9B9B3",
@@ -87,6 +101,34 @@ COLORS: Final[dict[str, str]] = {
     "dock-track": "#33463F",
 }
 """Colors by their use. A name never says which color it is."""
+
+DARK_COLORS: Final[dict[str, str]] = {
+    "ground": _DARK[8],
+    "surface": _DARK[7],
+    "row-hover": _DARK[6],
+    "line": _DARK[5],
+    "line-strong": _DARK[4],
+    "line-control": _DARK[3],
+    "ink": _DARK[0],
+    "ink-muted": _DARK[2],
+    "ink-faint": "#93A59E",
+    "accent": "#6FD6BC",
+    "accent-dark": "#9BE3D0",
+    "accent-soft": "#16382E",
+    "accent-line": _RUNE[5],
+    "wait": _OCHRE[3],
+    "wait-dark": _OCHRE[2],
+    "wait-soft": "#3B2A0C",
+    "danger": "#E8907E",
+    "danger-soft": "#3A1C16",
+    "dock-ground": _DARK[9],
+    "dock-accent": "#6FD6BC",
+    "dock-wait": _OCHRE[3],
+    "dock-muted": _DARK[2],
+    "dock-line": _DARK[3],
+    "dock-track": "#33463F",
+}
+"""The same uses in dark mode. ``accent`` is light there, as on the process dock."""
 
 
 class Kind(NamedTuple):
@@ -107,6 +149,18 @@ KINDS: Final[tuple[Kind, ...]] = (
     Kind("#774089", "#F4F0F6"),
 )
 """``kind-1`` to ``kind-8``. Green is missing, because it always means "selected"."""
+
+DARK_KINDS: Final[tuple[Kind, ...]] = (
+    Kind("#B0AFEA", "#242A35"),
+    Kind("#8FBDF0", "#1F2F35"),
+    Kind("#6FC8DA", "#1B3133"),
+    Kind("#B4C76A", "#263322"),
+    Kind("#E8AF62", "#2D3021"),
+    Kind("#EC9A8B", "#2E2D29"),
+    Kind("#E897B8", "#2D2C30"),
+    Kind("#CE9ADB", "#2A2D34"),
+)
+"""The kinds in dark mode."""
 
 
 class FontSize(NamedTuple):
@@ -154,12 +208,21 @@ MOVES: Final[dict[str, str]] = {
 }
 
 
-def css_variables() -> dict[str, str]:
-    """Return all values as CSS variables with the prefix ``--rw-``."""
-    values = dict(COLORS)
-    for number, kind in enumerate(KINDS, 1):
+def _color_variables(colors: dict[str, str], kinds: tuple[Kind, ...]) -> dict[str, str]:
+    values = dict(colors)
+    for number, kind in enumerate(kinds, 1):
         values[f"kind-{number}"] = kind.line
         values[f"kind-{number}-fill"] = kind.fill
+    return values
+
+
+def _prefixed(values: dict[str, str]) -> dict[str, str]:
+    return {f"--rw-{name}": value for name, value in values.items()}
+
+
+def css_variables() -> dict[str, str]:
+    """Return all values as CSS variables with the prefix ``--rw-``."""
+    values = _color_variables(COLORS, KINDS)
     values["font-text"] = FONT_TEXT
     values["font-mono"] = FONT_MONO
     for name, font in FONT_SIZES.items():
@@ -171,4 +234,9 @@ def css_variables() -> dict[str, str]:
     values |= {f"radius-{name}": f"{radius}px" for name, radius in RADII.items()}
     values |= {f"shadow-{name}": shadow for name, shadow in SHADOWS.items()}
     values |= MOVES
-    return {f"--rw-{name}": value for name, value in values.items()}
+    return _prefixed(values)
+
+
+def dark_css_variables() -> dict[str, str]:
+    """Return the variables that change in dark mode."""
+    return _prefixed(_color_variables(DARK_COLORS, DARK_KINDS))

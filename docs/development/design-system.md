@@ -84,16 +84,60 @@ Add each new text to both files. A test fails if one is missing.
 
 The [README of the package](https://github.com/jenreh/runewright/blob/main/components/runewright-ui/README.md) has the steps. All values are in `design/tokens.py`.
 
+There is one place for each kind of styling:
+
+| What | Where |
+|---|---|
+| Colors, font sizes and other shared values | `design/tokens.py`. `DesignPlugin` turns them into the CSS variables `--rw-*` at each build. |
+| Defaults of Mantine components | `design/theme.py` |
+| Rules that the theme cannot set | `assets/css/runewright.css` |
+| Layout of one page | Component props on that page |
+
 ## What the tests check
 
 `task test` fails in these cases:
 
 - A file outside `design/` contains a color value or a font size.
-- A text does not have enough contrast to its background.
-- The style sheet `runewright-tokens.css` does not match `design/tokens.py`.
+- A text does not have enough contrast to its background, in light or dark mode.
+- The app uses a CSS variable that `design/tokens.py` does not define.
 - A page loads a font, a script or a style sheet from another server.
 - A text is missing in one of the two languages.
 
-## Light mode only
+## Light and dark mode
 
-The app has no dark mode yet. It sets the light mode each time a page loads, because another app on the same address can have saved the dark mode in the browser.
+Use the CSS variables `--rw-*` for every color, then a page works in both modes
+without further code. A color that must stay the same in both modes comes from
+the Mantine palette, e.g., `var(--mantine-color-rune-7)`. Look at each new page in
+both modes. The [design system](https://github.com/jenreh/runewright/blob/main/spec/design-system.md)
+lists the dark values.
+
+## Login page
+
+`app/pages/login.py` uses a golden-ratio split: the left brand panel takes about
+38.2% of the width, and the form takes 61.8%. The brand panel has a deep
+green background, a white logo and a quiet ring pattern that fades away from the
+corners. Mantine's `Affix` keeps the logo fixed 5rem from the top and left edges.
+The form stays vertically centered when there is enough room. On short desktop
+windows, its heading stops at the logo lettering's vertical center, which the
+page computes from the logo's position and size.
+The brand panel currently shows only the logo and pattern.
+
+Mantine's `Flex` switches from stacked panels to the desktop split at the theme's
+`md` breakpoint. In one column, the brand panel is a header of 180 px. `Center`, `Stack` and `Group` handle alignment, spacing and the
+provider row. The heading and fields use the existing Mantine theme. Custom login
+CSS only draws the decorative pattern; no shared grid or logo offsets are needed.
+
+The form uses the fonts, colors and green main button of the design system. The
+sizes of the layout are props in `app/pages/login.py`, and the texts are in the
+English and German language files.
+
+The form submits to AppKit's `LoginState`. Password reset and the configured OAuth
+providers use the same routes and handlers as the standard login page.
+
+The provider buttons are standard Mantine buttons containing a stack with an icon
+above its label. They keep fixed widths and the smaller card radius. Each row is
+centered, including rows with only one or two providers.
+Development mode always shows Microsoft, Passkey with a fingerprint icon, and
+GitHub as inert design previews. In production, only configured OAuth providers
+are shown and connected to their login handlers. The Passkey tile is a preview
+and does not implement passkey authentication.

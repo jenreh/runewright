@@ -5,8 +5,6 @@ from typing import Any
 import appkit_mantine as mn
 import reflex as rx
 
-from runewright_ui.design.tokens import COLORS
-
 _EMPTY_ICON_SIZE = 32
 
 
@@ -33,7 +31,7 @@ def table(*children: Any, **props: Any) -> rx.Component:
         "tabular_nums": True,
         "horizontal_spacing": "md",
         "vertical_spacing": "sm",
-        "highlight_on_hover_color": COLORS["row-hover"],
+        "highlight_on_hover_color": "var(--rw-row-hover)",
     }
     return mn.table(*children, **{**defaults, **props})
 

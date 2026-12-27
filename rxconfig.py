@@ -34,8 +34,7 @@ config = rx.Config(
     async_db_url=database.url,
     telemetry_enabled=False,
     show_built_with_reflex=False,
-    # The design system has no dark version yet.
-    default_color_mode="light",
+    default_color_mode="system",
     plugins=[
         rx.plugins.TailwindV4Plugin(),
         rx.plugins.RadixThemesPlugin(),

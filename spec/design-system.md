@@ -49,7 +49,7 @@ The contrast is measured on white. Text needs at least 4.5 to 1. Lines and icons
 | `line` | `#DCE2DF` | Lines between areas, only for decoration | 1.3 |
 | `line-strong` | `#C1CBC6` | Border of quiet buttons that also have a text | 1.7 |
 | `line-control` | `#7C8F87` | Border of fields and checkboxes, relations in the graph | 3.4 |
-| `ink` | `#12201C` | Titles and normal text, background of the process dock | 16.8 |
+| `ink` | `#12201C` | Titles and normal text | 16.8 |
 | `ink-muted` | `#52615B` | Second line of text, labels | 6.5 |
 | `ink-faint` | `#5D6D66` | Placeholders and counters | 5.5 |
 | `accent` | `#0B6B58` | Main button, selection, links | 6.5 |
@@ -71,9 +71,9 @@ There is no separate color for success. A finished step uses the accent and a ch
 
 ### Colors on the process dock
 
-The process dock has the background `ink`, so it needs lighter colors.
+The process dock has the background `dock-ground`, `#12201C`, so it needs lighter colors.
 
-| Token | Value | Use | Contrast on `ink` |
+| Token | Value | Use | Contrast on `dock-ground` |
 |---|---|---|---|
 | `dock-accent` | `#6FD6BC` | Progress and main button | 9.6 |
 | `dock-wait` | `#F0B65A` | The run waits for a person or has stopped | 9.2 |
@@ -386,19 +386,17 @@ The goal is WCAG 2.2, level AA.
 components/runewright-ui/src/runewright_ui/
   design/
     tokens.py              all values of sections 3 to 7
-    stylesheet.py          writes the tokens as CSS variables
     theme.py               Mantine theme, built from the tokens
-    plugin.py              adds the fonts and the light mode to each page
+    plugin.py              adds the CSS variables and fonts to each page
     icons.py               fixed list of icons for types
     gallery.py             content of the page /design
   kit/                     components of section 8
   texts/                   en.json and de.json
 assets/css/
-  runewright-tokens.css    the tokens as CSS variables with the prefix --rw-
   runewright.css           the rules that the theme cannot set
 ```
 
-`tokens.py` is the only place with color values. `stylesheet.py` writes `runewright-tokens.css` from it, and a test fails if both differ. The [README of the package](../components/runewright-ui/README.md) shows how to change a color and how to add a text.
+`tokens.py` is the only place with color values. `plugin.py` turns its values into CSS variables with the prefix `--rw-` at each build, so no file has to be written by hand. The [README of the package](../components/runewright-ui/README.md) shows how to change a color and how to add a text.
 
 ### Theme
 
@@ -428,13 +426,24 @@ Mantine sets `--input-bd` on each field and not once for the page, so the style 
 
 ### Dark mode
 
-Version 1 has only the light mode. The boards have no dark version, and the pages of the documents are white. The app therefore sets the light mode for everyone. Reflex saves the mode in the browser, and another app on the same address can have saved the dark mode. `plugin.py` therefore sets the light mode again each time a page loads. The style sheet hides the switch for the dark mode on the login page. The tokens have names for their use and not for their color, so a dark version can be added later.
+The app follows the setting of the operating system. A person can switch with the button in the navigation, and the browser keeps the choice. The tokens have names for their use and not for their color, so both modes use the same rules. `DARK_COLORS` and `DARK_KINDS` in `tokens.py` have the values of section 3 for dark mode. Reflex puts the class `dark` on the page, and Mantine gets the same mode from Reflex.
+
+| Token | Light | Dark |
+|---|---|---|
+| `ground` | `#F2F4F3` | `#0C1512` |
+| `surface` | `#FFFFFF` | `#12201C` |
+| `ink` | `#12201C` | `#E9EFEC` |
+| `accent` | `#0B6B58` | `#6FD6BC` |
+| `wait` | `#8A5200` | `#F0B65A` |
+| `danger` | `#A5402E` | `#E8907E` |
+
+Text on a filled button has the color `surface`, so it is white in light mode and dark in dark mode. The process dock has its own token `dock-ground` and stays dark in both modes. The brand panel of the login page stays green.
 
 ## 14. Checks
 
 These checks run with `task test`:
 
-- `tokens.py` and `runewright-tokens.css` have the same values.
+- The app uses only CSS variables that `tokens.py` defines.
 - Each pair of text and background in section 3 reaches its contrast.
 - No file outside `design/` contains a color value or a font size.
 - No file loads something from another server.

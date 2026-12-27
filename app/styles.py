@@ -1,17 +1,7 @@
-"""Styles for the app. The colors and sizes are in ``runewright_ui.design``."""
-
-import reflex as rx
+"""Style sheets of the app. Colors and sizes are in ``runewright_ui.design``."""
 
 base_stylesheets = [
     "css/react-zoom.css",
     "css/appkit.css",
-    "css/runewright-tokens.css",
     "css/runewright.css",
 ]
-
-base_style = {
-    "font_family": "var(--rw-font-text)",
-    rx.icon: {
-        "stroke_width": "2px",
-    },
-}

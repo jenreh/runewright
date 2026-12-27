@@ -11,14 +11,8 @@ The interface of Runewright. The [design system](../../spec/design-system.md) de
 ## How to change a color or a size
 
 1. Change the value in `src/runewright_ui/design/tokens.py`. No other file may contain a color value.
-2. Write the style sheet again:
-
-   ```bash
-   uv run --all-packages python -m runewright_ui.design.stylesheet
-   ```
-
-3. Run `task test`. The tests check the contrast of all colors.
-4. Start the app with `task run`, sign in and look at `/design`. This page only exists in development.
+2. Run `task test`. The tests check the contrast of all colors.
+3. Start the app with `task run`, sign in and look at `/design`. This page only exists in development.
 
 ## How to add a text
 

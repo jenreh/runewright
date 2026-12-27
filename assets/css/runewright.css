@@ -1,5 +1,5 @@
 /* Rules of the design system, see spec/design-system.md.
-   Colors and sizes come from runewright-tokens.css and are never written here. */
+   Colors and sizes come from the tokens (--rw-*) and are never written here. */
 
 /* ── Page ─────────────────────────────────────────────────────────────── */
 
@@ -20,11 +20,6 @@
     --accent-a11: var(--rw-accent);
 }
 
-/* The login page has a switch for the dark mode, which does not exist yet. */
-:root .rt-IconButton:has(> .lucide-sun, > .lucide-moon) {
-    display: none;
-}
-
 /* Mantine writes its variables on :root when the page starts. The doubled
    selector is stronger, so the order of the two does not matter. */
 :root:root[data-mantine-color-scheme] {
@@ -39,11 +34,54 @@
     --mantine-color-red-light-color: var(--rw-danger);
     /* The links on the login pages are blue in appkit-user. */
     --mantine-color-blue-text: var(--rw-accent);
+    --mantine-color-anchor: var(--rw-accent);
+    --mantine-color-rune-filled: var(--rw-accent);
+    --mantine-color-rune-filled-hover: var(--rw-accent-dark);
 }
 
 h1,
 h2 {
     letter-spacing: -0.02em;
+}
+
+/* ── Login ────────────────────────────────────────────────────────────── */
+
+.rw-login-brand {
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.rw-login-brand::before,
+.rw-login-brand::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(
+        circle,
+        transparent 35%,
+        currentColor 38% 52%,
+        transparent 55%
+    );
+    background-size: 16px 16px;
+}
+
+.rw-login-brand::before {
+    color: var(--mantine-color-rune-5);
+    opacity: 0.6;
+    mask-image: radial-gradient(ellipse 120% 80% at 0% 0%, black, transparent 70%);
+}
+
+.rw-login-brand::after {
+    color: var(--mantine-color-ochre-6);
+    opacity: 0.5;
+    mask-image: radial-gradient(ellipse 120% 80% at 100% 100%, black, transparent 70%);
+}
+
+/* GitHub's mark is almost black. */
+.dark .rw-login-sso-icon[src*="github"] {
+    filter: invert(1);
 }
 
 /* ── Focus ────────────────────────────────────────────────────────────── */
@@ -77,6 +115,13 @@ h2 {
 :root .mantine-Input-wrapper {
     --input-height-sm: var(--rw-control-sm);
     --input-height-md: var(--rw-control-md);
+}
+
+/* Mantine writes the text color of these inline, as its white. The accent is
+   light in dark mode, so their white is the surface color there. */
+:root .mantine-Button-root,
+:root .mantine-Checkbox-root {
+    --mantine-color-white: var(--rw-surface);
 }
 
 /* Mantine sets this on each field. Fields with an error keep their red border. */
@@ -124,14 +169,18 @@ h2 {
     margin-inline-end: var(--rw-space-4);
 }
 
-:root .rw-kind {
+:root .rw-kind,
+:root .rw-state,
+:root .rw-counter {
     border-color: transparent;
+}
+
+:root .rw-kind {
     background-color: var(--kind-fill);
     color: var(--kind);
 }
 
 :root .rw-state {
-    border-color: transparent;
     background-color: transparent;
     color: var(--rw-ink-muted);
 }
@@ -150,7 +199,6 @@ h2 {
 
 :root .rw-counter {
     min-width: var(--rw-chip);
-    border-color: transparent;
     background-color: var(--rw-wait-soft);
     color: var(--rw-wait-dark);
     font-variant-numeric: tabular-nums;

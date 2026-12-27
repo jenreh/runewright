@@ -5,13 +5,19 @@ import re
 import pytest
 from runewright_ui.design.tokens import (
     COLORS,
+    DARK_COLORS,
+    DARK_KINDS,
     FONT_SIZES,
     KINDS,
     PALETTES,
     css_variables,
+    dark_css_variables,
 )
 
 GROUNDS = ["surface", "ground", "row-hover"]
+SCHEMES = pytest.mark.parametrize(
+    "colors", [COLORS, DARK_COLORS], ids=["light", "dark"]
+)
 
 
 def _luminance(color: str) -> float:
@@ -32,14 +38,16 @@ def test_contrast_of_black_and_white() -> None:
     assert contrast("#000000", "#FFFFFF") == pytest.approx(21)
 
 
+@SCHEMES
 @pytest.mark.parametrize("ground", GROUNDS)
 @pytest.mark.parametrize(
     "text", ["ink", "ink-muted", "ink-faint", "accent", "accent-dark", "wait", "danger"]
 )
-def test_text_is_readable(text: str, ground: str) -> None:
-    assert contrast(COLORS[text], COLORS[ground]) >= 4.5
+def test_text_is_readable(colors: dict[str, str], text: str, ground: str) -> None:
+    assert contrast(colors[text], colors[ground]) >= 4.5
 
 
+@SCHEMES
 @pytest.mark.parametrize(
     ("text", "ground"),
     [
@@ -50,23 +58,27 @@ def test_text_is_readable(text: str, ground: str) -> None:
         ("accent-dark", "accent-soft"),
         ("wait-dark", "wait-soft"),
         ("danger", "danger-soft"),
-        ("dock-accent", "ink"),
-        ("dock-wait", "ink"),
-        ("dock-muted", "ink"),
-        ("ink", "dock-accent"),
+        ("dock-accent", "dock-ground"),
+        ("dock-wait", "dock-ground"),
+        ("dock-muted", "dock-ground"),
+        ("dock-ground", "dock-accent"),
     ],
 )
-def test_text_on_a_color_is_readable(text: str, ground: str) -> None:
-    assert contrast(COLORS[text], COLORS[ground]) >= 4.5
+def test_text_on_a_color_is_readable(
+    colors: dict[str, str], text: str, ground: str
+) -> None:
+    assert contrast(colors[text], colors[ground]) >= 4.5
 
 
+@SCHEMES
 @pytest.mark.parametrize("ground", GROUNDS)
-def test_border_of_a_field_is_visible(ground: str) -> None:
-    assert contrast(COLORS["line-control"], COLORS[ground]) >= 3
+def test_border_of_a_field_is_visible(colors: dict[str, str], ground: str) -> None:
+    assert contrast(colors["line-control"], colors[ground]) >= 3
 
 
-def test_border_on_the_dock_is_visible() -> None:
-    assert contrast(COLORS["dock-line"], COLORS["ink"]) >= 3
+@SCHEMES
+def test_border_on_the_dock_is_visible(colors: dict[str, str]) -> None:
+    assert contrast(colors["dock-line"], colors["dock-ground"]) >= 3
 
 
 def test_there_are_eight_kinds() -> None:
@@ -76,14 +88,14 @@ def test_there_are_eight_kinds() -> None:
 
 @pytest.mark.parametrize("number", range(1, 9))
 def test_kind_is_readable_on_its_fill(number: int) -> None:
-    kind = KINDS[number - 1]
-
-    assert contrast(kind.line, kind.fill) >= 5
-    assert contrast(kind.line, COLORS["surface"]) >= 5
+    for kind, colors in ((KINDS, COLORS), (DARK_KINDS, DARK_COLORS)):
+        line, fill = kind[number - 1]
+        assert contrast(line, fill) >= 5
+        assert contrast(line, colors["surface"]) >= 5
 
 
 def test_mantine_gets_ten_shades_of_each_color() -> None:
-    assert set(PALETTES) == {"rune", "gray", "ochre", "red"}
+    assert set(PALETTES) == {"rune", "gray", "ochre", "red", "dark"}
     for name, shades in PALETTES.items():
         assert len(shades) == 10, name
         lights = [_luminance(shade) for shade in shades]
@@ -102,3 +114,14 @@ def test_every_color_is_a_css_variable() -> None:
     assert variables["--rw-kind-8"] == KINDS[7].line
     assert variables["--rw-kind-8-fill"] == KINDS[7].fill
     assert all(re.fullmatch(r"--rw-[a-z0-9-]+", name) for name in variables)
+
+
+def test_dark_mode_changes_every_color_and_nothing_else() -> None:
+    light, dark = css_variables(), dark_css_variables()
+
+    colors = {f"--rw-{name}" for name in COLORS}
+    kinds = {name for name in light if name.startswith("--rw-kind-")}
+    assert DARK_COLORS.keys() == COLORS.keys()
+    assert dark.keys() == colors | kinds
+    assert dark["--rw-surface"] == DARK_COLORS["surface"]
+    assert dark["--rw-kind-8-fill"] == DARK_KINDS[7].fill

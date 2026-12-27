@@ -38,7 +38,6 @@ The screens are drawn on 14 boards on the [canvas](https://claude.ai/artifact/3H
 
 ### What is not part of version 1
 
-- A dark mode.
 - Editing on a phone. Only the shared link has a layout for phones.
 - Chat with several questions in a row. Each question stands alone.
 - Comments on documents.

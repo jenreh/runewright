@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 import appkit_mantine as mn
 import reflex as rx
+from reflex.event import EventType
 
 from app.components.navbar import app_navbar
 
@@ -21,7 +22,7 @@ def public_layout(
     *,
     route: str | None = None,
     title: str | None = None,
-    on_load: rx.EventHandler | list[rx.EventHandler] | None = None,
+    on_load: EventType[()] | None = None,
 ) -> Callable[[Callable[[], rx.Component]], rx.Component]:
     """Page decorator for pages without a session, such as login."""
 

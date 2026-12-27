@@ -68,23 +68,20 @@
         z-index: 1000 !important;
     }
 
-    /* Form label styles */
-    .label {
-        text-align: center;
-        gap: 1em;
-        margin-bottom: 3px;
-    }
-
     /* Rainbow gradient bar styles */
 
-    .rainbow-gradient-bar {
+    .rainbow-gradient-bar,
+    .default-bar {
         position: fixed;
         top: 0;
         left: 0;
-        width: 100%;
         height: 4px;
         overflow: hidden;
         z-index: 1000;
+    }
+
+    .rainbow-gradient-bar {
+        width: 100%;
     }
 
     .rainbow-gradient-bar::before {
@@ -116,13 +113,7 @@
     }
 
     .default-bar {
-        position: fixed;
-        top: 0;
-        left: 0;
         width: 18em;
-        height: 4px;
-        overflow: hidden;
-        z-index: 1000;
     }
 
     /* Cursor wait style */
@@ -328,12 +319,6 @@
 
     [data-mermaid-zoom-modal="visible"] {
         background-color: var(--gray-1);
-    }
-
-    @media (prefers-color-scheme: dark) {
-        [data-mermaid-zoom-modal="visible"] {
-            background-color: var(--gray-1);
-        }
     }
 
     /* Content wrapper inside modal */

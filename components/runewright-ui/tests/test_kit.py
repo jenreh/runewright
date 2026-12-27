@@ -207,3 +207,7 @@ def test_people_can_come_from_the_state() -> None:
 
     assert "names_rx_state_" in group
     assert "Array.prototype.map.call" in group or ".map(" in group
+
+
+def test_the_row_under_the_pointer_follows_the_color_mode() -> None:
+    assert "var(--rw-row-hover)" in str(kit.table())
