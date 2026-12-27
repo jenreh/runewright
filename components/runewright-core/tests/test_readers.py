@@ -177,6 +177,29 @@ def test_two_files_with_the_same_name_get_different_documents(tmp_path) -> None:
     assert sorted(r.document_id for r in records) == ["a.md", "a.txt"]
 
 
+@pytest.mark.parametrize("folders", [False, True], ids=["files", "folders"])
+def test_the_same_path_below_two_inputs_gives_two_documents(tmp_path, folders) -> None:
+    paths = []
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "manual.txt").write_text("Text.")
+        paths.append(tmp_path / name if folders else tmp_path / name / "manual.txt")
+
+    records = read_documents(paths).records
+
+    assert [r.document_id for r in records] == ["one/manual.txt", "two/manual.txt"]
+    assert len({r.id for r in records}) == 2
+
+
+def test_a_file_that_is_given_twice_is_read_once(tmp_path, monkeypatch) -> None:
+    (tmp_path / "a.txt").write_text("Text.")
+    monkeypatch.chdir(tmp_path)
+
+    records = read_documents([Path("a.txt"), tmp_path / "a.txt"]).records
+
+    assert [r.document_id for r in records] == ["a"]
+
+
 @pytest.mark.parametrize(
     ("name", "content"),
     [("a.pdf", b"nonsense"), ("a.docx", b"nonsense"), ("a.xlsx", b"nonsense")],

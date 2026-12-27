@@ -17,13 +17,13 @@ TABLES = ("table", "parts_list", "room_label")
 
 def _files(paths: list[Path]) -> tuple[list[tuple[Path, str]], list[str]]:
     """Return the readable files with their path below the given folder."""
-    found: dict[Path, str] = {}
+    found: dict[Path, tuple[Path, str]] = {}  # by the file it is, to read it once
     skipped: list[str] = []
     for path in paths:
         if path.is_file():
             if path.suffix.lower() not in READERS:
                 raise ReadingError(f"{path.name}: {_NOT_YET}")
-            found[path] = path.name
+            found[path.resolve()] = (path, path.name)
             continue
         if not path.is_dir():
             raise ReadingError(f"{path} does not exist")
@@ -33,22 +33,32 @@ def _files(paths: list[Path]) -> tuple[list[tuple[Path, str]], list[str]]:
             if hidden or not file.is_file():
                 continue
             if file.suffix.lower() in READERS:
-                found[file] = name.as_posix()
+                found[file.resolve()] = (file, name.as_posix())
             else:
                 skipped.append(f"{name.as_posix()}: {_NOT_YET}")
-    return list(found.items()), skipped
+    return list(found.values()), skipped
 
 
 def _ids(files: list[tuple[Path, str]]) -> list[str]:
     """Name each document after its file, with more of the path if names repeat."""
     stems = Counter(path.stem for path, _ in files)
     names = Counter(path.name for path, _ in files)
-    return [
+    ids = [
         path.stem
         if stems[path.stem] == 1
         else (path.name if names[path.name] == 1 else below)
         for path, below in files
     ]
+    # Two inputs can hold the same path below them: add folders until all differ.
+    parts = [path.resolve().parts for path, _ in files]
+    depth = 1
+    while repeated := {i for i, count in Counter(ids).items() if count > 1}:
+        depth += 1
+        ids = [
+            "/".join(p[-depth:]) if i in repeated else i
+            for i, p in zip(ids, parts, strict=True)
+        ]
+    return ids
 
 
 def _compare_columns(records: list[Evidence]) -> list[Evidence]:

@@ -73,7 +73,8 @@ class _Records:
 
     def paragraph(self, block: Paragraph) -> None:
         for part in _split(block.text.strip(), self.size):
-            if len("\n".join([*self.pending, part])) > self.size:
+            full = len("\n".join([*self.pending, part])) > self.size
+            if full or block.page != self.page:
                 self.flush()
             if not self.pending:
                 self.page = block.page

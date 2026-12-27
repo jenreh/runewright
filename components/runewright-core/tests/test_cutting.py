@@ -9,7 +9,7 @@ def test_paragraphs_of_one_section_are_joined() -> None:
     records = _records(
         Heading(level=1, text="Pumps"),
         Paragraph(text="One.", page=1),
-        Paragraph(text="Two.", page=2),
+        Paragraph(text="Two.", page=1),
     )
 
     (record,) = records
@@ -19,6 +19,12 @@ def test_paragraphs_of_one_section_are_joined() -> None:
         "One.\nTwo.",
     )
     assert record.page == 1
+
+
+def test_a_new_page_starts_a_new_passage() -> None:
+    records = _records(Paragraph(text="One.", page=1), Paragraph(text="Two.", page=2))
+
+    assert [(r.text, r.page) for r in records] == [("One.", 1), ("Two.", 2)]
 
 
 def test_a_heading_starts_a_new_passage_and_keeps_the_path() -> None:

@@ -3,6 +3,8 @@
 import re
 from datetime import date as Date  # noqa: N812 - a field of the release is named date
 
+import yaml
+
 from runewright.base import DomainModel
 from runewright.correcting import Correction, RelationRef, active
 from runewright.ontology import Ontology, find_problems
@@ -34,7 +36,14 @@ def check_version(version: str) -> None:
 
 def with_version(text: str, version: str) -> str:
     """Return the ontology file with *version*, and with its comments."""
-    return re.sub(r"(?m)^version:.*$", f'version: "{version}"', text, count=1)
+    # The parser finds the value, however the key and the value are written.
+    root = yaml.compose(text)
+    for key, value in root.value if root else []:
+        if key.value == "version":
+            start, end = value.start_mark.index, value.end_mark.index
+            rest = text[start:end][len(text[start:end].rstrip()) :] + text[end:]
+            return f'{text[:start]}"{version}"{rest}'
+    return text
 
 
 def untested(ontology: Ontology, report: Report | None) -> str:

@@ -6,6 +6,7 @@ import pytest
 import yaml
 from runewright.cli import app
 from runewright.evidence import load_evidence
+from runewright.exporting.domain import with_version
 from runewright.ontology import Ontology
 from runewright.proposing import TableMapping, runic_tables
 from runewright.reading import read_documents
@@ -140,6 +141,28 @@ def test_a_release_holds_what_runic_reads(project: Path) -> None:
     assert manifest["reason"] == ""
     assert "1 correction without a source" in result.output
     assert "1 type and 0 relations are still proposed" in result.output
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "id: a\nversion: 0.1.0\n",
+        'id: a\n"version": "0.1.0"\n',
+        "id: a\n'version' : '0.1.0'\n",
+        "{id: a, version: 0.1.0}\n",
+    ],
+)
+def test_a_release_sets_the_version_however_it_is_written(text: str) -> None:
+    assert yaml.safe_load(with_version(text, "1.0.0")) == {
+        "id": "a",
+        "version": "1.0.0",
+    }
+
+
+def test_only_the_value_of_the_version_changes() -> None:
+    text = "# head\nversion: 0.1.0  # why\nmeta:\n  version: 7\n"
+
+    assert with_version(text, "1.0.0") == text.replace("0.1.0", '"1.0.0"')
 
 
 def test_a_release_needs_a_test_or_a_reason(project: Path) -> None:

@@ -67,7 +67,10 @@ passage, 1200 characters by default.
 | HTML, Markdown, text | Headings, paragraphs and tables |
 | PDF | Text and page numbers. **Tables are not recognized**, except on [drawings](#drawings-and-plans). |
 
-Passages are cut along headings. A table is one record with all rows and a
+A document is named after its file. Where two files have the same name, the
+name includes as many folders as it takes to tell them apart.
+
+Passages are cut along headings and at the end of a page. A table is one record with all rows and a
 profile of each column: type, samples, share of different and empty values,
 units, and other columns with the same values. The model sees only the header
 and nine rows.
