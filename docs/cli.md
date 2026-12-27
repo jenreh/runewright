@@ -1,7 +1,8 @@
 # Command line
 
-The command `runewright` checks, compares and tests ontology files. It needs no
-database and no `.env`. Only `test` needs a model.
+The command `runewright` creates projects, reads documents, and checks,
+compares and tests ontology files. It needs no database and no `.env`. Only
+`test` needs a model.
 
 ```bash
 uv run runewright ontology check examples/pump-station.ontology.yaml
@@ -36,6 +37,47 @@ A file must follow the format of runic. Both `runewright/1` and
 from a new one. It marks the changes after which the documents must be read
 again. It does not compare questions or metadata, and it does not create a
 migration yet.
+
+## Projects
+
+```bash
+uv run runewright new pump-station --profile local --language de
+```
+
+This creates the folder `pump-station` with `runewright.yaml` and `documents/`.
+The profile is fixed. In this folder, `test` uses it and refuses another one.
+The cloud profile needs `--customer-agreed`, because a hosted model then
+receives the text of the documents.
+
+## Reading documents
+
+```bash
+uv run runewright read documents
+```
+
+`read` turns files and folders into records in `evidence.jsonl`. It calls no
+model. `--out` names another file, and `--chunk-size` changes the length of a
+passage, 1200 characters by default.
+
+| File | What is read |
+|---|---|
+| Word (`.docx`) | Headings, paragraphs, tables, headers and footers |
+| Excel (`.xlsx`), CSV | Each sheet as one table |
+| HTML, Markdown, text | Headings, paragraphs and tables |
+| PDF | Text and page numbers. **Tables are not recognized.** |
+
+Passages are cut along headings. A table is one record with all rows and a
+profile of each column: type, samples, share of different and empty values,
+units, and other columns with the same values. The model sees only the header
+and nine rows.
+
+Not read yet: PowerPoint, images, scanned pages, pictures and text boxes in Word
+files, and headings in PDF files. PDF tables need a reader that either has a
+known vulnerability (through Pillow) or has the AGPL license, so none is
+included.
+
+A file that cannot be read is reported, the other files are still read, and the
+exit code is 1.
 
 ## Testing with a model
 
@@ -78,4 +120,4 @@ To try the command without a model, add `--model test`. The answers are then
 made up, so the measures say nothing about the ontology.
 
 The command does not yet ask the test questions of the ontology. That needs the
-graph search of runic, which is not released.
+graph search of runic 0.9.0, which Runewright does not use yet.

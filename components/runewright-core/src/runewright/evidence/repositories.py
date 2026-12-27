@@ -33,3 +33,13 @@ def load_evidence(path: Path) -> dict[str, Evidence]:
             raise EvidenceError(f"{path}, line {number}: id {record.id} is there twice")
         records[record.id] = record
     return records
+
+
+def save_evidence(records: list[Evidence], path: Path) -> None:
+    """Write *records*, one per line."""
+    lines = [r.model_dump_json() + "\n" for r in records]
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(lines), encoding="utf-8")
+    except OSError as exc:
+        raise EvidenceError(f"{path} cannot be written: {exc}") from exc

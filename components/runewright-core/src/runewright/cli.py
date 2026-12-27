@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 
 from runewright.configuration import local_model_hosts, quiet_libraries
-from runewright.evidence import EvidenceError, load_evidence
+from runewright.evidence import EvidenceError, load_evidence, save_evidence
 from runewright.models import (
     CallStore,
     ModelError,
@@ -25,6 +25,8 @@ from runewright.ontology import (
     load_ontology,
     output_model,
 )
+from runewright.project import ProjectError, create_project, load_project
+from runewright.reading import ReadingError, read_documents
 from runewright.testing import (
     Report,
     TestSetError,
@@ -47,12 +49,16 @@ app.add_typer(ontology_app, name="ontology")
 File = Annotated[Path, typer.Argument(help="An ontology file.")]
 
 
+def _fail(message: object) -> typer.Exit:
+    typer.echo(str(message), err=True)
+    return typer.Exit(1)
+
+
 def _load(path: Path) -> Ontology:
     try:
         return load_ontology(path)
     except OntologyError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
+        raise _fail(exc) from exc
 
 
 @ontology_app.command()
@@ -134,12 +140,80 @@ def _show(report: Report) -> None:
             typer.echo(f"  - {suggestion.message}")
 
 
+def _profile(wanted: Profile | None) -> Profile:
+    """Return the profile of the project here, which an option cannot change."""
+    try:
+        project = load_project(Path.cwd())
+    except ProjectError as exc:
+        raise _fail(exc) from exc
+    if project is None:
+        return wanted or "cloud"
+    if wanted and wanted != project.profile:
+        raise _fail(f"this project has the profile {project.profile}")
+    return project.profile
+
+
+@app.command("new")
+def new_project(
+    name: Annotated[str, typer.Argument(help="Name and folder of the project.")],
+    profile: Annotated[Profile, typer.Option(help="Where the model runs.")] = "cloud",
+    language: Annotated[
+        list[str] | None, typer.Option(help="Language of the documents, repeatable.")
+    ] = None,
+    customer_agreed: Annotated[
+        bool, typer.Option(help="The customer agreed to a hosted model.")
+    ] = False,
+) -> None:
+    """Create the folder of a new project."""
+    try:
+        folder = create_project(
+            Path.cwd(),
+            name,
+            profile,
+            language or ["en"],
+            customer_agreed=customer_agreed,
+        )
+    except ProjectError as exc:
+        raise _fail(exc) from exc
+    typer.echo(f"created {folder}")
+
+
+@app.command("read")
+def read_files(
+    paths: Annotated[list[Path], typer.Argument(help="Files and folders.")],
+    out: Annotated[Path, typer.Option(help="The evidence file to write.")] = Path(
+        "evidence.jsonl"
+    ),
+    chunk_size: Annotated[
+        int, typer.Option(min=200, help="Characters of a passage at most.")
+    ] = 1200,
+) -> None:
+    """Read documents into evidence records. No model is called."""
+    try:
+        result = read_documents(paths, chunk_size=chunk_size)
+        save_evidence(result.records, out)
+    except (ReadingError, EvidenceError) as exc:
+        raise _fail(exc) from exc
+    for d in result.documents:
+        typer.echo(f"{d.document_id}: {d.passages} passages, {d.tables} tables")
+    typer.echo(f"{len(result.records)} records written to {out}")
+    for warning in result.warnings:
+        typer.echo(f"warning: {warning}", err=True)
+    for error in result.errors:
+        typer.echo(error, err=True)
+    if result.errors:
+        raise typer.Exit(1)
+
+
 @app.command("test")
 def model_test(  # noqa: PLR0917 - Typer reads the options from the signature
     ontology: File,
     evidence: Annotated[Path, typer.Argument(help="Evidence records, JSON lines.")],
     testset: Annotated[Path, typer.Argument(help="The marked passages.")],
-    profile: Annotated[Profile, typer.Option(help="Where the model runs.")] = "cloud",
+    profile: Annotated[
+        Profile | None,
+        typer.Option(help="Where the model runs. A project has its own."),
+    ] = None,
     model: Annotated[str | None, typer.Option(help="Name of the model.")] = None,
     base_url: Annotated[
         str | None, typer.Option(help="Address of a local model.")
@@ -158,6 +232,7 @@ def model_test(  # noqa: PLR0917 - Typer reads the options from the signature
 ) -> None:
     """Test an ontology with a model. Exit code 1 if a limit is missed."""
     quiet_libraries()
+    profile = _profile(profile)
     try:
         earlier = load_report(baseline) if baseline else None
         chosen, name = build_model(profile, model, base_url, local_model_hosts())

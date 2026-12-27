@@ -38,6 +38,8 @@ The app uses these libraries:
 | Path | Content |
 |---|---|
 | `components/runewright-core/src/runewright/ontology/` | The [ontology file](../cli.md): format, checks, output format for the model, comparison of versions |
+| `components/runewright-core/src/runewright/project/` | Name, profile and languages of a [project](../cli.md#projects) |
+| `components/runewright-core/src/runewright/reading/` | [Readers](../cli.md#reading-documents) for documents, passages and table profiles |
 | `components/runewright-core/src/runewright/evidence/` | Records of the regions of documents that a model reads |
 | `components/runewright-core/src/runewright/models/` | [Model profiles](../cli.md#testing-with-a-model), calls with checked answers, stored answers |
 | `components/runewright-core/src/runewright/testing/` | Test set, reading of passages, measures and suggestions |

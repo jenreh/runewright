@@ -32,7 +32,7 @@ This installs the required Python version, syncs dependencies, and installs the 
 
 ## Command line
 
-`runewright` checks, compares and tests ontology files:
+`runewright` reads documents, and checks, compares and tests ontology files:
 
 ```sh
 uv run runewright ontology check examples/pump-station.ontology.yaml
