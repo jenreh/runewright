@@ -90,7 +90,8 @@ def test_a_row_becomes_a_thing_with_attributes_and_relations() -> None:
 
     assert found.things == [("pump", "P-1", "d1"), ("norm", "ISO 9906", "d1")]
     assert [(a.kind, a.name, a.type, a.unit) for a in found.attributes] == [
-        ("pump", "pressure", "number", "bar")
+        ("pump", "tag", "text", ""),
+        ("pump", "pressure", "number", "bar"),
     ]
     assert found.links == [("pump", "STANDARD", "norm", "d1")]
 

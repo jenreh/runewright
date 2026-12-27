@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import ValidationError, create_model
 
+from runewright.evidence import Evidence
 from runewright.ontology import Ontology, Question, find_problems
 from runewright.ontology.findings import MAX_TYPES
 from runewright.proposing import prompts
@@ -12,6 +13,7 @@ from runewright.proposing.assemble import (
     NOT_TYPES,
     build_ontology,
     draft_score,
+    field_name,
     usable_types,
 )
 from runewright.proposing.calls import Limited, gather
@@ -23,6 +25,7 @@ from runewright.proposing.domain import (
     Identity,
     Kind,
     Named,
+    PathPlan,
     Plan,
     ProposalError,
     RelationsAnswer,
@@ -147,8 +150,22 @@ class Drafting:
         return plan, where
 
 
+def _passage(name: str, records: list[Evidence]) -> str:
+    """Return the text around *name* in the first record that holds it."""
+    for record in records:
+        rows = [" | ".join(r) for r in record.data.get("rows", [])]
+        for text in [record.text, *rows]:
+            text = " ".join(text.split())
+            if (at := text.lower().find(name.lower())) >= 0:
+                return text[max(0, at - 150) : at + len(name) + 150]
+    return ""
+
+
 async def own_names(
-    model: Limited, found: Candidates, where: dict[str, str], texts: dict[str, str]
+    model: Limited,
+    found: Candidates,
+    where: dict[str, str],
+    records: dict[str, list[Evidence]],
 ) -> set[str]:
     """Return the types whose names are only unique inside another thing."""
     said: dict[tuple[str, str], dict[str, None]] = {}
@@ -161,7 +178,8 @@ async def own_names(
 
     async def ask(title: str, name: str, documents: list[str]) -> tuple[str, bool]:
         passages = "\n".join(
-            f"Passage {i}: {texts.get(d, '')}" for i, d in enumerate(documents, 1)
+            f"Passage {i}: {_passage(name, records[d])}"
+            for i, d in enumerate(documents, 1)
         )
         answer = await model.ask(
             prompts.IDENTITY, f"Type {title}\nName: {name}\n{passages}", Identity
@@ -180,16 +198,22 @@ async def choose_details(
     model: Limited, plan: Plan, where: dict[str, str], found: Candidates, asked: str
 ) -> dict[str, Details]:
     async def ask(title: str) -> tuple[str, Details | None]:
+        fields = [f for f in found.fields if where.get(norm(f.kind)) == title]
         columns = dict.fromkeys(
-            f"{f.name} ({f.type}{', ' + f.unit if f.unit else ''})"
-            for f in found.fields
-            if where.get(norm(f.kind)) == title
+            f"{f.name} ({f.type}{', ' + f.unit if f.unit else ''})" for f in fields
         )
         text = (
             f"{asked}\n\nAll types:\n{_types(plan)}\n\nChoose for the type {title}.\n"
             f"Candidate columns: {'; '.join(list(columns)[:40]) or 'none'}"
         )
-        return title, await model.ask(prompts.DETAILS, text, Details)
+        answer = await model.ask(prompts.DETAILS, text, Details)
+        if answer is None:
+            return title, None
+        known = {field_name(f.name, title) for f in fields}
+        attributes = [
+            a for a in answer.attributes if field_name(a.name, title) in known
+        ]
+        return title, answer.model_copy(update={"attributes": attributes})
 
     answers = await gather([ask(t.name) for t in plan.types])
     return {title: details for title, details in answers if details is not None}
@@ -222,9 +246,15 @@ async def relate(
         f"\n\nPairs in the documents:\n{seen}"
     )
     task = prompts.RELATIONS.format(languages=", ".join(languages))
+    one_of: Any = Literal.__getitem__(tuple(q.id for q in questions))
+    path: Any = create_model("PathPlan", __base__=PathPlan, question=(one_of, ...))
+    paths: Any = GenericAlias(list, path)
+    output = create_model(
+        "RelationsAnswer", __base__=RelationsAnswer, paths=(paths, ...)
+    )
     error, last = "", None
     for attempt in range(ATTEMPTS):
-        answer = await model.ask(task, base + error, RelationsAnswer, attempt)
+        answer = await model.ask(task, base + error, output, attempt)
         if answer is None:
             continue
         try:

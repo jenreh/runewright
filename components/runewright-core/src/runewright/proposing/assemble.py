@@ -17,6 +17,7 @@ from runewright.ontology import (
 from runewright.proposing.candidates import norm
 from runewright.proposing.domain import (
     Details,
+    Label,
     Named,
     Plan,
     RelationsAnswer,
@@ -89,9 +90,10 @@ def draft_score(
     )
 
 
-def _labels(labels: dict[str, str], name: str) -> dict[str, str]:
+def _labels(labels: list[Label], name: str) -> dict[str, str]:
     words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|_", " ", name)
-    return labels or {"en": words.capitalize()}
+    given = {x.language: x.text for x in labels if x.text}
+    return given or {"en": words.capitalize()}
 
 
 def _attributes(details: Details, owner: str) -> list[Attribute]:

@@ -2,6 +2,8 @@ import asyncio
 
 import pytest
 from pydantic import BaseModel
+from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.models.function import FunctionModel
 from runewright.models import (
     CallStore,
     ModelError,
@@ -82,3 +84,16 @@ def test_a_local_model_is_built_for_an_allowed_address(url, extra) -> None:
 
     assert model.model_name == "gemma"
     assert name == f"gemma@{url}"
+
+
+def test_a_refusal_of_the_service_is_one_readable_line(tmp_path) -> None:
+    def refuse(messages, info) -> None:
+        body = {"error": {"message": "Your credit is too low."}, "request_id": "r1"}
+        raise ModelHTTPError(400, "m", body)
+
+    model = StructuredModel(FunctionModel(refuse), "m", CallStore(tmp_path))
+
+    with pytest.raises(ModelError) as caught:
+        asyncio.run(model.ask("do", "text", Answer, 0))
+
+    assert str(caught.value) == "m: HTTP 400: Your credit is too low."

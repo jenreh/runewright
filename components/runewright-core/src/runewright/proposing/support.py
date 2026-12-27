@@ -1,6 +1,7 @@
 """Which records show each item, and what a person should look at. Pure code."""
 
 from runewright.ontology import Ontology, find_problems
+from runewright.proposing.assemble import field_name
 from runewright.proposing.candidates import Candidates, norm
 
 TOO_FEW_DOCUMENTS = 3
@@ -19,13 +20,10 @@ def find_support(
     for t in ontology.types:
         for attribute in t.attributes:
             support[f"{t.name}.{attribute.name}"] = {
-                record
-                for kind, record in found.found
-                if where.get(norm(kind)) == t.name
-                and any(
-                    f.name == attribute.name and norm(f.kind) == norm(kind)
-                    for f in found.fields
-                )
+                f.record
+                for f in found.fields
+                if where.get(norm(f.kind)) == t.name
+                and field_name(f.name, t.name) == attribute.name
             }
     for source, _, target, record in found.links:
         ends = (where.get(norm(source), ""), where.get(norm(target), ""))

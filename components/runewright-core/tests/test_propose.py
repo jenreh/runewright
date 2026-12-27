@@ -11,6 +11,7 @@ from runewright import cli
 from runewright.evidence import Evidence
 from runewright.ontology import Question, find_problems, load_ontology
 from runewright.proposing import ProposalError, propose
+from runewright.proposing.domain import Plan, RelationsAnswer
 from typer.testing import CliRunner
 
 QUESTIONS = [Question(id="q1", text="Which pumps stand in a room?", priority="must")]
@@ -35,7 +36,7 @@ RECORDS = [
 def _planned(name: str) -> dict[str, Any]:
     return {
         "name": name,
-        "labels": {"en": name},
+        "labels": [{"language": "en", "text": name}],
         "definition": f"A {name}.",
         "confused_with": "",
         "example": "x",
@@ -110,7 +111,7 @@ def _answer(schema: str, instructions: str, text: str) -> dict[str, Any]:
                 "relations": [
                     {
                         "name": "LOCATED_IN",
-                        "labels": {"en": "stands in"},
+                        "labels": [{"language": "en", "text": "stands in"}],
                         "definition": "The source is inside the target.",
                         "pairs": [{"source": "Pump", "target": "Room"}],
                     }
@@ -335,3 +336,94 @@ def test_a_repair_is_kept_if_it_raises_the_score() -> None:
     repairs = [t for s, t in model.asked if s == "Plan" and "Draft:" in t]
     assert "room |" in repairs[0]
     assert [t.name for t in result.ontology.types] == ["Pump", "Room"]
+
+
+# ── What the first run with a real model showed ────────────────────────────
+
+
+@pytest.mark.parametrize("answer", [Plan, RelationsAnswer])
+def test_no_answer_has_a_field_with_free_keys(answer: type[BaseModel]) -> None:
+    """A hosted model in strict mode can only return such a field empty."""
+    schema = answer.model_json_schema()
+
+    for part in [schema, *schema["$defs"].values()]:
+        for name, field in part["properties"].items():
+            assert not isinstance(field.get("additionalProperties"), dict), name
+
+
+def test_a_path_names_its_question_by_a_closed_choice() -> None:
+    class Looking(Fake):
+        choices: list[str]
+
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            if output_type.__name__ == "RelationsAnswer":
+                part = output_type.model_json_schema()["$defs"]["PathPlan"]
+                self.choices = part["properties"]["question"].get("enum", [])
+            return await super().ask(instructions, text, output_type, run)
+
+    second = Question(id="q2", text="Where is a room?", priority="should")
+    model = Looking()
+
+    asyncio.run(propose("demo", ["en"], [*QUESTIONS, second], RECORDS, model))
+
+    assert model.choices == ["q1", "q2"]
+
+
+def test_the_identity_question_shows_the_passages_with_the_name() -> None:
+    intro = Evidence(
+        id="a0", document_id="manual", kind="prose", text="Read this first."
+    )
+    model = Fake()
+
+    asyncio.run(propose("demo", ["en"], QUESTIONS, [intro, *RECORDS], model))
+
+    asked = next(t for s, t in model.asked if s == "Identity" and "Name: P-1" in t)
+    passages = [line for line in asked.splitlines() if line.startswith("Passage")]
+    assert len(passages) == 2
+    assert all("P-1" in line for line in passages)
+
+
+def test_an_attribute_that_no_document_has_is_dropped() -> None:
+    class Inventive(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if output_type.__name__ == "Details" and "type Pump" in text:
+                made_up = answer.attributes[0].model_copy(
+                    update={"name": "serial_number"}
+                )
+                return answer.model_copy(
+                    update={"attributes": [*answer.attributes, made_up]}
+                )
+            return answer
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, Inventive()))
+
+    assert [a.name for a in result.ontology.types[0].attributes] == ["tag", "pressure"]
+
+
+def test_an_attribute_with_a_renamed_column_keeps_its_source() -> None:
+    """runic uses "type" itself, so the attribute gets another name."""
+
+    class Typed(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            name = output_type.__name__
+            answer = await super().ask(instructions, text, output_type, run)
+            if name == "TableAnswer":
+                tag, pressure = answer.columns
+                renamed = pressure.model_copy(update={"name": "type"})
+                return answer.model_copy(update={"columns": [tag, renamed]})
+            if name == "Details" and "type Pump" in text:
+                first, second = answer.attributes
+                renamed = second.model_copy(update={"name": "type"})
+                return answer.model_copy(update={"attributes": [first, renamed]})
+            return answer
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, Typed()))
+
+    assert result.support["Pump.pump_type"] == ["t1"]

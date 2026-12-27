@@ -69,9 +69,15 @@ class TableAnswer(DomainModel):
     columns: list[Column]
 
 
+# A list, because a hosted model can return a field with free keys only empty.
+class Label(DomainModel):
+    language: str
+    text: str
+
+
 class PlannedType(DomainModel):
     name: str
-    labels: dict[str, str]
+    labels: list[Label]
     definition: str
     confused_with: str
     example: str
@@ -113,7 +119,7 @@ class Pair(DomainModel):
 
 class RelationPlan(DomainModel):
     name: str
-    labels: dict[str, str]
+    labels: list[Label]
     definition: str
     pairs: list[Pair]
 
@@ -147,6 +153,7 @@ class FieldFound(DomainModel):
     name: str
     type: AttributeType
     unit: str
+    record: str  # the table that holds the column
 
 
 class TableCandidates(DomainModel):

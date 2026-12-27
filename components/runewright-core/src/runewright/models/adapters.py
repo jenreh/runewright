@@ -9,7 +9,12 @@ from collections.abc import Collection
 
 from pydantic import BaseModel, ValidationError
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior, UserError
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+    UserError,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
@@ -41,6 +46,14 @@ def build_model(
     return OpenAIChatModel(model, provider=provider), f"{model}@{base_url}"
 
 
+def _refusal(exc: ModelHTTPError) -> str:
+    """Return what the service says, in one line."""
+    body = exc.body
+    error = body.get("error", body) if isinstance(body, dict) else None
+    said = error.get("message") if isinstance(error, dict) else None
+    return f"HTTP {exc.status_code}: {said or body}"
+
+
 class StructuredModel:
     """Asks a model for an answer of a fixed form."""
 
@@ -65,6 +78,9 @@ class StructuredModel:
             result = await agent.run(text, instructions=instructions)
         except UnexpectedModelBehavior:
             return None
+        except ModelHTTPError as exc:
+            # Without the request id, the same refusal is shown only once.
+            raise ModelError(f"{self.name}: {_refusal(exc)}") from exc
         except (ModelAPIError, UserError) as exc:
             raise ModelError(f"{self.name}: {exc}") from exc
         self._store.put(key, result.output.model_dump_json())

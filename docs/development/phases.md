@@ -9,7 +9,7 @@ ends with something that can be used.
 | 1 | Ontology file: format, checks, text and schema for the model, comparison of versions | `ontology` | done |
 | 2 | Testing with the small model: model profiles, stored calls, test set, measures, suggestions | `test` | done, not yet run with a real model |
 | 3 | Reading prose and tables into evidence records | `new`, `read` | done, without tables in PDF files |
-| 4 | The subject of each document, the roles of table columns, proposing and consolidating a draft from the project questions | `propose` | done, not yet run with a real model |
+| 4 | The subject of each document, the roles of table columns, proposing and consolidating a draft from the project questions | `propose` | done, tried once on invented documents |
 | 5 | Corrections by hand, decisions, release and export | `release`, `export` | open |
 | 6 | Drawings and plans | `read` | open |
 | 7 | The app, as in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md) | `serve` | open |
@@ -26,3 +26,24 @@ Some points are not covered by the finished phases:
   general type, pair text boxes, and keep records of the test set out of the
   proposal. Corrections that the model proposes for gaps in the filled graph
   need the graph and follow with it.
+
+## First run with a real model
+
+`propose` ran with Claude Haiku 5.5 on four invented documents about a cooling
+plant: two manuals, an equipment list and a room list. The draft had 7 types and
+6 relations, and each of the 4 questions had a path. A run took one to two
+minutes.
+
+The first run showed faults that tests with a fake model had not found. They are
+fixed: the model wrote the text of a question where its id was expected, fields
+with free keys came back empty, the question about shared names did not show the
+names, and an attribute appeared that no table had.
+
+Weaknesses that remain:
+
+- Attributes come from table columns only. A value that only the text states, such
+  as a maintenance interval, gets no attribute.
+- The draft has a path from a building over a machine to its room, and no relation
+  from a building to a room. A person has to correct this.
+- One small set of invented documents says little about real documents. Phase 0
+  of the concept is still needed.

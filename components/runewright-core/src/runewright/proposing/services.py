@@ -142,8 +142,7 @@ async def propose(
 
     drafting = Drafting(limited, questions, languages, found.things)
     plan, where = await drafting.best()
-    texts = {r.document_id: r.text[:300] for r in reversed(records)}
-    own = await own_names(limited, found, where, texts)
+    own = await own_names(limited, found, where, documents)
     details = await choose_details(limited, plan, where, found, drafting.asked)
     ontology = await relate(
         limited,

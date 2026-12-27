@@ -16,6 +16,7 @@ from runewright.proposing.domain import (
 )
 
 BATCH = 50
+ATTRIBUTE_ROLES = frozenset({"identifier", "measured_value", "category"})
 
 
 def norm(kind: str) -> str:
@@ -65,8 +66,9 @@ def group_kinds(things: list[Named]) -> dict[str, Kind]:
     return kinds
 
 
-def _field(kind: str, column: Column) -> FieldFound:
+def _field(kind: str, column: Column, record: str) -> FieldFound:
     return FieldFound(
+        record=record,
         kind=kind,
         name=column.name,
         type="number" if column.role == "measured_value" else "text",
@@ -118,16 +120,16 @@ def table_candidates(record: Evidence, mapping: TableMapping) -> TableCandidates
                     things.append((target, row[i], document))
                     links[(kind, _relation(column), target, document)] = None
         fields = [
-            _field(kind, c)
+            _field(kind, c, record.id)
             for c in mapping.columns
-            if c.role in {"measured_value", "category"}
+            if c.role in ATTRIBUTE_ROLES
         ]
     else:
         if mapping.layout == "columns_are_things":
             things = [(kind, name, document) for name in header[1:] if name]
         for column in mapping.columns:
-            if column.role in {"measured_value", "category"}:
-                fields.append(_field(kind, column))
+            if column.role in ATTRIBUTE_ROLES:
+                fields.append(_field(kind, column, record.id))
             elif column.role == "reference" and column.target_kind:
                 links[(kind, _relation(column), column.target_kind, document)] = None
     return TableCandidates(things=things, attributes=fields, links=list(links))

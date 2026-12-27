@@ -17,7 +17,7 @@ QUESTIONS = [Question(id="q1", text="Where is a pump?", priority="must")]
 def _type(name: str, *questions: str) -> PlannedType:
     return PlannedType(
         name=name,
-        labels={"en": name},
+        labels=[{"language": "en", "text": name}],
         definition=f"A {name}.",
         confused_with="",
         example="x",
@@ -31,7 +31,7 @@ def _relations(*paths: list[str]) -> RelationsAnswer:
         relations=[
             RelationPlan(
                 name="located in",
-                labels={"en": "stands in"},
+                labels=[{"language": "en", "text": "stands in"}],
                 definition="The source is inside the target.",
                 pairs=[
                     Pair(source="Pump", target="Room"),
