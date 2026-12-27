@@ -32,6 +32,7 @@ from runewright.proposing import ProposalError, load_known, propose, save_propos
 from runewright.reading import (
     PDF_LIBRARY,
     ROOM_PATTERN,
+    Parser,
     PdfLibrary,
     ReadingError,
     read_documents,
@@ -192,7 +193,8 @@ def new_project(
 
 @app.command("read")
 def read_files(
-    paths: Annotated[list[Path], typer.Argument(help="Files and folders.")],
+    paths: Annotated[list[Path], typer.Argument(help="Files and folders to read.")],
+    *,
     out: Annotated[Path, typer.Option(help="The evidence file to write.")] = Path(
         "evidence.jsonl"
     ),
@@ -205,6 +207,9 @@ def read_files(
     pdf_library: Annotated[
         PdfLibrary, typer.Option(help="Reads drawings. pymupdf is AGPL.")
     ] = PDF_LIBRARY,
+    parser: Annotated[
+        Parser, typer.Option(help="docling also finds tables in PDF text.")
+    ] = "native",
 ) -> None:
     """Read documents into evidence records. No model is called."""
     try:
@@ -213,6 +218,7 @@ def read_files(
             chunk_size=chunk_size,
             room_pattern=room_pattern or ROOM_PATTERN,
             pdf_library=pdf_library,
+            parser=parser,
         )
         save_evidence(result.records, out)
     except (ReadingError, EvidenceError) as exc:

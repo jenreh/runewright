@@ -12,5 +12,5 @@ from runewright.reading.domain import (
 )
 from runewright.reading.drawings import ROOM_PATTERN
 from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary
-from runewright.reading.services import read_documents
+from runewright.reading.services import Parser, read_documents
 from runewright.reading.tables import join_continued, profile

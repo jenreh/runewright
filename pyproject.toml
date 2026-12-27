@@ -23,7 +23,7 @@ dependencies = [
     "reflex>=0.12.1.post1",
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
-    "runic-py>=0.9.1",
+    "runic-py>=0.10.0",
     "runewright-ui",
     "runewright-core",
 ]
@@ -31,7 +31,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "betterleaks==2.0.3",
-    "bump-my-version==1.8.8",
+    "bump-my-version==1.9.0",
     "git-cliff==2.14.2",
     "pre-commit==4.7.0",
     "pypress-toolkit==1.1.1",
@@ -64,11 +64,10 @@ include = [
 
 # Every folder in components/ is a package that shares this uv.lock.
 [tool.uv]
-# runic 0.8.0 requires Pillow but never imports it, and Pillow has a vulnerability
-# without a fix (GHSA-rr9w-vmjp-9cg9).
-exclude-dependencies = [
-    { package = { name = "runic-py", version = "0.8.0" }, dependencies = ["pillow"] },
-]
+# docling-core allows typer below 0.28 only, and runic needs 0.29 or newer.
+# docling uses typer only for its own command line, which Runewright does not call.
+override-dependencies = ["typer>=0.29.5"]
+
 
 [tool.uv.workspace]
 members = ["components/*"]

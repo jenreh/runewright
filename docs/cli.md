@@ -75,11 +75,35 @@ profile of each column: type, samples, share of different and empty values,
 units, and other columns with the same values. The model sees only the header
 and nine rows.
 
-Not read yet: PowerPoint, images, scanned pages, pictures and text boxes in Word
-files, and headings and tables in the running text of PDF files.
+Not read by default: PowerPoint, images, scanned pages, pictures and text boxes
+in Word files, and headings and tables in the running text of PDF files. Some of
+these are read [with docling](#reading-with-docling).
 
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
+
+### Reading with docling
+
+`--parser docling` reads PDF, Word and PowerPoint files with
+[docling](https://github.com/docling-project/docling). It finds headings and
+tables in the running text of a PDF, and it reads PowerPoint. Install it once:
+
+```bash
+uv sync --all-packages --extra docling
+```
+
+```bash
+uv run runewright read documents --parser docling
+```
+
+docling downloads its layout and table models on the first run. After that it
+works on this machine, and no file leaves it. It does not read scans here.
+
+- The level of a PDF heading comes from the bookmarks of the file. Without
+  bookmarks it comes from the number of the heading.
+- Running heads that stand on many pages are kept once, as a note. Tables of
+  contents are left out.
+- Drawings are read as before.
 
 ### Drawings and plans
 

@@ -3,25 +3,30 @@
 import re
 from collections import Counter
 from pathlib import Path
+from typing import Literal
 
 from runewright.evidence import Evidence
-from runewright.reading.adapters import READERS, read_pdf
+from runewright.reading.adapters import READERS, read_docling, read_pdf
 from runewright.reading.cutting import CHUNK_SIZE, to_evidence
+from runewright.reading.docling import SUFFIXES as DOCLING_SUFFIXES
 from runewright.reading.domain import DocumentSummary, ReadingError, ReadResult
 from runewright.reading.drawings import ROOM_PATTERN, check_title_blocks
 from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary
 
 _NOT_YET = "this kind of file is not read yet"
 TABLES = ("table", "parts_list", "room_label")
+type Parser = Literal["native", "docling"]
 
 
-def _files(paths: list[Path]) -> tuple[list[tuple[Path, str]], list[str]]:
+def _files(
+    paths: list[Path], suffixes: frozenset[str]
+) -> tuple[list[tuple[Path, str]], list[str]]:
     """Return the readable files with their path below the given folder."""
     found: dict[Path, tuple[Path, str]] = {}  # by the file it is, to read it once
     skipped: list[str] = []
     for path in paths:
         if path.is_file():
-            if path.suffix.lower() not in READERS:
+            if path.suffix.lower() not in suffixes:
                 raise ReadingError(f"{path.name}: {_NOT_YET}")
             found[path.resolve()] = (path, path.name)
             continue
@@ -32,7 +37,7 @@ def _files(paths: list[Path]) -> tuple[list[tuple[Path, str]], list[str]]:
             hidden = any(p.startswith((".", "~$")) for p in name.parts)
             if hidden or not file.is_file():
                 continue
-            if file.suffix.lower() in READERS:
+            if file.suffix.lower() in suffixes:
                 found[file.resolve()] = (file, name.as_posix())
             else:
                 skipped.append(f"{name.as_posix()}: {_NOT_YET}")
@@ -93,13 +98,17 @@ def read_documents(
     chunk_size: int = CHUNK_SIZE,
     room_pattern: str = ROOM_PATTERN,
     pdf_library: PdfLibrary = PDF_LIBRARY,
+    parser: Parser = "native",
 ) -> ReadResult:
     """Read every file of *paths*. A damaged file does not stop the others."""
     try:
         re.compile(room_pattern)
     except re.error as exc:
         raise ReadingError(f"the room pattern is not valid: {exc}") from exc
-    files, warnings = _files(paths)
+    suffixes = frozenset(READERS)
+    if parser == "docling":
+        suffixes |= DOCLING_SUFFIXES
+    files, warnings = _files(paths, suffixes)
     records: list[Evidence] = []
     documents: list[DocumentSummary] = []
     errors: list[str] = []
@@ -107,7 +116,9 @@ def read_documents(
     for (path, below), document_id in zip(files, _ids(files), strict=True):
         try:
             suffix = path.suffix.lower()
-            if suffix == ".pdf":
+            if parser == "docling" and suffix in DOCLING_SUFFIXES:
+                blocks, notes = read_docling(path, room_pattern, pdf_library)
+            elif suffix == ".pdf":
                 blocks, notes = read_pdf(path, room_pattern, pdf_library)
             else:
                 blocks, notes = READERS[suffix](path)

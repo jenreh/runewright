@@ -26,6 +26,10 @@ runewright = "runewright.cli:app"
 pymupdf = [
     "pymupdf>=2.3",
 ]
+docling = [
+    "docling-slim[convert-core,format-office,format-pdf,models-local]>=2.159",
+    "opencv-python-headless>=5.1.0.95",
+]
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

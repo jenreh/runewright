@@ -13,6 +13,11 @@ import openpyxl
 import pypdfium2
 from docx.table import Table as WordTable
 
+from runewright.reading.docling import (
+    docling_document,
+    document_blocks,
+    outline_of,
+)
 from runewright.reading.domain import Block, Heading, Note, Paragraph, Table
 from runewright.reading.drawings import ROOM_PATTERN, drawing_blocks
 from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary, drawing_pages
@@ -259,16 +264,23 @@ def _repeated(pages: list[list[str]]) -> set[str]:
     return {line for line, n in counts.items() if n > len(pages) / 2}
 
 
+def _drawings(
+    path: Path, room_pattern: str, library: PdfLibrary
+) -> dict[int, list[Block]]:
+    """Return the blocks of each page that is a drawing."""
+    return {
+        page.number: blocks
+        for page in drawing_pages(path, library)
+        if (blocks := drawing_blocks(page, room_pattern)) is not None
+    }
+
+
 def read_pdf(
     path: Path,
     room_pattern: str = ROOM_PATTERN,
     library: PdfLibrary = PDF_LIBRARY,
 ) -> Found:
-    drawings = {
-        page.number: blocks
-        for page in drawing_pages(path, library)
-        if (blocks := drawing_blocks(page, room_pattern)) is not None
-    }
+    drawings = _drawings(path, room_pattern, library)
     with pypdfium2.PdfDocument(path) as document:
         pages = [
             []
@@ -320,3 +332,36 @@ READERS: dict[str, Callable[[Path], Found]] = {
     ".xlsx": read_excel,
     ".pdf": read_pdf,
 }
+
+
+# ── docling ────────────────────────────────────────────────────────────────
+
+
+def read_docling(
+    path: Path,
+    room_pattern: str = ROOM_PATTERN,
+    library: PdfLibrary = PDF_LIBRARY,
+) -> Found:
+    """Read a PDF, Word or PowerPoint file with docling.
+
+    A drawing is read as before, because docling does not find its fixed fields.
+    """
+    is_pdf = path.suffix.lower() == ".pdf"
+    if not is_pdf:
+        _check_size(path)
+    drawings = _drawings(path, room_pattern, library) if is_pdf else {}
+    document = docling_document(path)
+    outline, titles = outline_of(path) if is_pdf else ({}, {})
+    found = document_blocks(
+        document, flat_headings=is_pdf, outline=outline, titles=titles
+    )
+    blocks = [b for b in found if b.page not in drawings]
+    for number in sorted(drawings):
+        blocks += drawings[number]
+    used = {b.page for b in blocks}
+    warnings = [
+        f"page {number} has no text, it may be a scan"
+        for number in sorted(document.pages)
+        if is_pdf and number not in used
+    ]
+    return blocks, warnings
