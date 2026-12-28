@@ -95,12 +95,16 @@ class FakeModel:
     def __init__(self, answers: dict[str, Any]) -> None:
         self.answers = answers
         self.calls: list[tuple[str, str]] = []
+        self.messages: list[Any] = []  # of the last call
         self.model = FunctionModel(self._answer, model_name="fake")
 
     def _answer(self, messages: list[Any], info: AgentInfo) -> ModelResponse:
         text = messages[-1].parts[-1].content
         self.calls.append((info.instructions or "", text))
-        answer = next((a for word, a in self.answers.items() if word in text), None)
+        self.messages = messages
+        # A follow-up question comes after the passage
+        passage = messages[0].parts[0].content
+        answer = next((a for word, a in self.answers.items() if word in passage), None)
         if answer is None:
             return ModelResponse(parts=[TextPart("I cannot read this.")])
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, answer)])

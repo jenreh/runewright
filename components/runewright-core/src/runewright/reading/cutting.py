@@ -34,8 +34,11 @@ def _split(text: str, size: int) -> list[str]:
 
 
 class _Records:
-    def __init__(self, document_id: str, chunk_size: int, file: str) -> None:
+    def __init__(
+        self, document_id: str, chunk_size: int, file: str, source_hash: str
+    ) -> None:
         self.document_id = document_id
+        self.source_hash = source_hash
         self.file = file
         self.size = chunk_size
         self.records: list[Evidence] = []
@@ -63,6 +66,7 @@ class _Records:
                 text=text,
                 data=data,
                 reader=READER,
+                source_hash=self.source_hash,
             )
         )
 
@@ -103,9 +107,10 @@ def to_evidence(
     *,
     chunk_size: int = CHUNK_SIZE,
     file: str = "",
+    source_hash: str = "",
 ) -> list[Evidence]:
     """Return the records of one document, in the order of the document."""
-    out = _Records(document_id, chunk_size, file)
+    out = _Records(document_id, chunk_size, file, source_hash)
     for block in join_continued(blocks):
         match block:
             case Heading():

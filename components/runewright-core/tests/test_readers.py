@@ -1,3 +1,4 @@
+import hashlib
 import zipfile
 from pathlib import Path
 
@@ -265,3 +266,28 @@ def test_pdf_with_a_colour_gradient(tmp_path) -> None:
 
     assert result.errors == []
     assert [r.text for r in result.records] == ["Pump P-1 runs."]
+
+
+def test_each_record_holds_the_hash_of_its_file(tmp_path) -> None:
+    (tmp_path / "a.md").write_text("# A\n\nPump P-1 runs.\n", encoding="utf-8")
+    (tmp_path / "b.md").write_text("Valve V-2 is open.\n", encoding="utf-8")
+
+    result = read_documents([tmp_path])
+
+    hashes = {r.document_id: r.source_hash for r in result.records}
+    assert hashes == {
+        name: hashlib.sha256((tmp_path / f"{name}.md").read_bytes()).hexdigest()
+        for name in ("a", "b")
+    }
+
+
+def test_a_changed_file_changes_the_hash_and_keeps_the_ids(tmp_path) -> None:
+    source = tmp_path / "a.md"
+    source.write_text("Pump P-1 runs.\n", encoding="utf-8")
+    before = read_documents([source]).records
+    source.write_text("Pump P-1 runs.\n\n", encoding="utf-8")
+
+    after = read_documents([source]).records
+
+    assert [r.id for r in after] == [r.id for r in before]
+    assert after[0].source_hash != before[0].source_hash

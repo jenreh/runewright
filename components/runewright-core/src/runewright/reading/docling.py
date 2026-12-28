@@ -3,11 +3,17 @@
 docling finds headings, lists and tables, also in the text of a PDF. It is the
 extra ``runewright-core[docling]``. Its models are downloaded once, after that
 no file and no text leaves the machine.
+
+Converting is slow, so a converted document can be stored. Its name is a hash of
+the file and of the docling version: a change of either converts the file again.
 """
 
+import hashlib
+import json
 import re
 from collections import defaultdict
 from functools import cache
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,6 +27,7 @@ from runewright.reading.domain import (
     ReadingError,
     Table,
 )
+from runewright.reading.hashing import file_hash
 
 if TYPE_CHECKING:
     from docling.document_converter import DocumentConverter
@@ -228,5 +235,33 @@ def document_blocks(
     return blocks
 
 
-def docling_document(path: Path) -> DoclingDocument:
-    return _converter().convert(path).document
+def _artifact_hash(path: Path) -> str:
+    """Name what docling makes of *path*, without converting it."""
+    try:
+        versions = [version(name) for name in ("docling-slim", "docling-core")]
+    except PackageNotFoundError as exc:
+        raise ReadingError(NOT_INSTALLED) from exc
+    content = file_hash(path)
+    # The suffix selects the format. Change "no-ocr" with the pipeline options.
+    parts = [content, path.suffix.lower(), "no-ocr", *versions]
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()
+
+
+def docling_document(path: Path, store: Path | None = None) -> DoclingDocument:
+    """Convert *path*, or return the document that *store* holds for it."""
+    if store is None:
+        return _converter().convert(path).document
+    from docling_core.types.doc import DoclingDocument  # noqa: PLC0415
+
+    entry = store / f"{_artifact_hash(path)}.json"
+    if entry.exists():
+        try:
+            return DoclingDocument.model_validate_json(entry.read_bytes())
+        except ValueError:
+            pass  # damaged: convert again and replace it
+    document = _converter().convert(path).document
+    store.mkdir(parents=True, exist_ok=True)
+    partial = entry.with_suffix(".part")
+    partial.write_text(json.dumps(document.export_to_dict()), encoding="utf-8")
+    partial.replace(entry)
+    return document

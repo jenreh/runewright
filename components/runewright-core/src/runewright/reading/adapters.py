@@ -341,6 +341,7 @@ def read_docling(
     path: Path,
     room_pattern: str = ROOM_PATTERN,
     library: PdfLibrary = PDF_LIBRARY,
+    store: Path | None = None,
 ) -> Found:
     """Read a PDF, Word or PowerPoint file with docling.
 
@@ -350,7 +351,7 @@ def read_docling(
     if not is_pdf:
         _check_size(path)
     drawings = _drawings(path, room_pattern, library) if is_pdf else {}
-    document = docling_document(path)
+    document = docling_document(path, store)
     outline, titles = outline_of(path) if is_pdf else ({}, {})
     found = document_blocks(
         document, flat_headings=is_pdf, outline=outline, titles=titles

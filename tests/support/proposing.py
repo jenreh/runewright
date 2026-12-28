@@ -88,6 +88,8 @@ def _answer(schema: str, instructions: str, text: str) -> dict[str, Any]:
             }
         case "Identity":
             return {"answer": "same_thing"}
+        case "Scope":
+            return {"answer": "one"}
         case "Details":
             if "type Pump" not in text:
                 return {"key": "", "attributes": []}

@@ -5,6 +5,7 @@ The rules follow ``runic/rag/facts.py``, so the measures describe what runs late
 
 import re
 import unicodedata
+from collections.abc import Callable, Iterable
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology
@@ -123,6 +124,19 @@ class _Passage:
         )
 
 
+def _once[T](items: Iterable[T], key: Callable[[T], object]) -> list[T]:
+    """Return the first item for each key. Joined readings find many things again."""
+    first: dict[object, T] = {}
+    for item in items:
+        first.setdefault(key(item), item)
+    return list(first.values())
+
+
+def _same_ends(relation: ReadRelation | RefusedRelation) -> tuple[str, str, str]:
+    source, target = plain_name(relation.source), plain_name(relation.target)
+    return source, relation.rel_type, target
+
+
 def check_extraction(
     ontology: Ontology,
     record: Evidence,
@@ -130,7 +144,7 @@ def check_extraction(
     extraction: Extraction,
     run: int = 0,
 ) -> Reading:
-    """Return one reading of *record*, after the rules of *ontology*."""
+    """Return what the graph gets from *record*, after the rules of *ontology*."""
     passage = _Passage(ontology, record, subject)
     usable = [t for t in extraction.entities if passage.usable(t)]
     things = [
@@ -167,19 +181,31 @@ def check_extraction(
         record=record.id,
         document=record.document_id,
         run=run,
-        things=things,
-        relations=[r for _, r in checked if isinstance(r, ReadRelation)],
-        refused=[
-            RefusedRelation(
-                source=found.source,
-                rel_type=found.rel_type,
-                target=found.target,
-                reason=r,
-            )
-            for found, r in checked
-            if isinstance(r, str)
-        ],
-        lost_values=lost,
+        things=_once(
+            (
+                t
+                for t in things
+                if t.type != OTHER_TYPE or plain_name(t.name) not in types
+            ),
+            lambda t: (plain_name(t.name), t.type),
+        ),
+        relations=_once(
+            (r for _, r in checked if isinstance(r, ReadRelation)), _same_ends
+        ),
+        refused=_once(
+            (
+                RefusedRelation(
+                    source=found.source,
+                    rel_type=found.rel_type,
+                    target=found.target,
+                    reason=r,
+                )
+                for found, r in checked
+                if isinstance(r, str)
+            ),
+            _same_ends,
+        ),
+        lost_values=_once(lost, lambda v: v.item),
         quotes=len(quotes),
         exact_quotes=sum(passage.exact(q) for q in quotes),
     )

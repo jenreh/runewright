@@ -106,9 +106,11 @@ def test_read_command_takes_the_parser(tmp_path) -> None:
     source.save(str(tmp_path / "pump.docx"))
     out = tmp_path / "evidence.jsonl"
 
-    result = CliRunner().invoke(
-        app, ["read", str(tmp_path), "--parser", "docling", "--out", str(out)]
-    )
+    cache = tmp_path / "cache"
+    args = ["read", str(tmp_path), "--parser", "docling", "--out", str(out)]
 
+    result = runner.invoke(app, [*args, "--cache", str(cache)])
+
+    assert list(cache.glob("*.json"))
     assert result.exit_code == 0, result.output
     assert "Pump P-1 runs." in out.read_text(encoding="utf-8")

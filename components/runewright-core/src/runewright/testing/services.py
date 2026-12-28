@@ -1,6 +1,7 @@
-"""Run a test: read each passage several times and measure the results."""
+"""Run a test: read each passage in several runs and measure the results."""
 
 import asyncio
+from collections.abc import Sequence
 from typing import Any, Protocol
 
 from pydantic import BaseModel
@@ -28,8 +29,13 @@ from runewright.testing.suggestions import suggest
 class Model(Protocol):
     name: str
 
-    async def ask[T: BaseModel](
-        self, instructions: str, text: str, output_type: type[T], run: int
+    async def ask[T: BaseModel](  # noqa: PLR0917 - one call of a model
+        self,
+        instructions: str,
+        text: str,
+        output_type: type[T],
+        run: int,
+        earlier: Sequence[BaseModel] = (),
     ) -> T | None: ...
 
 
@@ -75,6 +81,13 @@ def _extraction(answer: Any) -> Extraction:
     )
 
 
+def _join(answers: list[Extraction]) -> Extraction:
+    return Extraction(
+        entities=[t for a in answers for t in a.entities],
+        relations=[r for a in answers for r in a.relations],
+    )
+
+
 async def evaluate(
     ontology: Ontology,
     evidence: dict[str, Evidence],
@@ -83,9 +96,14 @@ async def evaluate(
     *,
     half: Half = "improve",
     runs: int = 3,
+    readings: int = 2,
     workers: int = 8,
 ) -> Report:
-    """Test *ontology* with *model* on one half of the test set."""
+    """Test *ontology* with *model* on one half of the test set.
+
+    Each run joins *readings* answers for a passage. Every further one is asked for
+    what the ones before missed, as runic does it with ``gleaning_passes``.
+    """
     _check_marks(ontology, evidence, testset)
     marked: list[Passage] = [p for p in testset.passages if p.half == half]
     if not marked:
@@ -93,17 +111,22 @@ async def evaluate(
     output_type = output_model(ontology)
     limit = asyncio.Semaphore(workers)
 
-    async def read(record: Evidence, run: int) -> Reading | None:
+    async def read(record: Evidence, run: int) -> tuple[Reading | None, bool]:
+        """Return what the answers give together, and whether one of them failed."""
         subject = testset.subjects.get(record.document_id) or Subject(
             name=record.document_id
         )
+        task, text = instructions(ontology, subject), passage(record)
+        answers: list[BaseModel] = []
         async with limit:
-            answer = await model.ask(
-                instructions(ontology, subject), passage(record), output_type, run
-            )
-        if answer is None:
-            return None
-        return check_extraction(ontology, record, subject, _extraction(answer), run)
+            while len(answers) < readings:
+                answer = await model.ask(task, text, output_type, run, answers)
+                if answer is None:
+                    break
+                answers.append(answer)
+        found = _join([_extraction(a) for a in answers])
+        reading = check_extraction(ontology, record, subject, found, run)
+        return reading if answers else None, len(answers) < readings
 
     async with asyncio.TaskGroup() as group:
         tasks = [
@@ -111,8 +134,7 @@ async def evaluate(
             for p in marked
             for run in range(runs)
         ]
-    results = [task.result() for task in tasks]
-    readings = [r for r in results if r is not None]
+    results = [reading for task in tasks if (reading := task.result()[0]) is not None]
     return Report(
         ontology=ontology.id,
         version=ontology.version,
@@ -120,9 +142,10 @@ async def evaluate(
         model=model.name,
         half=half,
         runs=runs,
+        readings=readings,
         passages=len(marked),
-        failed=len(results) - len(readings),
-        measures=measure(ontology, readings, testset),
-        suggestions=suggest(ontology, readings, testset),
-        lost_values=[v for r in readings for v in r.lost_values],
+        failed=sum(task.result()[1] for task in tasks),
+        measures=measure(ontology, results, testset),
+        suggestions=suggest(ontology, results, testset),
+        lost_values=[v for r in results for v in r.lost_values],
     )

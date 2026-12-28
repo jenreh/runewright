@@ -29,4 +29,5 @@ class Evidence(DomainModel):
     data: dict[str, Any] = Field(default_factory=dict)
     image: str | None = None
     reader: str = ""
+    source_hash: str = ""  # SHA-256 of the file, to see that it changed
     checked: Literal["not_needed", "confirmed", "conflict", "open"] = "not_needed"

@@ -5,9 +5,16 @@ from pydantic import BaseModel
 from runewright.evidence import Evidence
 from runewright.ontology import Question, find_problems
 from runewright.proposing import ProposalError, propose
-from runewright.proposing.domain import Plan, RelationsAnswer
+from runewright.proposing.calls import Limited
+from runewright.proposing.domain import KnownSubject, Pair, Plan, RelationsAnswer
+from runewright.proposing.drafting import (
+    Drafting,
+    Weakness,
+    frequent_pairs,
+    usual_work,
+)
 
-from tests.support.proposing import QUESTIONS, RECORDS, _answer
+from tests.support.proposing import QUESTIONS, RECORDS, _answer, _planned
 
 
 class Fake:
@@ -127,6 +134,123 @@ def test_the_error_of_a_draft_is_sent_back_to_the_model() -> None:
     assert result.ontology.questions[0].paths
 
 
+def test_a_type_without_a_pair_with_the_main_type_is_sent_back() -> None:
+    """Most passages name a thing next to the subject of the document only."""
+
+    class Detour(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if output_type.__name__ == "RelationsAnswer" and run == 0:
+                pairs = [{"source": "Room", "target": "Room"}]
+                first = answer.relations[0].model_copy(
+                    update={"pairs": [Pair(**pairs[0])]}
+                )
+                path = answer.paths[0].model_copy(
+                    update={"path": ["Room", "LOCATED_IN", "Room"]}
+                )
+                return answer.model_copy(
+                    update={"relations": [first], "paths": [path], "main": "Pump"}
+                )
+            return answer
+
+    model = Detour()
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
+
+    second = [t for s, t in model.asked if s == "RelationsAnswer"][1]
+    assert "Room: no relation connects it directly with Pump" in second
+    assert result.ontology.relations[0].pairs == [("Pump", "Room")]
+
+
+def test_a_frequent_pair_of_the_documents_without_a_relation_is_sent_back() -> None:
+    class Detour(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if output_type.__name__ == "RelationsAnswer" and run == 0:
+                relation = answer.relations[0].model_copy(
+                    update={"pairs": [Pair(source="Pump", target="Pump")]}
+                )
+                return answer.model_copy(update={"relations": [relation], "main": ""})
+            return answer
+
+    model = Detour()
+
+    asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
+
+    second = [t for s, t in model.asked if s == "RelationsAnswer"][1]
+    assert "Pump and Room: often related in the documents (STANDS_IN" in second
+
+
+@pytest.mark.parametrize(
+    ("answers", "many"),
+    [
+        (["several_different", "one", "several_different"], True),
+        (["several_alike", "several_alike", "several_different"], False),
+    ],
+)
+def test_a_document_has_many_subjects_if_it_tells_them_apart(
+    answers: list[str], many: bool
+) -> None:
+    """A manual for two models has one subject. A price list has many."""
+
+    class Votes(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            if output_type.__name__ == "Scope":
+                assert "Type: Pump: A Pump." in text
+                return output_type.model_validate({"answer": answers[run]})
+            return await super().ask(instructions, text, output_type, run)
+
+    kept = {"list": KnownSubject(name="All pumps", many=not many, confirmed=True)}
+
+    result = asyncio.run(
+        propose("demo", ["en"], QUESTIONS, RECORDS, Votes(), subjects=kept)
+    )
+
+    assert result.subjects["manual"].many is many
+    assert result.subjects["list"].many is not many
+
+
+def test_work_is_usual_on_a_type_that_takes_a_good_share_of_it() -> None:
+    pairs = {
+        ("Work", "Part"): ["REMOVE"] * 12,
+        ("Work", "Pump"): ["TEST"] * 7,
+        ("Work", "Room"): ["CLEAN"] * 9,
+        ("Part", "Room"): ["STANDS_IN"] * 40,
+    }
+
+    assert usual_work(pairs, {"Work"}) == {("Work", "Part")}
+
+
+def test_a_pair_is_frequent_if_it_matters_for_one_of_its_types() -> None:
+    """A rare type has few relations, so its share of all of them is always small."""
+    pairs = {
+        ("Pump", "Part"): ["HAS"] * 1000,
+        ("Substance", "Hazard"): ["CAUSES"] * 10,
+        ("Pump", "Hazard"): ["HAS"] * 25,
+        ("Pump", "Substance"): ["HOLDS"] * 9,
+    }
+
+    assert set(frequent_pairs(pairs)) == {
+        frozenset(("Pump", "Part")),
+        frozenset(("Substance", "Hazard")),
+        frozenset(("Pump", "Hazard")),
+    }
+
+
+def test_a_weak_draft_is_better_than_one_with_an_error() -> None:
+    """A draft whose question has no path loses against one with softer gaps."""
+    errors = Weakness(errors=1, gaps=0)
+    gaps = Weakness(errors=0, gaps=5)
+
+    assert min(errors, gaps) == gaps
+
+
 def test_a_name_that_is_not_shared_marks_the_type() -> None:
     class Local(Fake):
         async def ask[T: BaseModel](
@@ -159,6 +283,7 @@ def test_a_repair_is_kept_if_it_raises_the_score() -> None:
     result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
 
     repairs = [t for s, t in model.asked if s == "Plan" and "Draft:" in t]
+    assert all("by the same names" not in t for t in repairs)  # no such pair here
     assert "room |" in repairs[0]
     assert [t.name for t in result.ontology.types] == ["Pump", "Room"]
 
@@ -252,3 +377,34 @@ def test_an_attribute_with_a_renamed_column_keeps_its_source() -> None:
     result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, Typed()))
 
     assert result.support["Pump.pump_type"] == ["t1"]
+
+
+def test_a_repair_names_the_types_that_share_their_names() -> None:
+    class Twice(Fake):
+        """Calls every pump a model too."""
+
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if output_type.__name__ == "Plan" and "Draft:" not in text:
+                types = [_planned("Pump"), _planned("Model")]
+                return output_type.model_validate({"types": types})
+            if output_type.__name__ == "Assignment" and "- Model:" in instructions:
+                answers = [
+                    {"kind": "pump", "type": "Pump"},
+                    {"kind": "model", "type": "Model"},
+                ]
+                return output_type.model_validate({"answers": answers})
+            return answer
+
+    names = ["P-1", "P-2", "P-3"]
+    things = [(k, n, "d1") for k in ("pump", "model") for n in names]
+    model = Twice()
+
+    asyncio.run(Drafting(Limited(model, 1), QUESTIONS, ["en"], things).best())
+
+    repairs = [t for s, t in model.asked if s == "Plan" and "Draft:" in t]
+    assert repairs
+    assert "by the same names" in repairs[0]
+    assert "Model and Pump: p-1, p-2, p-3" in repairs[0]

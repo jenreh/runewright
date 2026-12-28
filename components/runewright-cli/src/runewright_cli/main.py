@@ -131,7 +131,8 @@ def diff(old: File, new: File) -> None:
 def _show(report: Report) -> None:
     typer.echo(
         f"{report.ontology} {report.version}, {report.model}: {report.passages} "
-        f"passages of the half {report.half}, {report.runs} runs"
+        f"passages of the half {report.half}, {report.runs} runs, "
+        f"{report.readings} joined readings"
     )
     for m in report.measures:
         ratio = m.code == "split_things"
@@ -209,6 +210,9 @@ def read_files(
     parser: Annotated[
         Parser, typer.Option(help="docling also finds tables in PDF text.")
     ] = "native",
+    cache: Annotated[
+        Path, typer.Option(help="Folder of the documents that docling converted.")
+    ] = Path(".runewright/documents"),
 ) -> None:
     """Read documents into evidence records. No model is called."""
     try:
@@ -218,6 +222,7 @@ def read_files(
             room_pattern=room_pattern or ROOM_PATTERN,
             pdf_library=pdf_library,
             parser=parser,
+            cache=cache,
         )
         save_evidence(result.records, out)
     except (ReadingError, EvidenceError) as exc:
@@ -305,7 +310,10 @@ def model_test(  # noqa: PLR0917 - Typer reads the options from the signature
     base_url: Annotated[
         str | None, typer.Option(help="Address of a local model.")
     ] = None,
-    runs: Annotated[int, typer.Option(min=1, help="Readings of each passage.")] = 3,
+    runs: Annotated[int, typer.Option(min=1, help="Repeated runs of the test.")] = 3,
+    readings: Annotated[
+        int, typer.Option(min=1, help="Readings of a passage joined in each run.")
+    ] = 2,
     half: Annotated[
         Half, typer.Option(help="Keep 'confirm' to check an improvement.")
     ] = "improve",
@@ -331,6 +339,7 @@ def model_test(  # noqa: PLR0917 - Typer reads the options from the signature
                 StructuredModel(chosen, name, CallStore(cache)),
                 half=half,
                 runs=runs,
+                readings=readings,
             )
         )
     except* (EvidenceError, ModelError, TestSetError) as group:

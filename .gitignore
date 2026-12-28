@@ -161,6 +161,6 @@ stores/
 uploaded_files/
 uploads/
 
-# Stored model answers of runewright. They contain text from documents.
+# Stored answers and converted documents of runewright. They contain document text.
 .runewright/
 demodata/

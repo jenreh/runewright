@@ -1,5 +1,7 @@
 """The docling reader. It runs only where the extra ``docling`` is installed."""
 
+from pathlib import Path
+
 import docx
 import pytest
 
@@ -14,7 +16,7 @@ from docling_core.types.doc import (
     TableData,
 )
 from docling_core.types.doc.base import BoundingBox
-from runewright.reading import read_documents
+from runewright.reading import docling, read_documents
 from runewright.reading.docling import document_blocks
 from runewright.reading.domain import Heading, Note, Paragraph, Table
 
@@ -201,3 +203,80 @@ def test_leaves_out_the_lines_of_a_table_of_contents() -> None:
     document.add_text(DocItemLabel.TEXT, "Holidays last 30 days.")
 
     assert document_blocks(document) == [Paragraph(text="Holidays last 30 days.")]
+
+
+def _word(path: Path, text: str) -> None:
+    source = docx.Document()
+    source.add_paragraph(text)
+    source.save(str(path))
+
+
+@pytest.fixture
+def conversions(monkeypatch) -> list[Path]:
+    """The files that docling converts."""
+    converted: list[Path] = []
+    real = docling._converter()
+
+    class Counting:
+        def convert(self, path: Path):
+            converted.append(path)
+            return real.convert(path)
+
+    monkeypatch.setattr(docling, "_converter", Counting)
+    return converted
+
+
+def _read(folder: Path, cache: Path) -> list[str]:
+    result = read_documents([folder], parser="docling", cache=cache)
+    assert result.errors == []
+    return [r.text for r in result.records]
+
+
+def test_a_rerun_reads_the_stored_document(tmp_path, conversions) -> None:
+    documents, cache = tmp_path / "documents", tmp_path / "cache"
+    documents.mkdir()
+    _word(documents / "pump.docx", "Pump P-1 runs.")
+
+    first = _read(documents, cache)
+    second = _read(documents, cache)
+
+    assert first == second == ["Pump P-1 runs."]
+    assert len(conversions) == 1
+
+
+def test_converts_a_changed_file_again(tmp_path, conversions) -> None:
+    documents, cache = tmp_path / "documents", tmp_path / "cache"
+    documents.mkdir()
+    _word(documents / "pump.docx", "Pump P-1 runs.")
+    _read(documents, cache)
+    _word(documents / "pump.docx", "Pump P-1 stands.")
+
+    assert _read(documents, cache) == ["Pump P-1 stands."]
+    assert len(conversions) == 2
+
+
+def test_converts_again_after_a_new_docling(tmp_path, conversions, monkeypatch) -> None:
+    documents, cache = tmp_path / "documents", tmp_path / "cache"
+    documents.mkdir()
+    _word(documents / "pump.docx", "Pump P-1 runs.")
+    _read(documents, cache)
+    monkeypatch.setattr(docling, "version", lambda _: "999")
+
+    _read(documents, cache)
+
+    assert len(conversions) == 2
+
+
+def test_converts_again_if_the_stored_document_is_damaged(
+    tmp_path, conversions
+) -> None:
+    documents, cache = tmp_path / "documents", tmp_path / "cache"
+    documents.mkdir()
+    _word(documents / "pump.docx", "Pump P-1 runs.")
+    _read(documents, cache)
+    for entry in cache.glob("*.json"):
+        entry.write_text("{broken", encoding="utf-8")
+
+    assert _read(documents, cache) == ["Pump P-1 runs."]
+    assert _read(documents, cache) == ["Pump P-1 runs."]
+    assert len(conversions) == 2

@@ -11,6 +11,7 @@ from runewright.reading.cutting import CHUNK_SIZE, to_evidence
 from runewright.reading.docling import SUFFIXES as DOCLING_SUFFIXES
 from runewright.reading.domain import DocumentSummary, ReadingError, ReadResult
 from runewright.reading.drawings import ROOM_PATTERN, check_title_blocks
+from runewright.reading.hashing import file_hash
 from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary
 
 _NOT_YET = "this kind of file is not read yet"
@@ -99,8 +100,12 @@ def read_documents(
     room_pattern: str = ROOM_PATTERN,
     pdf_library: PdfLibrary = PDF_LIBRARY,
     parser: Parser = "native",
+    cache: Path | None = None,
 ) -> ReadResult:
-    """Read every file of *paths*. A damaged file does not stop the others."""
+    """Read every file of *paths*. A damaged file does not stop the others.
+
+    *cache* is the folder that keeps what docling converted, for the next run.
+    """
     try:
         re.compile(room_pattern)
     except re.error as exc:
@@ -116,14 +121,19 @@ def read_documents(
     for (path, below), document_id in zip(files, _ids(files), strict=True):
         try:
             suffix = path.suffix.lower()
+            source_hash = file_hash(path)
             if parser == "docling" and suffix in DOCLING_SUFFIXES:
-                blocks, notes = read_docling(path, room_pattern, pdf_library)
+                blocks, notes = read_docling(path, room_pattern, pdf_library, cache)
             elif suffix == ".pdf":
                 blocks, notes = read_pdf(path, room_pattern, pdf_library)
             else:
                 blocks, notes = READERS[suffix](path)
             found = to_evidence(
-                document_id, blocks, chunk_size=chunk_size, file=path.name
+                document_id,
+                blocks,
+                chunk_size=chunk_size,
+                file=path.name,
+                source_hash=source_hash,
             )
         except Exception as exc:  # noqa: BLE001 - a hostile file can raise anything
             errors.append(f"{below}: cannot be read: {type(exc).__name__}: {exc}")

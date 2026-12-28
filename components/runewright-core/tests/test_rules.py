@@ -41,6 +41,34 @@ def test_an_invented_quote_drops_the_thing(data, write) -> None:
     assert (reading.quotes, reading.exact_quotes) == (1, 0)
 
 
+def test_what_is_found_again_counts_once(data, write) -> None:
+    others = [_thing("r 2", "Other", "room R-2"), _thing("16 bar", "Other", "16 bar")]
+    again = [_thing("p 1"), _rel("P 1", "r-2"), _rel("P-1", "nobody")]
+
+    reading = _check(
+        data,
+        write,
+        [others[0], *BOTH, again[0], *others],
+        [_rel("P-1", "R-2"), again[1], again[2], again[2]],
+    )
+
+    # A name with a type is not also of the type Other
+    assert [(t.name, t.type) for t in reading.things] == [
+        ("P-1", "Machine"),
+        ("R-2", "Room"),
+        ("16 bar", "Other"),
+    ]
+    assert len(reading.relations) == 1
+    assert len(reading.refused) == 1
+
+
+def test_a_name_with_two_types_keeps_both(data, write) -> None:
+    """The measures must show it, because the graph would have two nodes."""
+    reading = _check(data, write, [_thing("P-1"), _thing("P-1", "Room")])
+
+    assert [t.type for t in reading.things] == ["Machine", "Room"]
+
+
 def test_a_reversed_relation_is_turned(data, write) -> None:
     reading = _check(data, write, BOTH, [_rel("R-2", "P-1")])
 

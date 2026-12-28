@@ -1,7 +1,9 @@
 """Draft types, attributes and relations, and let code check each answer."""
 
+from collections import Counter
+from collections.abc import Set as AbstractSet
 from types import GenericAlias
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import ValidationError, create_model
 
@@ -14,6 +16,7 @@ from runewright.proposing.assemble import (
     build_ontology,
     draft_score,
     field_name,
+    pairs_of,
     usable_types,
 )
 from runewright.proposing.calls import Limited, gather
@@ -35,6 +38,10 @@ from runewright.proposing.domain import (
 DRAFTS = 4
 REPAIRS = 3
 ATTEMPTS = 4  # to get relations that pass the check
+# A pair of types that the documents relate this often needs a relation
+FREQUENT = 0.03  # share of all relations in the documents
+FREQUENT_FOR_TYPE = 0.2  # or share of the relations of one of the two types
+SEEN = 10  # and at least this many
 SHOWN_KINDS = 150
 KINDS_AT_ONCE = 40
 
@@ -50,6 +57,66 @@ def _types(plan: Plan) -> str:
     return "\n".join(
         f"- {t.name}: {t.definition} {t.confused_with}".rstrip() for t in plan.types
     )
+
+
+class Weakness(NamedTuple):
+    """What is wrong with a draft. One error is worse than any number of gaps."""
+
+    errors: int
+    gaps: int
+
+
+def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list[str]:
+    """Return which types and pairs a relation should connect, but does not."""
+    known = pairs_of(ontology.relations)
+    main = ontology.main
+    apart = [
+        t.name
+        for t in ontology.types
+        if main and t.name != main and frozenset((t.name, main)) not in known
+    ]
+    return [f"{t}: no relation connects it directly with {main}" for t in apart] + [
+        f"{' and '.join(sorted(pair))}: often related in the documents "
+        f"({', '.join(verbs[:6])}), but no relation has this pair. "
+        "Add it to a relation that you have, if one fits"
+        for pair, verbs in frequent.items()
+        if pair not in known
+    ]
+
+
+def usual_work(
+    pairs: dict[tuple[str, str], list[str]], works: AbstractSet[str]
+) -> set[tuple[str, str]]:
+    """Return on what the documents often say that the work of a type is done."""
+    of_work = {w: [p for p in pairs if p[0] == w] for w in works}
+    return {
+        pair
+        for own in of_work.values()
+        for pair in own
+        if len(pairs[pair])
+        >= max(SEEN, FREQUENT_FOR_TYPE * sum(len(pairs[p]) for p in own))
+    }
+
+
+def frequent_pairs(
+    pairs: dict[tuple[str, str], list[str]],
+) -> dict[frozenset[str], list[str]]:
+    """Return the pairs that the documents relate often, with the different verbs.
+
+    A pair of a rare type counts too if it holds many of the relations of that type.
+    """
+    both_ways: dict[frozenset[str], list[str]] = {}
+    of_type: Counter[str] = Counter()
+    for pair, verbs in pairs.items():
+        both_ways.setdefault(frozenset(pair), []).extend(verbs)
+        of_type.update(dict.fromkeys(set(pair), len(verbs)))
+    total = sum(map(len, pairs.values()))
+    return {
+        pair: list(dict.fromkeys(verbs))
+        for pair, verbs in both_ways.items()
+        if len(verbs) >= FREQUENT * total
+        or len(verbs) >= max(SEEN, FREQUENT_FOR_TYPE * min(of_type[t] for t in pair))
+    }
 
 
 class Drafting:
@@ -124,7 +191,9 @@ class Drafting:
             raise ProposalError("the model gave no valid draft of types")
         score, plan, where = max(drafts, key=lambda d: d[0].value)
         for _ in range(REPAIRS):
-            if not score.leftovers and not score.confused and score.must == 1:
+            if not (score.leftovers or score.confused or score.overlapping) and (
+                score.must == 1
+            ):
                 break
             problems = "\n".join(
                 [
@@ -134,6 +203,16 @@ class Drafting:
                     *(f"{n}: {', '.join(t)}" for n, t in score.confused.items()),
                 ]
             )
+            if score.overlapping:
+                problems += "\n" + "\n".join(
+                    [
+                        prompts.OVERLAPPING,
+                        *(
+                            f"{a} and {b}: {', '.join(shared[:10])}"
+                            for (a, b), shared in score.overlapping.items()
+                        ),
+                    ]
+                )
             fixed = await self._drafts(
                 self.task + prompts.REPAIR,
                 f"{self.asked}\n\nDraft:\n{_types(plan)}\n\n{problems}",
@@ -237,6 +316,8 @@ async def relate(
         a, b = where.get(norm(source), "Other"), where.get(norm(target), "Other")
         if not {a, b} & NOT_TYPES:
             pairs.setdefault((a, b), []).append(verb)
+    frequent = frequent_pairs(pairs)
+    work = usual_work(pairs, {t for t, d in details.items() if d.is_work})
     seen = "\n".join(
         f"{a} -> {b} | {len(v)} times | {', '.join(list(dict.fromkeys(v))[:6])}"
         for (a, b), v in sorted(pairs.items(), key=lambda p: -len(p[1]))[:60]
@@ -252,7 +333,8 @@ async def relate(
     output = create_model(
         "RelationsAnswer", __base__=RelationsAnswer, paths=(paths, ...)
     )
-    error, last = "", None
+    error = ""
+    best: tuple[Weakness, Ontology] | None = None
     for attempt in range(ATTEMPTS):
         answer = await model.ask(task, base + error, output, attempt)
         if answer is None:
@@ -266,18 +348,26 @@ async def relate(
                 details=details,
                 answer=answer,
                 within=own,
+                frequent=frequent.keys(),
+                work=work,
             )
         except ValidationError as exc:
             problems = [str(exc)[:400]]
         else:
-            last = ontology
-            problems = [f.message for f in find_problems(ontology)]
+            # A relation is kept without a path if a type needs it
+            weak = find_problems(ontology)
+            errors = [f.message for f in weak if f.code != "relation_without_path"]
+            gaps = _gaps(ontology, frequent)
+            problems = errors + gaps
             if not problems:
                 return ontology
+            weakness = Weakness(len(errors), len(gaps))
+            if best is None or weakness < best[0]:
+                best = weakness, ontology
         error = (
             f"\n\nYour last answer:\n{answer.model_dump_json()}"
             f"\n\nReturn it again with these errors corrected: {'; '.join(problems)}"
         )
-    if last is None:
+    if best is None:
         raise ProposalError("the model gave no valid draft of relations")
-    return last
+    return best[1]

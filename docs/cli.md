@@ -80,6 +80,10 @@ Not read by default: PowerPoint, images, scanned pages, pictures and text boxes
 in Word files, and headings and tables in the running text of PDF files. Some of
 these are read [with docling](#reading-with-docling).
 
+Each record has a `source_hash`, the SHA-256 of its file. It changes when the
+file changes, while the `id` of a passage with the same text stays. A runewright
+version from before this field cannot read the new records.
+
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
 
@@ -105,6 +109,12 @@ works on this machine, and no file leaves it. It does not read scans here.
 - Running heads that stand on many pages are kept once, as a note. Tables of
   contents are left out.
 - Drawings are read as before.
+
+Converting is slow, so `read` stores each converted document in
+`.runewright/documents`. `--cache` names another folder. A file is named there by
+a hash of its content and of the docling version, so the next run converts only
+new and changed files. Delete the folder to convert all files again. It contains
+the text of your documents.
 
 ### Drawings and plans
 
@@ -181,9 +191,44 @@ The steps are fixed, and code checks each answer of the model:
 3. Read passages in batches of 50, until two batches add nothing new. An item
    without an exact quote is dropped.
 4. Draft the types four times, sort all candidates into each draft, and keep the
-   draft with the best score. Repair it up to three times.
+   draft with the best score. Repair it up to three times. Two types that share
+   more than a third of their names, such as a device and its model, lower the
+   score and are named in the repair.
 5. Choose attributes and keys, then relations and question paths. A draft that
    fails the structure check goes back to the model.
+
+If the questions ask for technical data or amounts, one general type holds them
+all, with the attributes `value` and `condition`. A column header that holds a
+condition, such as `scan_cycle_time_40_ms`, or a model code makes no attribute
+of its own.
+
+The definition of a type for work, such as an activity or a process, gets
+fixed sentences with an example. They say that a verb or the section heading can name
+the work, and that its name is the noun without the thing that the work is done to.
+The model then finds more of the work, but it still overlooks a part. Two more types
+get fixed sentences:
+
+- The main type is the type of the thing that one document describes. The section
+  heading alone can name such a thing, and what a passage names usually belongs to it,
+  even if the sentence does not repeat its name.
+- The type that holds the values names a value without its owner, so "weight" and not
+  "weight of the oven".
+
+Each type should have a relation directly with the main type, because most passages
+name a thing next to the subject of the document only. A pair of types that the
+documents relate often needs a relation too. Often means at least 3% of all relations
+that the model found in the documents, or at least 20% of the relations of one of the
+two types and at least 10. If something is missing, the draft goes back to the model,
+up to three times. A relation that no question path mentions is left out, unless a
+type or one of these pairs needs it.
+
+At the end, the model answers three times whether each document describes one thing of
+the main type, several alike or several different ones. `many` in `subjects.yaml` is
+true only for several different ones, such as a price list. A manual for two models
+has one subject.
+
+A request that gets no answer within 120 seconds is sent three times. Stored
+answers are not asked again, so a run that stopped continues where it ended.
 
 `propose` prints what a person should look at, for example a type that no
 question needs.
@@ -210,10 +255,11 @@ The three files are:
 | `--profile` | `cloud` (default) or `local` |
 | `--model` | Name of the model. The default in the cloud is `anthropic:claude-haiku-5-5`, which needs `ANTHROPIC_API_KEY`. |
 | `--base-url` | Address of a local model with an OpenAI-compatible API |
-| `--runs` | Readings of each passage, 3 by default |
+| `--runs` | Runs of the test, 3 by default. The measures are taken over all runs. |
+| `--readings` | Readings of each passage that one run joins, 2 by default. One reading misses many things, so each further one asks the model for what it missed. runic does the same with `gleaning_passes`, which is off by default: set it to one less than `--readings`, or the graph gets fewer things than the test shows. |
 | `--half` | `improve` (default) or `confirm`. Use `confirm` only to check an improvement. |
 | `--report` | Writes the result as JSON |
-| `--baseline` | An earlier report. The test fails if recall or precision fell by more than 2 points. |
+| `--baseline` | An earlier report, made with the same `--readings`. The test fails if recall or precision fell by more than 2 points. |
 | `--cache` | Folder of the stored answers, `.runewright/cache` by default |
 
 The exit code is 1 if a limit is missed, a reading failed or an input is wrong.
@@ -221,6 +267,14 @@ The exit code is 1 if a limit is missed, a reading failed or an input is wrong.
 A cloud model receives the text of the passages. The local profile only accepts
 addresses of this machine and of the hosts in `RUNEWRIGHT_LOCAL_MODEL_HOSTS`,
 so the text cannot reach a hosted model by mistake.
+
+The server must support structured output (`response_format` with a JSON schema),
+as Ollama does. Without it, small models leave out required fields. Leave
+thinking on: without it, Gemma 4 26B skipped most relations in our tests. It then
+needs one to two minutes for each passage on a Mac with 24 GB of memory, so Runewright
+waits up to 30 minutes for an answer. Set the context length of the
+server to at least 16,384 tokens, because Ollama starts with 4,096 on a machine with
+24 GB of memory and longer requests are then cut.
 
 Each answer is stored, so a test that stopped continues where it ended. The
 stored answers and the report contain text from the documents.

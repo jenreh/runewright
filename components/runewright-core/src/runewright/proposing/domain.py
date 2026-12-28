@@ -82,6 +82,7 @@ class PlannedType(DomainModel):
     confused_with: str
     example: str
     questions: list[str]
+    holds_values: bool = False  # the one type for all properties and measured values
 
 
 class Plan(DomainModel):
@@ -101,6 +102,10 @@ class Identity(DomainModel):
     answer: Literal["same_thing", "each_has_its_own"]
 
 
+class Scope(DomainModel):
+    answer: Literal["one", "several_alike", "several_different"]
+
+
 class AttributePlan(DomainModel):
     name: str
     type: AttributeType
@@ -110,6 +115,7 @@ class AttributePlan(DomainModel):
 class Details(DomainModel):
     key: str
     attributes: list[AttributePlan]
+    is_work: bool = False  # work that people do, which a text often names by a verb
 
 
 class Pair(DomainModel):
@@ -168,10 +174,12 @@ class Score(DomainModel):
     must: float  # "must" questions that the types cover
     leftovers: list[str]
     confused: dict[str, list[str]]
+    overlapping: dict[tuple[str, str], list[str]]  # types that share their names
+    overlap: float  # the largest share of names that such a pair has in common
 
     @property
     def value(self) -> float:
-        return self.coverage * self.agreement * self.must
+        return self.coverage * self.agreement * self.must * (1 - self.overlap)
 
 
 # ── Results ────────────────────────────────────────────────────────────────

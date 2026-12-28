@@ -108,7 +108,7 @@ class LostValue(DomainModel):
 
 
 class Reading(DomainModel):
-    """One reading of one passage."""
+    """What one run got from one passage, from one reading or several joined ones."""
 
     record: str
     document: str
@@ -152,6 +152,7 @@ class Report(DomainModel):
     model: str
     half: Half
     runs: int
+    readings: int = 1  # joined in each run
     passages: int
     failed: int
     measures: list[Measure]

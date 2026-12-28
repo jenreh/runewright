@@ -16,6 +16,7 @@ from runewright.proposing.domain import (
     PassageAnswer,
     Proposal,
     ProposalError,
+    Scope,
     SubjectAnswer,
     TableAnswer,
     TableMapping,
@@ -23,7 +24,7 @@ from runewright.proposing.domain import (
 from runewright.proposing.drafting import Drafting, choose_details, own_names, relate
 from runewright.proposing.support import find_support, review
 
-VOTES = 3  # readings of each table
+VOTES = 3  # answers to each question about a table or a document
 TABLE_KINDS = ("table", "parts_list", "room_label")
 
 
@@ -38,6 +39,33 @@ async def _subject(
     if answer is None:
         return KnownSubject(name=document)
     return KnownSubject.model_validate(answer.model_dump())
+
+
+async def _tells_apart(
+    model: Limited, type_: str, subject: KnownSubject, records: list[Evidence]
+) -> bool:
+    """Return whether a document says different things about several things."""
+    heads = list(dict.fromkeys(r.section[:120] for r in records if r.section))
+    text = "\n".join(
+        [
+            f"Type: {type_}",
+            f"Document: {subject.name}",
+            "\nHeadings:",
+            *_spread(heads, 40),
+            "\nPassages:",
+            *(f"{r.text[:500]}\n" for r in _spread(records, 6)),
+        ]
+    )
+    answers = await gather(
+        [model.ask(prompts.SCOPE, text, Scope, run) for run in range(VOTES)]
+    )
+    given = [a.answer for a in answers if a is not None]
+    return given.count("several_different") * 2 > len(given)
+
+
+def _spread[T](items: list[T], number: int) -> list[T]:
+    """Return at most *number* items from all parts of a list."""
+    return items[:: max(1, len(items) // number)][:number]
 
 
 async def _mapping(model: Limited, record: Evidence) -> TableMapping | None:
@@ -170,6 +198,13 @@ async def propose(
         own=own,
         found=found,
     )
+    if main := next((t for t in plan.types if t.name == ontology.main), None):
+        type_ = f"{main.name}: {main.definition}"
+        many = await gather(
+            [_tells_apart(limited, type_, named[d], documents[d]) for d in new]
+        )
+        for document, is_many in zip(new, many, strict=True):
+            named[document] = named[document].model_copy(update={"many": is_many})
     support = find_support(ontology, where, found)
     mappings = {k: _placed(m, where) for k, m in mappings.items()}
     return Proposal(

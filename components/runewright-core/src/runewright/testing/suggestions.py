@@ -125,7 +125,7 @@ def suggest(
             Suggestion(
                 code="read_twice",
                 message=f"{len(seen) - stable} of {len(seen)} things are found in "
-                "only some runs: read each passage twice and join the results",
+                "only some runs: join more readings of each passage",
             )
         )
     return found
