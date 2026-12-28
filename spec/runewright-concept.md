@@ -1310,6 +1310,7 @@ OWL export is useful when a customer already works with OWL tools. It is written
 | The same thing in German and English stays two nodes. | The names are joined in the workbench. This part is not built. |
 | I marked the test passages, wrote the questions and made the decisions of the workshop myself. | A domain expert checks both before the numbers are used for a decision. |
 | One reading misses 3% to 29% of the marked things, depending on the group of passages. | A second reading finds more. The team uses the test questions to decide whether it is worth the cost. |
+| It is not tested whether a decision model such as Jev can remove wrong things when several readings are joined. | [Decision models](decision-models.md) has the analysis and a test. A vote between the readings needs no new model and is tested first. |
 | Tables are mapped wrongly, e.g. checklists. | A person confirms each mapping before the rows are loaded. |
 | Scanned pages with bad text lead to damaged names and lost tables. | The text quality check sends such pages to the vision model. This part is not built. |
 | Types depend partly on chance. The second discovery of the manuals gave a valid ontology again, but not exactly the same types. | The workshop sees the types that only some of the drafts have. |
