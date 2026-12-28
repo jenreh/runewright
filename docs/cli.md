@@ -260,7 +260,7 @@ The three files are:
 | `--model` | Name of the model. The default in the cloud is `anthropic:claude-haiku-5-5`, which needs `ANTHROPIC_API_KEY`. |
 | `--base-url` | Address of a local model with an OpenAI-compatible API |
 | `--runs` | Runs of the test, 3 by default. The measures are taken over all runs. |
-| `--readings` | Readings of each passage that one run joins, 2 by default. One reading misses many things, so each further one asks the model for what it missed. runic does the same with `gleaning_passes`, which is off by default: set it to one less than `--readings`, or the graph gets fewer things than the test shows. |
+| `--readings` | Readings of each passage that one run joins, 2 by default. One reading misses many things, so each further one asks the model for what it missed. runic does the same, by default also twice. If you change `--readings`, set `gleaning_passes` in runic to one less, or the graph gets other results than the test shows. |
 | `--half` | `improve` (default) or `confirm`. Use `confirm` only to check an improvement. |
 | `--report` | Writes the result as JSON |
 | `--baseline` | An earlier report, made with the same `--readings`. The test fails if recall or precision fell by more than 2 points. |

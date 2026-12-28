@@ -181,8 +181,11 @@ def test_a_local_model_sees_its_earlier_answer(local_server, tmp_path) -> None:
     url, seen = local_server
     model = StructuredModel(*build_model("local", "gemma", url), CallStore(tmp_path))
 
-    asyncio.run(model.ask("Read.", "P-1", Answer, 0, [Answer(word="valve")]))
+    asyncio.run(
+        model.ask("Read.", "P-1", Answer, 0, [(Answer(word="valve"), "What else?")])
+    )
 
     messages = [m for m in seen[0][1]["messages"] if m["role"] != "system"]
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
     assert json.loads(messages[1]["content"]) == {"word": "valve"}
+    assert messages[2]["content"] == "What else?"

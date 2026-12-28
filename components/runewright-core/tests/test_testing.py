@@ -104,6 +104,16 @@ def test_the_second_reading_asks_for_what_the_first_one_missed(
     assert answer.parts[0].args["entities"][0]["name"] == "P-1"
 
 
+def test_the_second_reading_names_the_things_without_a_relation(
+    test_files, fake, tmp_path
+) -> None:
+    fake.answers["P-1"] = {**fake.answers["P-1"], "relations": []}
+
+    _run(test_files, fake, tmp_path, runs=1, readings=2)
+
+    assert 'have no relation yet: "P-1", "R-2".' in fake.calls[1][1]
+
+
 def test_a_failed_second_reading_fails_the_test(test_files, fake) -> None:
     report = _joined(test_files, TakesTurns(fake.answers["P-1"], second_fails=True), 2)
 
@@ -126,6 +136,7 @@ def test_the_model_reads_the_ontology_and_the_passage(
     instructions, passage = fake.calls[0]
     assert "- LOCATED_IN: Machine -> Room." in instructions
     assert 'use the name "d1"' in instructions
+    assert "Copy one unbroken passage" in instructions
     assert passage == "<passage>\nPump P-1 stands in room R-2.\n</passage>"
 
 

@@ -72,34 +72,25 @@ def _refusal(exc: ModelHTTPError) -> str:
     return f"HTTP {exc.status_code}: {said or body}"
 
 
-# The text of runic, which asks the same way
-MISSED = (
-    "Read the same passage again and return only the things and relations that you "
-    "missed. Return empty lists if there is nothing new."
-)
 ANSWER_TOOL = "final_result"  # the name that Pydantic AI gives to an answer
 ATTEMPTS = 3  # for a request that gets no answer
 
 
 def _history(
-    text: str, earlier: Sequence[BaseModel], local: bool
+    text: str, earlier: Sequence[tuple[BaseModel, str]], local: bool
 ) -> list[ModelMessage]:
     """Return the conversation up to the last of the *earlier* answers."""
-    if local:
-        return [
-            message
-            for number, answer in enumerate(earlier)
-            for message in (
-                ModelRequest(parts=[UserPromptPart(MISSED if number else text)]),
-                ModelResponse(parts=[TextPart(answer.model_dump_json())]),
-            )
-        ]
     messages: list[ModelMessage] = []
-    for number, answer in enumerate(earlier):
+    questions = [text, *(question for _, question in earlier)]
+    for number, (answer, _) in enumerate(earlier):
+        messages.append(ModelRequest(parts=[UserPromptPart(questions[number])]))
+        if local:
+            messages.append(ModelResponse(parts=[TextPart(answer.model_dump_json())]))
+            continue
         id_ = f"answer_{number}"
+        call = ToolCallPart(ANSWER_TOOL, answer.model_dump(), id_)
         messages += [
-            ModelRequest(parts=[UserPromptPart(MISSED if number else text)]),
-            ModelResponse(parts=[ToolCallPart(ANSWER_TOOL, answer.model_dump(), id_)]),
+            ModelResponse(parts=[call]),
             ModelRequest(parts=[ToolReturnPart(ANSWER_TOOL, "Received.", id_)]),
         ]
     return messages
@@ -119,16 +110,16 @@ class StructuredModel:
         text: str,
         output_type: type[T],
         run: int,
-        earlier: Sequence[BaseModel] = (),
+        earlier: Sequence[tuple[BaseModel, str]] = (),
     ) -> T | None:
         """Return the answer, or ``None`` if it is invalid twice.
 
-        After *earlier* answers the model is asked for what they missed.
+        Each of the *earlier* answers comes with the question that follows it.
         """
         schema = output_type.model_json_schema()
         parts: list[Any] = [self.name, instructions, text, schema, run]
         if earlier:
-            parts += [MISSED, [answer.model_dump() for answer in earlier]]
+            parts.append([[a.model_dump(), question] for a, question in earlier])
         key = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
         if (stored := self._store.get(key)) is not None:
             try:
@@ -147,7 +138,7 @@ class StructuredModel:
         for attempt in range(1, ATTEMPTS + 1):
             try:
                 result = await agent.run(
-                    MISSED if earlier else text,
+                    earlier[-1][1] if earlier else text,
                     instructions=instructions,
                     message_history=_history(text, earlier, local),
                     model_settings={"timeout": LOCAL_TIMEOUT if local else TIMEOUT},

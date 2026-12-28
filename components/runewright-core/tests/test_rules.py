@@ -41,6 +41,17 @@ def test_an_invented_quote_drops_the_thing(data, write) -> None:
     assert (reading.quotes, reading.exact_quotes) == (1, 0)
 
 
+def test_an_almost_exact_quote_keeps_what_was_found(data, write) -> None:
+    """As in runic, but the measure still counts what the model copied exactly."""
+    things = [_thing("P-1", quote="Pump... stands"), BOTH[1]]
+
+    reading = _check(data, write, things, [_rel("P-1", "R-2", quote="stannds in room")])
+
+    assert [t.name for t in reading.things] == ["P-1", "R-2"]
+    assert (len(reading.relations), reading.refused) == (1, [])
+    assert (reading.quotes, reading.exact_quotes) == (3, 1)
+
+
 def test_what_is_found_again_counts_once(data, write) -> None:
     others = [_thing("r 2", "Other", "room R-2"), _thing("16 bar", "Other", "16 bar")]
     again = [_thing("p 1"), _rel("P 1", "r-2"), _rel("P-1", "nobody")]

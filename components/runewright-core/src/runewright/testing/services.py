@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from pydantic import BaseModel
+from runic.rag.adapters.ontology_extraction import ask_again
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology, output_model
@@ -35,7 +36,7 @@ class Model(Protocol):
         text: str,
         output_type: type[T],
         run: int,
-        earlier: Sequence[BaseModel] = (),
+        earlier: Sequence[tuple[BaseModel, str]] = (),
     ) -> T | None: ...
 
 
@@ -102,7 +103,7 @@ async def evaluate(
     """Test *ontology* with *model* on one half of the test set.
 
     Each run joins *readings* answers for a passage. Every further one is asked for
-    what the ones before missed, as runic does it with ``gleaning_passes``.
+    what the ones before missed, as runic does it.
     """
     _check_marks(ontology, evidence, testset)
     marked: list[Passage] = [p for p in testset.passages if p.half == half]
@@ -117,14 +118,16 @@ async def evaluate(
             name=record.document_id
         )
         task, text = instructions(ontology, subject), passage(record)
-        answers: list[BaseModel] = []
+        answers: list[Extraction] = []
+        earlier: list[tuple[BaseModel, str]] = []
         async with limit:
             while len(answers) < readings:
-                answer = await model.ask(task, text, output_type, run, answers)
+                answer = await model.ask(task, text, output_type, run, earlier)
                 if answer is None:
                     break
-                answers.append(answer)
-        found = _join([_extraction(a) for a in answers])
+                answers.append(_extraction(answer))
+                earlier.append((answer, ask_again(_join(answers))))
+        found = _join(answers)
         reading = check_extraction(ontology, record, subject, found, run)
         return reading if answers else None, len(answers) < readings
 
