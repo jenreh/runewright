@@ -8,7 +8,7 @@ from typing import Any
 
 from runewright.base import DomainModel
 from runewright.evidence import Evidence
-from runewright.reading.domain import Block, Note, Table, TitleBlock
+from runewright.reading.domain import Block, Box, Note, Table, TitleBlock
 
 ROOM_PATTERN = r"[A-Z]{1,2}-?\d{2,4}[a-z]?|\d{1,2}\.\d{2,3}[a-z]?"
 MAX_WORDS = 600  # a page with more running text is no drawing
@@ -65,12 +65,20 @@ class Grid(DomainModel):
     """A ruled table on a page."""
 
     rows: list[list[str]]
-    boxes: list[tuple[float, float, float, float]]  # one for each row
+    boxes: list[Box]  # one for each row, from top to bottom
 
     def holds(self, s: Segment, row: int) -> bool:
         x0, y0, x1, y1 = self.boxes[row]
         x, y = (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2
         return x0 <= x <= x1 and y0 <= y <= y1
+
+    @property
+    def box(self) -> Box:
+        return (*self.boxes[0][:2], *self.boxes[-1][2:])
+
+    def surrounds(self, s: Segment) -> bool:
+        x0, y0, x1, y1 = self.box
+        return x0 <= (s.x0 + s.x1) / 2 <= x1 and y0 <= (s.y0 + s.y1) / 2 <= y1
 
 
 class Page(DomainModel):
@@ -217,8 +225,12 @@ def drawing_blocks(page: Page, room_pattern: str) -> list[Block] | None:
     assembly = fields.get("title") or fields.get("drawing_number")
     for grid, listed in lists:
         rows = [grid.rows[i] for i in listed]
-        # Lines of the title block can cut empty columns into the list.
-        kept = [i for i in range(len(rows[0])) if any(r[i] for r in rows)]
+        # Lines of the title block can cut a column of the list into several.
+        kept = [
+            i
+            for i in range(len(rows[0]))
+            if any(r[i] and (not i or r[i] != r[i - 1]) for r in rows)
+        ]
         rows = [[r[i] for i in kept] for r in rows]
         if assembly:
             # The column links every position with what the drawing shows.

@@ -3,6 +3,7 @@
 import csv
 import re
 import zipfile
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
 from html.parser import HTMLParser
@@ -10,7 +11,6 @@ from pathlib import Path
 
 import docx
 import openpyxl
-import pypdfium2
 from docx.table import Table as WordTable
 
 from runewright.reading.docling import (
@@ -18,9 +18,18 @@ from runewright.reading.docling import (
     document_blocks,
     outline_of,
 )
-from runewright.reading.domain import Block, Heading, Note, Paragraph, Table
-from runewright.reading.drawings import ROOM_PATTERN, drawing_blocks
+from runewright.reading.domain import (
+    Block,
+    Figure,
+    Heading,
+    Note,
+    Paragraph,
+    Table,
+)
+from runewright.reading.drawings import ROOM_PATTERN, Grid, drawing_blocks
+from runewright.reading.grids import whole_words
 from runewright.reading.pdf import PDF_LIBRARY, PdfLibrary, drawing_pages
+from runewright.reading.pdf_pdfium import Part, sheets
 
 # A Word or Excel file is a zip archive, so a small file can unpack to very much.
 MAX_UNPACKED = 200_000_000
@@ -253,15 +262,26 @@ def read_excel(path: Path) -> Found:
 # ── PDF ────────────────────────────────────────────────────────────────────
 
 
+_SENTENCE_END = re.compile(r"[.!?:]$")
+_CAPTION = re.compile(r"(?:Tabelle|Table|Tab\.)\s*\d", re.IGNORECASE)
+
+
+def _shape(line: str) -> str:
+    return re.sub(r"\d+", "#", line)
+
+
 def _repeated(pages: list[list[str]]) -> set[str]:
     """Return the first and last lines that stand on most pages, without digits."""
     if len(pages) < 3:
         return set()
-    counts: dict[str, int] = {}
-    for lines in pages:
-        for line in {re.sub(r"\d+", "#", x) for x in [*lines[:1], *lines[-1:]]}:
-            counts[line] = counts.get(line, 0) + 1
+    counts = Counter(
+        shape for lines in pages for shape in {_shape(x) for x in _ends(lines)}
+    )
     return {line for line, n in counts.items() if n > len(pages) / 2}
+
+
+def _ends(lines: list[str]) -> list[str]:
+    return [*lines[:1], *lines[-1:]]
 
 
 def _drawings(
@@ -280,45 +300,80 @@ def read_pdf(
     room_pattern: str = ROOM_PATTERN,
     library: PdfLibrary = PDF_LIBRARY,
 ) -> Found:
-    drawings = _drawings(path, room_pattern, library)
-    with pypdfium2.PdfDocument(path) as document:
-        pages = [
-            []
-            if number in drawings
-            else [
-                x.strip()
-                for x in page.get_textpage().get_text_bounded().splitlines()
-                if x.strip()
-            ]
-            for number, page in enumerate(document, 1)
-        ]
-    repeated = _repeated(pages)
+    drawings, pages = _pages(path, room_pattern, library)
+    texts = [[part for part in page if isinstance(part, str)] for page in pages]
+    repeated = _repeated(texts)
     blocks: list[Block] = []
     notes: dict[str, str] = {}
     warnings = []
     if len(drawings) < len(pages):
-        warnings.append("tables are not recognized in PDF text, they are read as prose")
-    for number, lines in enumerate(pages, start=1):
+        warnings.append("tables without lines are read as prose")
+    for number, (parts, lines) in enumerate(zip(pages, texts, strict=True), start=1):
         if number in drawings:
             blocks += drawings[number]
             continue
-        if not lines:
+        if all(isinstance(part, Figure) for part in parts):
             warnings.append(f"page {number} has no text, it may be a scan")
-            continue
-        body = []
-        for position, line in enumerate(lines):
-            shape = re.sub(r"\d+", "#", line)
-            if position in {0, len(lines) - 1} and shape in repeated:
-                notes.setdefault(shape, line)
-            else:
-                body.append(line)
-        # A word that is divided at the end of a line is put together again.
-        text = re.sub(r"(\w)[-\u00ad\ufffe]\n(?=[a-zäöü])", r"\1", "\n".join(body))
-        if text:
-            blocks.append(Paragraph(text=" ".join(text.split()), page=number))
+        ends = [line for line in _ends(lines) if _shape(line) in repeated]
+        for line in ends:
+            notes.setdefault(_shape(line), line)
+        blocks += _text_blocks(_without(parts, ends), number)
     if notes:
         blocks.insert(0, Note(text="\n".join(notes.values()), page=1))
     return blocks, warnings
+
+
+def _pages(
+    path: Path, room_pattern: str, library: PdfLibrary
+) -> tuple[dict[int, list[Block]], list[list[Part]]]:
+    """Return the blocks of the drawings by page, and the parts of all other pages."""
+    is_other = library != PDF_LIBRARY
+    drawings = _drawings(path, room_pattern, library) if is_other else {}
+    pages: list[list[Part]] = []
+    for sheet in sheets(path):
+        page = None if is_other else sheet.drawing()
+        if page and (blocks := drawing_blocks(page, room_pattern)) is not None:
+            drawings[sheet.number] = blocks
+        pages.append([] if sheet.number in drawings else sheet.parts())
+    return drawings, pages
+
+
+def _without(parts: list[Part], ends: list[str]) -> list[Part]:
+    """Leave out the first and last line of a page if they are in *ends*."""
+    places = [i for i, part in enumerate(parts) if isinstance(part, str)]
+    left_out = {i for i in (places[:1] + places[-1:]) if parts[i] in ends}
+    return [part for i, part in enumerate(parts) if i not in left_out]
+
+
+def _text_blocks(parts: list[Part], page: int) -> list[Block]:
+    """Return the text between the tables as paragraphs, the tables and the figures."""
+    blocks: list[Block] = []
+    body: list[str] = []
+    figures: list[Block] = []
+
+    def close() -> None:
+        if text := whole_words("\n".join(body)):
+            blocks.append(Paragraph(text=text, page=page))
+        blocks.extend(figures)
+        body.clear()
+        figures.clear()
+
+    for part in parts:
+        match part:
+            case str():
+                if figures and (not body or _SENTENCE_END.search(body[-1])):
+                    close()
+                body.append(part)
+            case Figure():
+                figures.append(part.model_copy(update={"page": page}))
+            case Grid():
+                caption = body.pop() if body and _CAPTION.match(body[-1]) else ""
+                close()
+                blocks.append(
+                    Table(rows=part.rows, page=page, caption=caption, bbox=part.box)
+                )
+    close()
+    return blocks
 
 
 READERS: dict[str, Callable[[Path], Found]] = {

@@ -34,7 +34,10 @@ class ProfiledTable(DomainModel):
 
 
 def join_continued(blocks: list[Block]) -> list[Block]:
-    """Join tables that follow each other and have the same header."""
+    """Join tables that follow each other and have the same header.
+
+    A table with a caption of its own is another one.
+    """
     joined: list[Block] = []
     for block in blocks:
         last = joined[-1] if joined else None
@@ -42,9 +45,13 @@ def join_continued(blocks: list[Block]) -> list[Block]:
             isinstance(block, Table)
             and isinstance(last, Table)
             and block.rows[:1] == last.rows[:1]
+            and block.caption in {"", last.caption}
         ):
             rows = [*last.rows, *block.rows[1:]]
-            joined[-1] = last.model_copy(update={"rows": rows})
+            pages = last.pages or [last.page]
+            if block.page not in pages:
+                pages = [*pages, block.page]
+            joined[-1] = last.model_copy(update={"rows": rows, "pages": pages})
         else:
             joined.append(block)
     return joined

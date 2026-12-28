@@ -12,6 +12,10 @@ class ReadingError(Exception):
     """A path cannot be read."""
 
 
+type Box = tuple[float, float, float, float]
+"""Left, top, right and bottom in points, from the upper left of a page."""
+
+
 class Heading(DomainModel):
     level: int
     text: str
@@ -33,12 +37,22 @@ class Note(DomainModel):
 class Table(DomainModel):
     rows: list[list[str]]
     page: int | None = None
+    pages: list[int | None] = Field(default_factory=list)  # if it goes on after page
     caption: str = ""
     # Set for CSV files and spreadsheets, which runic can read again.
     sheet: str | None = None
     delimiter: str | None = None
     first_row: int | None = None  # of the file, counted from 1
     kind: Literal["table", "parts_list", "room_label"] = "table"
+    bbox: Box | None = None
+
+
+class Figure(DomainModel):
+    """A picture, a chart or a drawing. The text is its caption."""
+
+    text: str
+    page: int | None = None
+    bbox: Box
 
 
 class TitleBlock(DomainModel):
@@ -48,7 +62,7 @@ class TitleBlock(DomainModel):
     page: int | None = None
 
 
-type Block = Heading | Paragraph | Note | Table | TitleBlock
+type Block = Heading | Paragraph | Note | Table | Figure | TitleBlock
 
 
 class DocumentSummary(DomainModel):

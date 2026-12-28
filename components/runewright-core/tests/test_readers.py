@@ -143,7 +143,7 @@ def test_pdf_text_with_pages_and_repeated_headers(tmp_path) -> None:
     assert "chapter 1" in prose[0].text
     assert not any("ACME" in r.text or "Page 1" in r.text for r in prose)
     assert notes == ["ACME Manual\nPage 1"]
-    assert any("tables are not recognized" in w for w in result.warnings)
+    assert any("tables without lines are read as prose" in w for w in result.warnings)
 
 
 def test_pdf_warns_about_a_page_without_text(tmp_path) -> None:
