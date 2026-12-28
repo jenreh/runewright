@@ -15,15 +15,16 @@ classifiers = [
 ]
 
 dependencies = [
-    "appkit-auth>=2.1.0",
+    "appkit-auth>=2.1.2",
     "appkit-commons[azure,cli]>=2.1.0",
-    "appkit-user>=2.1.0",
+    "appkit-user>=2.1.2",
     "appkit-mantine>=1.25.0",
     "psycopg[binary,pool]>=3.3.10",
     "reflex>=0.12.1.post1",
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
     "runic-py>=0.10.0",
+    "runewright-projects",
     "runewright-ui",
     "runewright-core",
     "runewright-cli",
@@ -31,6 +32,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "aiosqlite==0.22.1",
     "betterleaks==2.0.3",
     "bump-my-version==1.9.0",
     "git-cliff==2.14.2",
@@ -74,6 +76,7 @@ override-dependencies = ["typer>=0.29.5"]
 members = ["components/*"]
 
 [tool.uv.sources]
+runewright-projects = { workspace = true }
 runewright-ui = { workspace = true }
 runewright-core = { workspace = true }
 runewright-cli = { workspace = true }
