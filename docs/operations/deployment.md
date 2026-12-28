@@ -14,7 +14,7 @@ You need Docker and a file `.env.docker`. It must contain `POSTGRES_PASSWORD`, `
 task docker:test
 ```
 
-This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports.
+This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports. Two volumes keep the data: `runewright-postgres19-data` has the database, and `runewright-documents` has the uploaded files.
 
 ## What happens at the start
 
@@ -38,4 +38,5 @@ Go through the list in [SECURITY.md](https://github.com/jenreh/runewright/blob/m
 
 - A proxy in front of the app must handle the encrypted connection. Do not make the port of the app public.
 - `FORWARDED_ALLOW_IPS` must contain the addresses of the proxy.
-- The database needs a backup. The repository contains no script for it.
+- The folder `/data/documents` needs a volume. It has the files that people upload, and without a volume they are gone when the container is replaced. If several servers run the app, all of them need the same folder.
+- The database and this folder need a backup, taken at the same time. The repository contains no script for it.

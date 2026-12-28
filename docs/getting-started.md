@@ -14,14 +14,15 @@ The app needs Postgres and a `.env` file. `task init` creates the file. Set the 
 
 ```bash
 uv run appkit-auth init-db
+task db:upgrade
 task admin:bootstrap
 task run
 ```
 
 AppKit Auth maintains its own authentication tables and upgrades them when the
 app starts. `appkit-auth init-db` prepares them before the administrator is
-created. Project-specific migrations, if any, can be applied with
-`task db:upgrade`.
+created. `task db:upgrade` creates the tables of Runewright, e.g., for projects.
+Run it again after each update of the code.
 
 If an existing database has an `alembic_version` entry for `appkit_user`,
 `appkit_user_1_18`, or `appkit_auth_2_0`, its project migration history must
@@ -34,6 +35,10 @@ check for other project revisions before changing its recorded revision.
 task test
 task lint
 ```
+
+`task test:browser` starts the app as in production, with an empty database in
+Docker, and tests it in Google Chrome. It needs Docker and Chrome, takes about half
+a minute, and does not use your `.env` or your database.
 
 ## Write documentation
 

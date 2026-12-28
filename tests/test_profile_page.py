@@ -6,7 +6,6 @@ import reflex as rx
 from reflex_base.registry import RegistrationContext
 
 from app.app import app  # noqa: F401
-from app.components.navbar import app_navbar
 from app.pages.profile import profile_view
 
 
@@ -34,7 +33,3 @@ def test_the_profile_has_a_title_and_manages_passkeys() -> None:
 
     assert '"Profil"' in str(view)
     assert PasskeyProfileState.load_passkeys in loaded
-
-
-def test_the_navigation_leads_to_the_profile() -> None:
-    assert "/profile" in str(app_navbar())

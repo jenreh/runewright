@@ -21,6 +21,8 @@ services:
       # uv, npm and bun downloads, shared with the images that run as the same user
       - uv-cache:/cache/uv
       - npm-cache:/cache/npm
+      # The uploaded documents, which must survive a new image
+      - documents:/data/documents
     ports:
       - "127.0.0.1:8080:8080"
     security_opt:
@@ -89,6 +91,8 @@ volumes:
     name: app-npm-cache-uid10001
   postgres-data:
     name: runewright-postgres19-data
+  documents:
+    name: runewright-documents
 networks:
   runewright-network:
     driver: bridge

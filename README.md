@@ -45,7 +45,8 @@ See [the command line](docs/cli.md) and the [build phases](docs/development/phas
 
 Run `task` to list all commands. `Taskfile.dist.yml` only includes the files in
 `taskfiles/`, where the tasks live. `task test` and `task lint` check the whole project,
-including the packages in `components/`.
+including the packages in `components/`. `task test:browser` tests the app in Chrome and
+needs Docker.
 
 Some taskfiles can be included more than once, each time under another name and with
 other variables. This way a second component, image or environment needs no copied tasks:

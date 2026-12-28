@@ -25,6 +25,11 @@ app:
     max_overflow: 30 # change only when needed
     echo: False # Set to True to enable SQL logging
 
+  documents:
+    folder: .runewright/documents # must stay when the app is updated, see the docs
+    max_megabytes: 100 # for one file
+    max_files: 500 # for one project
+
   authentication:
     session_timeout: 25 # minutes
     auth_token_refresh_delta: 10 # minutes

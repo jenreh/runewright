@@ -27,7 +27,7 @@ This document says which screens the app has, what a person can do there and in 
 | UI spec | Which screens exist, and how are they built? |
 | Design system | How do the screens look? |
 
-The screens are drawn on 14 boards on the [canvas](https://claude.ai/artifact/3HUWThU8txK4kjwWXvxdzq). The canvas is private, so only its owner can open the link. The boards show examples. If a board and this document differ, this document is right.
+The screens are drawn on 14 boards on the [canvas](https://claude.ai/artifact/3HUWThU8txK4kjwWXvxdzq). The canvas is private, so only its owner can open the link. The app must look exactly like the boards. If a board and this document differ in how something looks, the board is right. The data on the boards are examples.
 
 ### What the UI has to achieve
 
@@ -77,8 +77,8 @@ An administrator of the app creates the accounts. The template already has a pag
 | Address | Screen | Access |
 |---|---|---|
 | `/projects` | Projects | signed in |
-| `/p/[project_slug]/workbench` | Workbench | member |
 | `/p/[project_slug]/documents` | Documents | member |
+| `/p/[project_slug]/workbench` | Workbench | member |
 | `/p/[project_slug]/ontology` | Ontology | member |
 | `/p/[project_slug]/decisions` | Decisions | member |
 | `/p/[project_slug]/runs` and `/p/[project_slug]/runs/[run_id]` | Runs and one run | member |
@@ -97,8 +97,8 @@ The place inside a page is also part of the address, e.g., `/p/sick/workbench?do
 
 ```text
 +--------------------------------------------------------------------------+
-| Logo  Project v   Workbench Documents Ontology Decisions(3) Runs   2 here |  60 px
-|                                                             Share   (JK) |
+| Logo Runewright  Project v  Documents Workbench Ontology Decisions(3) Runs |  60 px
+|                                         (AR)(TB) 2 others here  Share (JK) |
 +--------------------------------------------------------------------------+
 |                                                                          |
 |  Content of the page                                                     |
@@ -111,7 +111,8 @@ The place inside a page is also part of the address, e.g., `/p/sick/workbench?do
 - The header and the process dock are the same on all pages of a project. They keep their state when a person changes the page.
 - The project switch shows the last five projects and a search.
 - The number next to "Decisions" is the number of open decisions.
-- "2 here" shows who has this project open now. A click shows on which page they are.
+- "2 others here" shows who else has this project open now. A click shows on which page they are. It is hidden if nobody else is here.
+- "Share" is only there for owners, and "Start a run" only for editors and owners.
 - The process dock has six states. The design system describes them.
 - The workshop and the shared link have their own frame without tabs and without the process dock.
 
@@ -141,17 +142,18 @@ These rules apply to all screens:
 
 **Parts**
 
-- One card for each project with a small picture of its ontology, the number of documents and types, the state and the last test result, e.g., "64 of 67 questions right, 7 more than text search alone".
+- One card for each project with a small picture of its ontology, the number of documents and types, the members, the state and the last test result, e.g., "64 of 67 questions right, 7 more than text search alone". The whole card leads to the project. Before there is an ontology, the picture shows one dashed circle for each question.
 - "Waiting for you" lists open decisions and stopped runs of all projects.
-- "Your team" shows the members and their roles.
-- "Start with a question" creates a project.
+- "Your team" shows each person of the projects once, with the last news: what they have open now, or when they joined.
+- "Start with a question" is a card with a field for questions. It shows the last two questions and how many are still missing.
+- "Invite people" is in the header.
 
 **Actions**
 
-- Create a project. The person enters a name, a first question that the ontology has to answer, the languages and the profile (cloud or local).
+- Create a project. The person adds at least five questions that the finished system has to answer. Then "Create project" appears, and a dialog asks for the name, the languages and the profile (cloud or local). The questions can be corrected there.
 - With the cloud profile, the page names the provider that receives the documents. The person must confirm that the customer has agreed. Without this, the project cannot be created.
-- Invite people and change their role.
-- Delete a project. The dialog names everything that will be removed, and the person types the name of the project.
+- Invite people and change their role, in the dialog behind "Invite people".
+- Delete a project, also from the dialog "Invite people". The dialog names everything that will be removed, and the person types the name of the project.
 
 **Done when**
 
@@ -165,27 +167,30 @@ These rules apply to all screens:
 
 **Parts**
 
-- List with name, type, pages, number of records, state and page map. The page map has one bar for each page. A higher bar means that more was found there.
+- List with name, type, pages, number of tables and figures, state and page map. The page map has one bar for each page and at most 100 bars. In a longer document a bar shows the average of several pages, and a click still opens every single page. A higher bar means that more was found there. A PDF file without tables and figures shows the number of passages instead, because the program does not find tables without lines. A name has at most two lines, and a popover shows all of it.
 - Subject of each document, which is the device or topic that it is about.
-- Filter "To check" for pages with bad text, tables that were not read and pictures without a text.
-- Preview on the right with two views. "Page" shows the original, and "As read" shows what the program has read.
+- Filter "To check" for documents with empty pages, documents without text and files that were not read. PowerPoint files and images can be previewed, but their text is not read yet. Bad text on a scan is not recognized yet.
+- Preview on the right with two views. "Page" shows the original, and "As read" shows what the program has read on the open page. In "Page", the reader scrolls through all pages of a PDF file and all slides. The address, the page map and the small pictures follow.
+- Small pictures of all pages beside the preview. They scroll on their own and show whether a page has text, tables or figures.
 - Upload with a button or by dropping files.
 
 **Actions**
 
 - Upload PDF, Word, PowerPoint, Excel, CSV, HTML and images.
 - Confirm or correct the subject of a document.
+- Open a document with a click anywhere in its row. The buttons, the menu and the page map in the row keep their own actions.
 - Open a page from the page map.
-- Open the same page in the workbench.
-- Read a single document again.
-- Delete a document. The dialog says how many facts and corrections are lost.
+- Open the same page in the workbench. This comes with the workbench in U4.
+- Read a single document again, for example after the program has learned to find more. What was found before stays until the new result is there, and a confirmed subject is kept.
+- Delete a document. A dialog says what gets lost.
+- Delete a document. The dialog says how many records are lost, and later also how many facts and corrections.
 
 **States of a document**
 
 | State | Meaning |
 |---|---|
 | Waiting | It is uploaded, but not read. |
-| Reading | A run is reading it. |
+| Reading | The server is reading it. This begins after the upload and needs no model. |
 | Read | All pages are read. |
 | To check | At least one page has a problem. |
 | Failed | The file cannot be opened. The reason is shown. |
@@ -434,9 +439,9 @@ The five kinds of questions are in section 10 of the concept.
 
 ## 5. Data that the UI needs
 
-The UI does not read files or tables itself. It uses interfaces, and each interface can have more than one implementation. We can therefore build screens before the core is finished.
+A page does not read files or tables itself. It calls the service of a package, and the service checks the role of the person. `ProjectService` and `DocumentService` exist. The others follow with their steps.
 
-| Interface | Methods in words | Comes from |
+| Service | Methods in words | Comes from |
 |---|---|---|
 | Projects | List, create, delete, members, roles | app |
 | Documents | List, upload, state, file, page text, records of a page with their places | `reading` |
@@ -448,12 +453,7 @@ The UI does not read files or tables itself. It uses interfaces, and each interf
 | Questions | Ask, ask with a draft, test questions, results | `testing` and runic |
 | Sharing | Create a link, close it, content for a link, visits | app |
 
-There are two first implementations:
-
-- **Example data.** It uses the invented pump station from `examples`. All tests use it, and it can be in the repository.
-- **Results of the prototype.** It reads the folders in `prototype/runs`, e.g., `graph.json` and `evidence.jsonl`. This folder contains text of customers, so it stays on the machine and is never part of the repository or a build.
-
-The core package does not exist yet. The interfaces for reading are enough for the first steps of the build plan.
+All tests use invented data. The folders in `prototype/runs` contain text of customers, so they stay on the machine and are never part of the repository or a build.
 
 ### What the core has to deliver
 
@@ -480,25 +480,19 @@ components/
     design/                  colors, sizes, theme, icons, page /design
     kit/                     general components
     texts/                   texts in English and German
-    graph_canvas/            graph: Python model and one JSX file
-    page_preview/            preview of the documents
-    projects/                one folder for each feature, with
-    documents/                 page.py, state.py, model.py
-    workbench/
-    ontology/
-    decisions/
-    runs/
-    workshop/
-    sharing/
-    shell/                   header, tabs, process dock
-    ports.py                 the interfaces of section 5
-    adapters/                example data, results of the prototype, core
+  runewright-projects/       projects, members and roles
+  runewright-documents/      documents: upload, reading, list and preview
+  runewright-.../            one package for each further feature
 ```
 
-- `model.py` contains functions without Reflex, e.g., which circles are visible. They are easy to test.
-- `state.py` contains the Reflex state. It calls the interfaces and holds only what the page shows.
-- `page.py` contains the components.
-- A feature never imports another feature. Shared parts are in `kit`, `graph_canvas` or `page_preview`.
+The app has the frame, which is the header, the tabs and the process dock. Each package of a feature has the same parts:
+
+- `backend/` contains tables, rules and functions without Reflex, e.g., how high the bars of a page map are. They are easy to test.
+- `state/` contains the Reflex state. It calls the service and holds only what the page shows.
+- `components/` contains the parts of the page.
+- `pages.py` has a function that adds the page. The app gives it the frame.
+
+A package may use `runewright-ui` and `runewright-projects`, because every feature belongs to a project. Other packages do not import each other. The app connects them, e.g., it tells `runewright-projects` how to count the documents.
 
 ### Graph
 
@@ -515,11 +509,12 @@ A canvas is only one picture for the browser. A person cannot reach the circles 
 
 ### Preview of documents
 
-The preview of mail-archive fits well, and we take it over. It shows PDF, Word, Excel and PowerPoint in the browser and loads nothing from other servers. These parts are new:
+The preview uses the same libraries as mail-archive. It shows PDF, Word, Excel and PowerPoint in the browser and loads nothing from other servers. A PDF is drawn page by page as a picture, and only the pages near the visible one are drawn, so a long document stays fast. The drawing happens in the background (a web worker), so the page still reacts while a large drawing takes its time. A picture that an Office file only links to stays empty. These parts follow with the workbench in U4:
 
 - Marks over the words. The PDF component gives the size and scale of each page, so our own layer can lie above it.
 - Selecting words on the page to use them as a source. The PDF component has a function for the selected text and its place.
-- "As read", which we draw ourselves from the evidence records.
+
+"As read" shows the evidence records of a page. We draw it ourselves.
 
 mail-archive uses version 2.15.0 of the PDF component, and the newest version is 3.10.0. We begin with 2.15.0, because it is tested there. An update is a separate step.
 
@@ -532,6 +527,8 @@ GET /api/projects/{project_slug}/documents/{document_id}/file
 ```
 
 Reflex does not protect REST routes by itself. The route therefore needs `RequiredSession` and checks the membership.
+
+The files are in the folder `app.documents.folder`, with the id of the project and the document as their path. A file is read by a separate process without settings and passwords, because a file can be made to attack its reader. The database keeps the state of the reading, so another server continues if one stops.
 
 ### Runs
 
@@ -614,7 +611,7 @@ Each step ends with something that a person can use. A step gets its own branch,
 | U9 | Workshop and shared link | U8 | 4 |
 | U10 | Final checks | all | 4 |
 
-U1 to U4 need nothing from the core, because they can use the results of the prototype. After U4, the team can already look at the results of the three document sets in the app. The steps U6 to U8 do not depend on each other.
+U1 to U3 are done. The steps U6 to U8 do not depend on each other.
 
 ### U1. Design system
 
@@ -634,11 +631,13 @@ U1 to U4 need nothing from the core, because they can use the results of the pro
 
 ### U3. Documents and preview
 
-**Content.** Upload, list, page map, preview with "Page" and "As read", REST route for files, and both first implementations of the interface.
+**Content.** Upload, list, page map, preview with "Page" and "As read", REST route for files, and reading in the background.
 
 **First tests.** The file route rejects a request without a session and a request from another project. A program file with the ending `.pdf` is rejected.
 
-**Done when** section 4.2 is complete, except for reading a document again. This follows in U5.
+**Done when** section 4.2 is complete, except for opening a page in the workbench. This follows in U4.
+
+**Result.** The first page of a PDF file with 20 MB is visible after 0.8 seconds. The goal is 2 seconds.
 
 ### U4. Workbench for reading
 
@@ -650,7 +649,7 @@ U1 to U4 need nothing from the core, because they can use the results of the pro
 
 ### U5. Runs and process dock
 
-**Content.** Table of jobs, worker process, all states of the dock, page Runs, dialog "New analysis" and reading a document again.
+**Content.** Table of jobs, worker process, all states of the dock, page Runs, and dialog "New analysis".
 
 **First tests.** Two workers never take the same job. A stopped worker is replaced. The cost limit stops a run after the current page.
 
@@ -697,10 +696,10 @@ U1 to U4 need nothing from the core, because they can use the results of the pro
 ### How to work on a step
 
 1. Write the first tests and see them fail.
-2. Build the functions in `model.py`, then the state, then the page.
+2. Build `backend/`, then `state/`, then `components/`.
 3. Add new components to `/design`.
 4. Run `task test` and `task lint`.
-5. Look at the page in the browser with the example data and with the results of the prototype.
+5. Look at the page in the browser with invented data.
 6. Compare the page with its board and with the list "Done when".
 7. Update the documentation.
 
@@ -710,14 +709,14 @@ U1 to U4 need nothing from the core, because they can use the results of the pro
 |---|---|---|
 | Functions | Choice of circles, places, texts, effect of a change | with `task test` |
 | State | Each event with the right role, the wrong role and without membership | with `task test` |
-| Interfaces | Each implementation passes the same tests | with `task test` |
+| Services | Each method with the right role, the wrong role and without membership | with `task test` |
 | Routes | Access to files and to the shared link | with `task test` |
 | Design | Tokens, contrast, no color values in pages, no outside servers | with `task test` |
 | Browser | One path for each screen with the example data | before a merge |
 | Accessibility | Automatic check of each page, and by hand with the keyboard | before a merge, by hand in U10 |
 
 - The coverage stays at 80% or more, as in the rest of the project.
-- The tool for the browser tests is chosen in U2, because U2 has the first page with example data. The project has none today.
+- The browser tests use Playwright with pytest (`pytest-playwright`) and the installed Google Chrome. `task test:browser` starts the app as in production, with an empty database in Docker. The CI does not run them yet.
 - A test never calls a language model. The answers of the model are stored examples.
 - A test that lists all events and routes fails if one of them has no check of the membership. It has a short list of exceptions for the public page.
 
@@ -727,14 +726,22 @@ U1 to U4 need nothing from the core, because they can use the results of the pro
 |---|---|---|
 | O1 | Do the three roles fit, and may only an owner share and release? | Yes, because these two actions give something to the outside. |
 | O2 | How does a customer open the link if the project runs only on your own machines? | Version 1 has shared links only on a server that the customer can reach. For local projects, the content could be saved as one file. |
-| O3 | Do Runewright and mail-archive share the preview as a package? | First a copy. A shared package makes sense when both use the same version. |
+| O3 | Do Runewright and mail-archive share the preview as a package? | Not now. Both use the same libraries, but Runewright needs marks and its own look. |
 | O4 | May a customer comment on the shared link? | Not in version 1. Answers belong in the workshop, where they are logged with the people present. |
 
 ## 12. Differences from the concept and the boards
 
 | Topic | Concept or board | This document |
 |---|---|---|
-| Colors, sizes and fonts | The boards have more sizes and some weak contrasts. | The design system has the new values. |
+| Colors, sizes and fonts | The boards have some weak contrasts. | The app has the values of the boards. The design system names the weak spots. |
+| Name, languages and profile of a new project | The boards show only the questions. | A dialog after the fifth question asks for them. |
+| Order of the tabs | The boards begin with "Workbench". | "Documents" is first, because a project begins with its documents. |
+| Deleting a project | It is not on the boards. | In the dialog "Invite people", only for owners. |
+| Subject and end of a document | The board shows only the state. | A button "Confirm the subject" in the row. "Correct the subject", "Read again" and "Delete the document" are in a menu, which is in the row and in the preview. All of this is only for editors and owners. |
+| Small pictures of the pages | The board shows five pages. | All pages are there, and the list scrolls. |
+| Page in the preview | The board shows one page. | All pages stand one below the other and scroll. |
+| Long names of documents | The boards have only short names. | Two lines, and a popover with the whole name. |
+| Sheets of an Excel file | They are not on the boards. | One button for each sheet above the table. |
 | Many things on a page | The boards show pages with few things. | At most 40 circles, and the rest is grouped. |
 | Roles | The boards show only "Invite people". | Three roles for each project. |
 | Drawing a relation | The boards use dragging or two clicks. | Also the list view, which works with the keyboard. |

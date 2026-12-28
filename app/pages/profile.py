@@ -6,7 +6,7 @@ from appkit_user.authentication.templates import authenticated_page
 from appkit_user.user_management.components.user_profile import user_profile_view
 from runewright_ui.texts import text
 
-from app.components.templates import app_layout
+from app.components.frame import app_frame
 
 
 def profile_view() -> rx.Component:
@@ -21,7 +21,7 @@ def profile_view() -> rx.Component:
 
 
 @authenticated_page(
-    route="/profile", title=text("profile.title", "de"), template=app_layout
+    route="/profile", title=text("profile.title", "de"), template=app_frame
 )
 def profile_page() -> rx.Component:
     return profile_view()

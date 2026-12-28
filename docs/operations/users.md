@@ -1,5 +1,5 @@
 ---
-sources: [app/bootstrap_admin.py, app/pages/users.py, app/roles.py, app/app.py]
+sources: [app/bootstrap_admin.py, app/pages/users.py, app/roles.py, app/app.py, components/runewright-projects/src/runewright_projects/backend, components/runewright-documents/src/runewright_documents/backend/services.py]
 ---
 
 # Users and roles
@@ -53,6 +53,24 @@ After a password sign-in, the app suggests setting up a passkey.
 
 Passkeys need HTTPS, or HTTP on `localhost`. With another address, the app starts without them and writes a warning to the log. See [passkey settings](configuration.md#passkeys).
 
-## Roles
+## Roles in a project
+
+Each person sees only the projects of which they are a member. An administrator has no
+special rights in a project.
+
+| Role | May do |
+|---|---|
+| Reader | Open the project, see its members, and look at its documents |
+| Editor | Also upload documents, correct what they are about, and delete them. Later, an editor also changes the ontology. |
+| Owner | Also invite and remove people, change their roles, and delete the project |
+
+The person who creates a project is its owner. To invite someone, open `/projects`,
+click "Invite people" in the header, choose the project, and enter the email address of
+their account. The app sends no email, and the person needs an [account](#add-a-user) first.
+
+A project always keeps at least one owner. Before you delete the account of a person,
+make somebody else the owner of their projects. Otherwise nobody can manage them.
+
+## Roles of an account
 
 `app/roles.py` contains the roles that an administrator can give to a user. Today there is one, "Projektmanager". No page checks this role yet, so it has no effect. The [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md#2-people-and-rights) describes the planned rights.

@@ -4,6 +4,7 @@ from appkit_commons.middleware import (
     SecurityHeadersMiddleware,
     trusted_proxy_hosts_from_env,
 )
+from appkit_commons.registry import service_registry
 from appkit_user.authentication import add_session_guard, install_session_filter
 from appkit_user.authentication.pages import (  # noqa: F401
     azure_oauth_callback_page,
@@ -15,14 +16,25 @@ from appkit_user.user_management.pages import (
     create_password_reset_request_page,
     create_welcome_page,
 )
+from fastapi import FastAPI
+from runewright_documents import DocumentFiles, DocumentService, document_repo
+from runewright_documents.api import router as documents_router
+from runewright_documents.pages import create_documents_page
+from runewright_projects import ProjectService
+from runewright_projects.pages import create_projects_page
 from runewright_ui.design.theme import set_runewright_theme
 from starlette.types import ASGIApp
 
-from app.components.templates import app_layout, public_layout
+from app.components.frame import app_frame, project_frame
+from app.components.templates import public_layout
+from app.configuration import configure
+from app.navigation import Tab
 from app.pages.design import add_design_page
 from app.pages.login import login_page  # noqa: F401
 from app.pages.profile import profile_page  # noqa: F401
+from app.pages.project_tabs import add_unbuilt_pages
 from app.pages.users import users_page  # noqa: F401
+from app.states.frame_state import FrameState
 from app.styles import base_stylesheets
 
 create_password_reset_request_page(public_layout)
@@ -30,23 +42,34 @@ create_password_reset_confirm_page(public_layout)
 # Users who wait for an admin to approve their account are sent here.
 create_welcome_page(public_layout)
 add_design_page()
-
-
-@authenticated_page(
-    route="/index",
-    title="ProjectKit",
-    description="The ProjectKit Homepage",
-    template=app_layout,
+# appkit sends a person to "/" after signing in.
+authenticated_page(
+    route="/",
+    # ty takes the event for a plain method.
+    on_load=rx.redirect("/projects"),  # ty: ignore[invalid-argument-type]
+)(rx.fragment)
+create_projects_page(app_frame)
+create_documents_page(
+    project_frame(Tab.DOCUMENTS),
+    on_load=FrameState.refresh,
+    max_bytes=configure().app.documents.max_bytes,
 )
-def index() -> rx.Component:
-    return rx.container(
-        rx.vstack(
-            rx.heading("Welcome to ProjectKit!", size="9"),
-            spacing="2",
-            justify="center",
-            margin_top="0",
-        ),
+add_unbuilt_pages()
+
+
+def _initialize_services() -> None:
+    """Register the services in the order in which they need each other."""
+    settings = configure().app.documents
+    files = DocumentFiles(settings.folder, settings.max_bytes)
+    projects = ProjectService(
+        before_delete=files.delete_project,
+        count_documents=document_repo.count_by_project,
     )
+    service_registry().register(projects)
+    service_registry().register(DocumentService(files, max_files=settings.max_files))
+
+
+_initialize_services()
 
 
 def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
@@ -60,10 +83,13 @@ def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
 # The theme goes into the provider around every page, so it is set before the app.
 set_runewright_theme()
 
+api = FastAPI()
+api.include_router(documents_router)
+
 app = rx.App(
     stylesheets=base_stylesheets,
     # The session guard sits inside the scheme correction, so it already sees the
     # corrected scheme when it issues a redirect.
-    api_transformer=[add_session_guard, add_https_middleware],
+    api_transformer=[api, add_session_guard, add_https_middleware],
 )
 install_session_filter(app)

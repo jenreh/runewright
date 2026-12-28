@@ -6,6 +6,12 @@
     "export": "react-router build"
   },
   "dependencies": {
+    "@embedpdf/engines": "2.15.0",
+    "@embedpdf/models": "2.15.0",
+    "@embedpdf/pdfium": "2.15.0",
+    "@extend-ai/react-docx": "0.9.1",
+    "@extend-ai/react-pptx": "0.2.0",
+    "@extend-ai/react-xlsx": "0.16.3",
     "@fontsource-variable/geist-mono": "6.0.0",
     "@fontsource-variable/hanken-grotesk": "6.0.0",
     "@mantine/core": "9.9.0",
@@ -19,6 +25,7 @@
     "mergician": "v2.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-dropzone": "17.0.0",
     "react-error-boundary": "6.1.6",
     "react-helmet": "6.1.0",
     "react-router": "8.5.5",

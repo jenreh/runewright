@@ -16,6 +16,9 @@ app:
   database:
     ssl_mode: require # use verify-full once the server CA is available
 
+  documents:
+    folder: /data/documents # mount a volume here that has a backup
+
   authentication:
     server_url: secret:run-server-endpoint
     server_port: 0 # already part of run-server-endpoint

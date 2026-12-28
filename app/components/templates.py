@@ -1,21 +1,10 @@
-"""Page layouts of the app."""
+"""The layout of the pages without a session. The others use ``app_frame``."""
 
 from collections.abc import Callable
 
 import appkit_mantine as mn
 import reflex as rx
 from reflex.event import EventType
-
-from app.components.navbar import app_navbar
-
-
-def app_layout(content: rx.Component) -> rx.Component:
-    """Layout of the signed-in pages: navigation on the left, content beside it."""
-    return mn.app_shell(
-        mn.app_shell.navbar(app_navbar()),
-        mn.app_shell.main(content),
-        navbar={"width": 250, "breakpoint": "sm"},
-    )
 
 
 def public_layout(
