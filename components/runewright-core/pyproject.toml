@@ -1,7 +1,7 @@
 [project]
 name = "runewright-core"
 version = "0.0.1"
-description = "The core of Runewright: ontology files and the command line."
+description = "The core of Runewright: ontology files, reading, proposing and testing."
 readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "MIT" }
@@ -16,11 +16,7 @@ dependencies = [
     "python-docx>=1.2.0",
     "pyyaml>=6.0.5",
     "runic-py[graphrag]>=0.9.1",
-    "typer>=0.29.5",
 ]
-
-[project.scripts]
-runewright = "runewright.cli:app"
 
 [project.optional-dependencies]
 pymupdf = [

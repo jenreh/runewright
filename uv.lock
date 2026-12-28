@@ -19,6 +19,7 @@ resolution-markers = [
 [manifest]
 members = [
     "runewright",
+    "runewright-cli",
     "runewright-core",
     "runewright-ui",
 ]
@@ -3392,6 +3393,7 @@ dependencies = [
     { name = "appkit-user" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "reflex" },
+    { name = "runewright-cli" },
     { name = "runewright-core" },
     { name = "runewright-ui" },
     { name = "runic-py" },
@@ -3424,6 +3426,7 @@ requires-dist = [
     { name = "appkit-user", specifier = ">=2.0.1" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-cli", editable = "components/runewright-cli" },
     { name = "runewright-core", editable = "components/runewright-core" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
     { name = "runic-py", specifier = ">=0.10.0" },
@@ -3448,6 +3451,21 @@ dev = [
 ]
 
 [[package]]
+name = "runewright-cli"
+version = "0.0.1"
+source = { editable = "components/runewright-cli" }
+dependencies = [
+    { name = "runewright-core" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "typer", specifier = ">=0.29.5" },
+]
+
+[[package]]
 name = "runewright-core"
 version = "0.0.1"
 source = { editable = "components/runewright-core" }
@@ -3460,7 +3478,6 @@ dependencies = [
     { name = "python-docx" },
     { name = "pyyaml" },
     { name = "runic-py", extra = ["graphrag"] },
-    { name = "typer" },
 ]
 
 [package.optional-dependencies]
@@ -3485,7 +3502,6 @@ requires-dist = [
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "runic-py", extras = ["graphrag"], specifier = ">=0.9.1" },
-    { name = "typer", specifier = ">=0.29.5" },
 ]
 provides-extras = ["pymupdf", "docling"]
 

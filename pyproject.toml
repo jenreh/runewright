@@ -26,6 +26,7 @@ dependencies = [
     "runic-py>=0.10.0",
     "runewright-ui",
     "runewright-core",
+    "runewright-cli",
 ]
 
 [dependency-groups]
@@ -46,7 +47,6 @@ dev = [
 ]
 
 [project.scripts]
-# runewright = "runewright.cli.main:app"
 # runewright-mcp = "runewright.mcp_server.server:main"
 
 [project.urls]
@@ -76,6 +76,7 @@ members = ["components/*"]
 [tool.uv.sources]
 runewright-ui = { workspace = true }
 runewright-core = { workspace = true }
+runewright-cli = { workspace = true }
 
 [tool.bumpversion]
 commit = false

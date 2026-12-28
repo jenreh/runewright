@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-
 from runewright.correcting.domain import (
     Action,
     Correction,

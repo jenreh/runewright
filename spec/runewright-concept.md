@@ -1234,7 +1234,7 @@ flowchart TB
         CR[correcting]
         EX[exporting]
     end
-    CLI[Command line] --> core
+    CLI[runewright-cli] --> core
     app --> core
     RD --> DOC[Docling, Polars]
     core --> LLM[Pydantic AI: Haiku, Gemma 4, Inkling 2 Mini]
@@ -1255,14 +1255,14 @@ runewright/
     correcting/      corrections by hand, finding facts again
     exporting/       runic, OWL
     models/          profiles, calls, cache
-    cli.py
+  components/runewright-cli/src/runewright_cli/
   components/runewright-ui/src/runewright_ui/
     workbench/  workshop/  sharing/  graph_canvas/  and others, see the UI spec
   app/               starts the app and connects the packages
   examples/  probes/  spec/
 ```
 
-- `runewright-core` has no user interface and runs from the command line, so data scientists can use it in notebooks and pipelines.
+- `runewright-core` has no user interface. `runewright-cli` runs it from the command line, so data scientists can use it in notebooks and pipelines.
 - Each folder in the core is one feature with its own models and its own access to storage. `ontology` depends on none of the others.
 - Evidence, runs, test results, decisions and corrections are stored through appkit-commons in SQLite or PostgreSQL. The files `decisions.jsonl` and `corrections.jsonl` are exports of the same entries. Pictures are files. Each test run gets its own temporary FalkorDB graph.
 - Each model call is stored under a hash of model, prompt version and input. A stopped run continues where it ended, and an unchanged document is not read again.

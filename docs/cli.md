@@ -2,7 +2,8 @@
 
 The command `runewright` creates projects, reads documents, proposes a draft
 ontology, checks, compares and tests ontology files, stores corrections and
-writes releases. It needs no database and
+writes releases. It is the package
+`runewright-cli`, which calls `runewright-core`. It needs no database and
 no `.env`. Only `propose` and `test` need a model.
 
 ```bash

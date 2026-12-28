@@ -6,11 +6,8 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-
 from runewright.configuration import local_model_hosts, quiet_libraries
-from runewright.correcting import commands as correcting
 from runewright.evidence import EvidenceError, load_evidence, save_evidence
-from runewright.exporting import commands as exporting
 from runewright.models import (
     CallStore,
     ModelError,
@@ -47,6 +44,8 @@ from runewright.testing import (
     save_report,
 )
 from runewright.testing.domain import Half
+
+from runewright_cli import correcting, exporting
 
 app = typer.Typer(
     help="Build ontologies from documents.",

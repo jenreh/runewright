@@ -2,8 +2,8 @@ import json
 from collections.abc import Callable
 
 import pytest
-import runewright.cli
-from runewright.cli import app
+import runewright_cli.main
+from runewright_cli.main import app
 from typer.testing import CliRunner, Result
 
 runner = CliRunner()
@@ -12,7 +12,7 @@ runner = CliRunner()
 @pytest.fixture
 def run(monkeypatch, fake, test_files, tmp_path) -> Callable[..., Result]:
     monkeypatch.setattr(
-        runewright.cli, "build_model", lambda *_args: (fake.model, "fake")
+        runewright_cli.main, "build_model", lambda *_args: (fake.model, "fake")
     )
 
     def _run(*extra):

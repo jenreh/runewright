@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-
 from runewright.correcting import CorrectionError, load_log
 from runewright.evidence import EvidenceError, load_evidence
 from runewright.exporting import domain

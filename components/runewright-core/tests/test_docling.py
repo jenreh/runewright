@@ -14,11 +14,9 @@ from docling_core.types.doc import (
     TableData,
 )
 from docling_core.types.doc.base import BoundingBox
-from runewright.cli import app
 from runewright.reading import read_documents
 from runewright.reading.docling import document_blocks
 from runewright.reading.domain import Heading, Note, Paragraph, Table
-from typer.testing import CliRunner
 
 
 def _prov(page: int) -> ProvenanceItem:
@@ -83,20 +81,6 @@ def test_reads_a_word_file_with_docling(tmp_path) -> None:
         ("table", "Travel"),
     ]
     assert result.records[1].data["rows"] == [["DE", "28"]]
-
-
-def test_read_command_takes_the_parser(tmp_path) -> None:
-    source = docx.Document()
-    source.add_paragraph("Pump P-1 runs.")
-    source.save(str(tmp_path / "pump.docx"))
-    out = tmp_path / "evidence.jsonl"
-
-    result = CliRunner().invoke(
-        app, ["read", str(tmp_path), "--parser", "docling", "--out", str(out)]
-    )
-
-    assert result.exit_code == 0, result.output
-    assert "Pump P-1 runs." in out.read_text(encoding="utf-8")
 
 
 def test_nests_pdf_headings_by_their_numbers() -> None:

@@ -1,13 +1,13 @@
 ---
 type: building-blocks
-sources: [app, components/runewright-ui, components/runewright-core, prototype, probes, examples, configuration, alembic]
+sources: [app, components/runewright-ui, components/runewright-core, components/runewright-cli, prototype, probes, examples, configuration, alembic]
 ---
 
 # Building blocks
 
-The repository has three parts that do not depend on each other. The package `runewright-core` is the product without a user interface. The web app is the beginning of the interface. The research part contains the scripts and ontology files of the tests.
+The repository has three parts that do not depend on each other. The package `runewright-core` is the product without a user interface, and `runewright-cli` is its command line. The web app is the beginning of the interface. The research part contains the scripts and ontology files of the tests.
 
-![The web app uses runewright-ui and appkit-user. The research scripts read the example ontologies and load graphs with runic. The package runewright-core holds the command line and replaces the scripts step by step.](../diagrams/building-blocks.svg)
+![The web app uses runewright-ui and appkit-user. The research scripts read the example ontologies and load graphs with runic. The package runewright-core, with the command line in runewright-cli, replaces the scripts step by step.](../diagrams/building-blocks.svg)
 
 ## Key modules
 <!-- section: modules -->
@@ -46,7 +46,7 @@ The app uses these libraries:
 | `components/runewright-core/src/runewright/evidence/` | Records of the regions of documents that a model reads |
 | `components/runewright-core/src/runewright/models/` | [Model profiles](../cli.md#testing-with-a-model), calls with checked answers, stored answers |
 | `components/runewright-core/src/runewright/testing/` | Test set, reading of passages, measures and suggestions |
-| `components/runewright-core/src/runewright/cli.py` | The command line |
+| `components/runewright-cli` | The [command line](../cli.md) |
 
 The checks, the output format, the prompt and the rules for what is written follow runic. Keep them equal, so that a test
 says something about what runs later.

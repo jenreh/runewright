@@ -1,6 +1,6 @@
 import json
 
-from runewright.cli import app
+from runewright_cli.main import app
 from typer.testing import CliRunner
 
 runner = CliRunner()
