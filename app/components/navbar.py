@@ -10,6 +10,7 @@ def app_navbar() -> rx.Component:
             mn.text("Project Kit Navbar", fw=700, size="md"),
             rx.link("Home", href="/"),
             rx.link("Users", href="/admin/users"),
+            rx.link(text("profile.title"), href="/profile"),
             mn.group(
                 kit.icon_button(
                     "sun_moon",

@@ -39,6 +39,20 @@ A person who signs in with GitHub or Azure for the first time has no access yet.
 
 This only happens if you have set up `oauth_providers` in the [configuration](configuration.md#settings-that-you-may-want-to-change), or if you turned off "Verifiziert" when you added the user.
 
+## Passkeys
+
+A passkey lets a person sign in without a password, with a fingerprint, face or security key.
+
+1. Sign in and open `/profile`.
+2. Under "Passkeys", enter a name and click "Passkey hinzufügen".
+3. On the sign-in page, click "Passkey", or choose the passkey that the email field suggests.
+
+The profile page also renames and deletes passkeys, and it can turn off the password of an account. Turning off the password needs a tested passkey and a second one as a reserve, or a synchronized passkey. A person who loses all passkeys then needs an administrator.
+
+After a password sign-in, the app suggests setting up a passkey.
+
+Passkeys need HTTPS, or HTTP on `localhost`. With another address, the app starts without them and writes a warning to the log. See [passkey settings](configuration.md#passkeys).
+
 ## Roles
 
 `app/roles.py` contains the roles that an administrator can give to a user. Today there is one, "Projektmanager". No page checks this role yet, so it has no effect. The [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md#2-people-and-rights) describes the planned rights.

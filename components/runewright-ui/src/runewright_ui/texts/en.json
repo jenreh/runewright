@@ -16,6 +16,7 @@
   "login.submit": "Sign in",
   "login.title": "Sign in · Runewright",
   "people.more": "and {count} more",
+  "profile.title": "Profile",
   "remove.question": "Remove {what}?",
   "state.added": "Added by {person}",
   "state.checked": "Checked by {person}",

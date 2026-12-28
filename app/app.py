@@ -10,7 +10,6 @@ from appkit_user.authentication.pages import (  # noqa: F401
     github_oauth_callback_page,
 )
 from appkit_user.authentication.templates import authenticated_page
-from appkit_user.user_management.components.user_profile import user_profile_view
 from appkit_user.user_management.pages import (
     create_password_reset_confirm_page,
     create_password_reset_request_page,
@@ -22,6 +21,7 @@ from starlette.types import ASGIApp
 from app.components.templates import app_layout, public_layout
 from app.pages.design import add_design_page
 from app.pages.login import login_page  # noqa: F401
+from app.pages.profile import profile_page  # noqa: F401
 from app.pages.users import users_page  # noqa: F401
 from app.styles import base_stylesheets
 
@@ -30,11 +30,6 @@ create_password_reset_confirm_page(public_layout)
 # Users who wait for an admin to approve their account are sent here.
 create_welcome_page(public_layout)
 add_design_page()
-
-
-@authenticated_page(route="/profile", title="Profil", template=app_layout)
-def profile_page() -> rx.Component:
-    return user_profile_view(w="100%", maw="800px", p="2rem")
 
 
 @authenticated_page(

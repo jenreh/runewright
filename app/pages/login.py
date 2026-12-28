@@ -4,7 +4,7 @@ import appkit_mantine as mn
 import reflex as rx
 from appkit_auth.configuration import OAuthProvider
 from appkit_user.authentication.states import LOGIN_ROUTE, LoginState
-from reflex.utils.exec import is_prod_mode
+from reflex.event import EventType
 from runewright_ui import kit
 from runewright_ui.texts import text
 
@@ -64,8 +64,9 @@ def _password_form() -> rx.Component:
                 label=text("login.email", "de"),
                 placeholder=text("login.email_placeholder", "de"),
                 required=True,
+                # "webauthn" lets the browser suggest passkeys here.
                 custom_attrs={
-                    "autoComplete": "username",
+                    "autoComplete": "username webauthn",
                     "type": "email",
                     "autoFocus": True,
                 },
@@ -97,11 +98,12 @@ def _password_form() -> rx.Component:
             gap="lg",
         ),
         on_submit=LoginState.login_with_password,
+        on_mount=LoginState.offer_passkey_autofill,
         width="100%",
     )
 
 
-def _sso_tile(name: str, provider: OAuthProvider | None = None) -> rx.Component:
+def _sso_tile(name: str, on_click: EventType[()]) -> rx.Component:
     if name in ("Microsoft", "GitHub"):
         icon = mn.image(
             src=rx.asset(f"icons/{name.lower()}.svg"),
@@ -135,10 +137,15 @@ def _sso_tile(name: str, provider: OAuthProvider | None = None) -> rx.Component:
         radius="sm",
         aria_label=text("login.provider", "de", provider=name),
         class_name="rw-login-sso-tile",
-        on_click=(
-            LoginState.login_with_provider(provider) if provider is not None else None
-        ),
-        loading=LoginState.is_loading if provider is not None else False,
+        on_click=on_click,
+        loading=LoginState.is_loading,
+    )
+
+
+def _passkey_tile() -> rx.Component:
+    return rx.cond(
+        LoginState.enable_passkeys,
+        _sso_tile("Passkey", LoginState.login_with_passkey),
     )
 
 
@@ -159,31 +166,25 @@ def _sso_options(*tiles: rx.Component) -> rx.Component:
 
 
 def _single_sign_on() -> rx.Component:
-    if not is_prod_mode():
-        return _sso_options(
-            *(_sso_tile(name) for name in ("Microsoft", "Passkey", "GitHub"))
+    google, apple, microsoft, github = (
+        rx.cond(
+            enabled,
+            _sso_tile(name, LoginState.login_with_provider(provider)),
         )
-
-    providers = (
-        (OAuthProvider.GOOGLE, "Google", LoginState.enable_google_oauth),
-        (OAuthProvider.APPLE, "Apple", LoginState.enable_apple_oauth),
-        (OAuthProvider.AZURE, "Microsoft", LoginState.enable_azure_oauth),
-        (OAuthProvider.GITHUB, "GitHub", LoginState.enable_github_oauth),
+        for provider, name, enabled in (
+            (OAuthProvider.GOOGLE, "Google", LoginState.enable_google_oauth),
+            (OAuthProvider.APPLE, "Apple", LoginState.enable_apple_oauth),
+            (OAuthProvider.AZURE, "Microsoft", LoginState.enable_azure_oauth),
+            (OAuthProvider.GITHUB, "GitHub", LoginState.enable_github_oauth),
+        )
     )
     return rx.cond(
-        LoginState.enable_azure_oauth
+        LoginState.enable_passkeys
+        | LoginState.enable_azure_oauth
         | LoginState.enable_github_oauth
         | LoginState.enable_google_oauth
         | LoginState.enable_apple_oauth,
-        _sso_options(
-            *(
-                rx.cond(
-                    enabled,
-                    _sso_tile(name, provider),
-                )
-                for provider, name, enabled in providers
-            ),
-        ),
+        _sso_options(google, apple, microsoft, _passkey_tile(), github),
     )
 
 

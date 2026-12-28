@@ -132,12 +132,15 @@ sizes of the layout are props in `app/pages/login.py`, and the texts are in the
 English and German language files.
 
 The form submits to AppKit's `LoginState`. Password reset and the configured OAuth
-providers use the same routes and handlers as the standard login page.
+providers use the same routes and handlers as the standard login page. An OAuth
+button calls `LoginState.login_with_provider`, which sends the browser to the
+provider. The provider sends it back to `/oauth/<provider>/callback`.
 
 The provider buttons are standard Mantine buttons containing a stack with an icon
 above its label. They keep fixed widths and the smaller card radius. Each row is
 centered, including rows with only one or two providers.
-Development mode always shows Microsoft, Passkey with a fingerprint icon, and
-GitHub as inert design previews. In production, only configured OAuth providers
-are shown and connected to their login handlers. The Passkey tile is a preview
-and does not implement passkey authentication.
+The Passkey tile with a fingerprint icon signs in with a passkey wherever
+[passkeys are on](../operations/users.md#passkeys). The email field also suggests
+saved passkeys. An OAuth button is only shown when its provider is set up in
+[`oauth_providers`](../operations/configuration.md#settings-that-you-may-want-to-change),
+in development mode too. Without passkeys and providers, the whole row is hidden.

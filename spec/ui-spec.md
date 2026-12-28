@@ -466,7 +466,7 @@ The core package does not exist yet. The interfaces for reading are enough for t
 
 ### Basis
 
-The app template is already in the repository. It has sign in, users, roles, the session guard and the database. The versions today are Python 3.14, Reflex 0.12.1, appkit-mantine 1.25.0 with Mantine 9.9.0, appkit-user 2.0.1 and runic 0.8.0.
+The app template is already in the repository. It has sign in, users, roles, the session guard and the database. The versions today are Python 3.14, Reflex 0.12.1, appkit-mantine 1.25.0 with Mantine 9.9.0, appkit-user 2.1.0 and runic 0.8.0.
 
 ### Packages
 
