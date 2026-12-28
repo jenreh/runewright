@@ -1,5 +1,6 @@
 """What the model answers while it proposes, and what comes out."""
 
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from pydantic import Field
@@ -180,6 +181,27 @@ class Score(DomainModel):
     @property
     def value(self) -> float:
         return self.coverage * self.agreement * self.must * (1 - self.overlap)
+
+
+# ── Progress ───────────────────────────────────────────────────────────────
+
+
+class Progress(DomainModel):
+    """How far a proposal is, for somebody who follows it."""
+
+    stage: Literal["passages", "draft"]
+    """First the passages are read, then the types are drafted from them."""
+
+    done: int = 0
+    total: int = 0
+    record: str = ""
+    """The passage that was just read, with what was found in it."""
+
+    things: list[Thing] = Field(default_factory=list)
+    relations: list[Link] = Field(default_factory=list)
+
+
+type Follow = Callable[[Progress], Awaitable[None]]
 
 
 # ── Results ────────────────────────────────────────────────────────────────

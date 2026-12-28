@@ -116,9 +116,13 @@ def _against_marks(
 
 
 def measure(
-    ontology: Ontology, readings: list[Reading], testset: TestSet
+    ontology: Ontology, readings: list[Reading], testset: TestSet | None = None
 ) -> list[Measure]:
-    """Return the measures of *readings*, which all belong to *testset*."""
+    """Return the measures of *readings*.
+
+    Without a *testset* nobody has said what is in the passages, so the measures that
+    compare with marks are missing.
+    """
     types = types_by_name(readings)
     repeated = [c for c in types.values() if sum(c.values()) > 1]
     things = [t for r in readings for t in r.things]
@@ -183,7 +187,11 @@ def measure(
             value=_share(sum(bool(q.paths) for q in must), len(must)),
             limit=1.0,
         ),
-        *_against_marks(readings, {p.record: p for p in testset.passages}),
+        *(
+            _against_marks(readings, {p.record: p for p in testset.passages})
+            if testset
+            else ()
+        ),
     ]
 
 

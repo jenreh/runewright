@@ -12,8 +12,10 @@ from runewright.proposing.candidates import (
     table_candidates,
 )
 from runewright.proposing.domain import (
+    Follow,
     KnownSubject,
     PassageAnswer,
+    Progress,
     Proposal,
     ProposalError,
     Scope,
@@ -26,6 +28,10 @@ from runewright.proposing.support import find_support, review
 
 VOTES = 3  # answers to each question about a table or a document
 TABLE_KINDS = ("table", "parts_list", "room_label")
+
+
+async def _nobody_follows(_: Progress) -> None:
+    pass
 
 
 async def _subject(
@@ -106,29 +112,46 @@ async def _passages(
     found: Candidates,
     *,
     most: int | None,
+    on_progress: Follow,
 ) -> float:
     """Read batches until two in a row add no kind that two documents have.
 
     Return the share of the passages that was read, at *most* so many.
     """
     documents = min(2, len({r.document_id for r in records}) or 1)
-    quiet = done = 0
+    quiet = done = answered = 0
+    prose = [r for r in records if r.kind == "prose"]
+    chosen = batches(prose, most=most)
+    total = sum(map(len, chosen))
 
     async def read(record: Evidence) -> tuple[Evidence, PassageAnswer | None]:
+        nonlocal answered
         subject = subjects[record.document_id]
         text = (
             f"The document describes: {subject.name}\n"
             f"Section: {record.section}\n\n{record.text}"
         )
-        return record, await model.ask(task, text, PassageAnswer)
+        answer = await model.ask(task, text, PassageAnswer)
+        kept = keep_quoted(answer, record) if answer else None
+        answered += 1
+        await on_progress(
+            Progress(
+                stage="passages",
+                done=answered,
+                total=total,
+                record=record.id,
+                things=kept.things if kept else [],
+                relations=kept.relations if kept else [],
+            )
+        )
+        return record, kept
 
-    prose = [r for r in records if r.kind == "prose"]
-    for batch in batches(prose, most=most):
+    await on_progress(Progress(stage="passages", total=total))
+    for batch in chosen:
         before = found.common(documents)
-        for record, answer in await gather([read(r) for r in batch]):
-            if answer is None:
+        for record, kept in await gather([read(r) for r in batch]):
+            if kept is None:
                 continue
-            kept = keep_quoted(answer, record)
             kinds = {t.name: t.kind for t in kept.things}
             for thing in kept.things:
                 found.things.append((thing.kind, thing.name, record.document_id))
@@ -156,11 +179,15 @@ async def propose(
     tables: dict[str, TableMapping] | None = None,
     passages: int | None = None,
     workers: int = 8,
+    on_progress: Follow = _nobody_follows,
 ) -> Proposal:
     """Return a draft ontology for *records* that answers *questions*.
 
-    At most so many *passages* are read, in turn from all documents.
+    At most so many *passages* are read, in turn from all documents. *on_progress*
+    hears about each one.
     """
+    # The model reads text, and a figure has at most a caption.
+    records = [r for r in records if r.kind != "figure"]
     if not questions:
         raise ProposalError("the project needs at least one question")
     if not records:
@@ -191,10 +218,13 @@ async def propose(
             found.links += [(s, v, t, record.id) for s, v, t, _ in candidates.links]
     listed = prompts.listed(questions)
     task = prompts.PASSAGE.format(data=prompts.DATA, questions=listed)
-    share = await _passages(limited, records, named, task, found, most=passages)
+    share = await _passages(
+        limited, records, named, task, found, most=passages, on_progress=on_progress
+    )
     if not found.things:
         raise ProposalError("the model found nothing to draft types from")
 
+    await on_progress(Progress(stage="draft"))
     drafting = Drafting(limited, questions, languages, found.things)
     plan, where = await drafting.best()
     own = await own_names(limited, found, where, documents)

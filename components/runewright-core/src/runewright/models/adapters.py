@@ -5,11 +5,12 @@ A call that reads a document has no tools, and its answer must fit the schema.
 
 import hashlib
 import json
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
-from pydantic_ai import Agent
+from pydantic_ai import Agent, capture_run_messages
 from pydantic_ai.exceptions import (
     ModelAPIError,
     ModelHTTPError,
@@ -29,6 +30,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.output import NativeOutput
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
+from pydantic_ai.usage import RequestUsage
 
 from runewright.models.domain import (
     DEFAULT_MODEL,
@@ -62,6 +64,23 @@ def build_model(
     # A local server asks for no key, but the client wants one.
     provider = OpenAICompatibleProvider("local", base_url=base_url, api_key="local")
     return OpenAIChatModel(model, provider=provider), f"{model}@{base_url}"
+
+
+def price_of(name: str, input_tokens: int, output_tokens: int) -> Decimal:
+    """Return the list price in dollars. A model without one, e.g., a local one, is 0."""
+    provider, _, model = name.partition(":")
+    usage = RequestUsage(input_tokens=input_tokens, output_tokens=output_tokens)
+    answer = ModelResponse(
+        parts=[], usage=usage, model_name=model or name, provider_name=provider
+    )
+    return _price(answer)
+
+
+def _price(answer: ModelResponse) -> Decimal:
+    try:
+        return answer.cost().total_price
+    except LookupError, ValueError:  # no list price, or an answer from the store
+        return Decimal(0)
 
 
 def _refusal(exc: ModelHTTPError) -> str:
@@ -99,8 +118,17 @@ def _history(
 class StructuredModel:
     """Asks a model for an answer of a fixed form."""
 
-    def __init__(self, model: Model | str, name: str, store: CallStore) -> None:
+    def __init__(
+        self,
+        model: Model | str,
+        name: str,
+        store: CallStore,
+        *,
+        on_cost: Callable[[Decimal], None] = lambda _: None,
+    ) -> None:
+        """Connect the model. *on_cost* gets the price of each call in dollars."""
         self.name = name
+        self._on_cost = on_cost
         self._model = model
         self._store = store
 
@@ -135,14 +163,17 @@ class StructuredModel:
             else output_type,
             retries=1,
         )
+        history = _history(text, earlier, local)
         for attempt in range(1, ATTEMPTS + 1):
+            messages: list[ModelMessage] = []
             try:
-                result = await agent.run(
-                    earlier[-1][1] if earlier else text,
-                    instructions=instructions,
-                    message_history=_history(text, earlier, local),
-                    model_settings={"timeout": LOCAL_TIMEOUT if local else TIMEOUT},
-                )
+                with capture_run_messages() as messages:
+                    result = await agent.run(
+                        earlier[-1][1] if earlier else text,
+                        instructions=instructions,
+                        message_history=history,
+                        model_settings={"timeout": LOCAL_TIMEOUT if local else TIMEOUT},
+                    )
                 break
             except UnexpectedModelBehavior:
                 return None
@@ -154,5 +185,15 @@ class StructuredModel:
                     raise ModelError(f"{self.name}: {exc}") from exc
             except UserError as exc:
                 raise ModelError(f"{self.name}: {exc}") from exc
+            finally:
+                # An answer that does not fit the schema is paid too.
+                if not local:
+                    self._pay(messages[len(history) :])
         self._store.put(key, result.output.model_dump_json())
         return result.output
+
+    def _pay(self, messages: Sequence[ModelMessage]) -> None:
+        if cost := sum(
+            (_price(m) for m in messages if isinstance(m, ModelResponse)), Decimal(0)
+        ):
+            self._on_cost(cost)

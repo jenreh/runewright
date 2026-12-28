@@ -1,6 +1,7 @@
 import asyncio
 import json
 from collections.abc import Iterator
+from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
@@ -10,11 +11,13 @@ from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.usage import RequestUsage
 from runewright.models import (
     CallStore,
     ModelError,
     StructuredModel,
     build_model,
+    price_of,
 )
 
 
@@ -128,6 +131,70 @@ def test_a_request_without_an_answer_is_sent_three_times(
         with pytest.raises(ModelError, match="timed out"):
             _ask(model)
     assert len(seen) == calls
+
+
+# ── Cost ───────────────────────────────────────────────────────────────────
+
+
+def _paid(word: object):
+    """A model of Anthropic that takes 1,000 tokens and gives back 200."""
+
+    def answer(messages, info):
+        return ModelResponse(
+            parts=[ToolCallPart(info.output_tools[0].name, {"word": word})],
+            usage=RequestUsage(input_tokens=1_000, output_tokens=200),
+            model_name="claude-haiku-5-5",
+            provider_name="anthropic",
+        )
+
+    return FunctionModel(answer, model_name="claude-haiku-5-5")
+
+
+ONE_CALL = price_of("anthropic:claude-haiku-5-5", 1_000, 200)
+
+
+def test_the_price_is_the_list_price_of_the_model() -> None:
+    assert ONE_CALL > 0
+    assert price_of("anthropic:claude-haiku-5-5", 2_000, 400) == 2 * ONE_CALL
+
+
+def test_a_model_without_a_list_price_costs_nothing() -> None:
+    assert price_of("gemma@http://127.0.0.1:1234/v1", 1_000, 200) == 0
+
+
+def test_a_call_tells_what_it_cost_and_a_stored_answer_is_free(tmp_path) -> None:
+    costs: list[Decimal] = []
+    model = StructuredModel(
+        _paid("pump"), "m", CallStore(tmp_path), on_cost=costs.append
+    )
+
+    _ask(model)
+    _ask(model)
+
+    assert costs == [ONE_CALL]
+
+
+def test_an_invalid_answer_is_paid_too(tmp_path) -> None:
+    costs: list[Decimal] = []
+    model = StructuredModel(_paid(5), "m", CallStore(tmp_path), on_cost=costs.append)
+
+    assert _ask(model) is None
+
+    # It was asked twice.
+    assert sum(costs) == 2 * ONE_CALL
+
+
+def test_an_earlier_answer_is_not_paid_again(tmp_path) -> None:
+    costs: list[Decimal] = []
+    model = StructuredModel(
+        _paid("pump"), "m", CallStore(tmp_path), on_cost=costs.append
+    )
+
+    asyncio.run(
+        model.ask("Read.", "P-1", Answer, 0, [(Answer(word="valve"), "What else?")])
+    )
+
+    assert costs == [ONE_CALL]
 
 
 @pytest.fixture
