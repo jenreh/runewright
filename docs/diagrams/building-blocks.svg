@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 448" width="760" height="448" role="img" aria-labelledby="title desc">
   <title id="title">Building blocks of Runewright</title>
-  <desc id="desc">The web app consists of the folder app, the package runewright-ui and the library appkit-user. The app does not use runic yet. The research part has the scripts in prototype and probes. They read the ontology files in examples and load graphs with runic. The package runewright-core is planned. The web app will call it.</desc>
+  <desc id="desc">The web app consists of the folder app, the package runewright-ui and the library appkit-user. The app does not use runic yet. The research part has the scripts in prototype and probes. They read the ontology files in examples and load graphs with runic. The package runewright-core, with the command line in runewright-cli, is the product. The web app will call it later.</desc>
   <style>
     .bg { fill: url(#paper); stroke: #e3e6ee; }
     .zone { fill: #ffffff; fill-opacity: .55; stroke: #d5d9e4; stroke-dasharray: 2 4; }
@@ -101,6 +101,6 @@
   <path class="line dash" d="M252 328 V368" marker-end="url(#tip)"/>
   <text x="264" y="352" class="label">will call</text>
   <rect class="box" x="20" y="368" width="720" height="56" rx="9" filter="url(#lift)"/>
-  <text x="380" y="392" class="title" text-anchor="middle">runewright-core (planned)</text>
-  <text x="380" y="411" text-anchor="middle">will replace the scripts of the prototype</text>
+  <text x="380" y="392" class="title" text-anchor="middle">runewright-core</text>
+  <text x="380" y="411" text-anchor="middle">with runewright-cli, replaces the prototype step by step</text>
 </svg>

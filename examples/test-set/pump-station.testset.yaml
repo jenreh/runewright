@@ -1,0 +1,22 @@
+# Invented passages about an invented pump station, for examples/pump-station.ontology.yaml.
+subjects:
+  manual-p101: {name: P-101, aliases: [the pump]}
+passages:
+  - record: p1
+    half: improve
+    things:
+      - {name: P-101, type: Equipment}
+      - {name: R-12, type: Room, aliases: [room R-12]}
+      - {name: M-101, type: Equipment, aliases: [motor M-101]}
+    relations:
+      - {source: P-101, relation: LOCATED_IN, target: R-12}
+      - {source: P-101, relation: DRIVEN_BY, target: M-101}
+  - record: p2
+    half: improve
+    things:
+      - {name: P-101, type: Equipment}
+      - {name: coupling guard, type: Component}
+      - {name: S235JR, type: Material}
+    relations:
+      - {source: coupling guard, relation: PART_OF, target: P-101}
+      - {source: coupling guard, relation: MADE_OF, target: S235JR}

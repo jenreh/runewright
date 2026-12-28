@@ -160,3 +160,7 @@ assets/external/
 stores/
 uploaded_files/
 uploads/
+
+# Stored answers and converted documents of runewright. They contain document text.
+.runewright/
+demodata/

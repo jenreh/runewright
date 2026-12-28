@@ -16,7 +16,8 @@
       {
         "text": "Start",
         "items": [
-          { "text": "Get started", "link": "/getting-started" }
+          { "text": "Get started", "link": "/getting-started" },
+          { "text": "Command line", "link": "/cli" }
         ]
       },
       {
@@ -30,7 +31,8 @@
       {
         "text": "Development",
         "items": [
-          { "text": "Build a page", "link": "/development/design-system" }
+          { "text": "Build a page", "link": "/development/design-system" },
+          { "text": "Build phases", "link": "/development/phases" }
         ]
       },
       {
