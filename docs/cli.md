@@ -189,7 +189,10 @@ The steps are fixed, and code checks each answer of the model:
 1. Name the subject of each document from its first records.
 2. Read each table three times and take the most frequent answer.
 3. Read passages in batches of 50, until two batches add nothing new. An item
-   without an exact quote is dropped.
+   without an exact quote is dropped. `--passages 400` reads at most 400, in turn
+   from all documents, which helps with a slow local model. In tests with three sets
+   of 1,100 to 1,400 passages, 400 were enough to see every type, but one to three of
+   the 13 to 21 frequent pairs of types were missing.
 4. Draft the types four times, sort all candidates into each draft, and keep the
    draft with the best score. Repair it up to three times. Two types that share
    more than a third of their names, such as a device and its model, lower the
@@ -218,9 +221,10 @@ Each type should have a relation directly with the main type, because most passa
 name a thing next to the subject of the document only. A pair of types that the
 documents relate often needs a relation too. Often means at least 3% of all relations
 that the model found in the documents, or at least 20% of the relations of one of the
-two types and at least 10. If something is missing, the draft goes back to the model,
-up to three times. A relation that no question path mentions is left out, unless a
-type or one of these pairs needs it.
+two types and at least 10. If only a part of the passages was read, this number is
+lower in the same proportion, but never below 3. If something is missing, the draft
+goes back to the model, up to three times. A relation that no question path mentions
+is left out, unless a type or one of these pairs needs it.
 
 At the end, the model answers three times whether each document describes one thing of
 the main type, several alike or several different ones. `many` in `subjects.yaml` is

@@ -11,6 +11,7 @@ from runewright.proposing.drafting import (
     Drafting,
     Weakness,
     frequent_pairs,
+    seen_often,
     usual_work,
 )
 
@@ -113,6 +114,27 @@ def test_reading_stops_when_two_batches_add_no_kind() -> None:
     asyncio.run(propose("demo", ["en"], QUESTIONS, many, model))
 
     assert [s for s, _ in model.asked].count("PassageAnswer") == 150
+
+
+def test_a_draft_can_be_limited_to_some_passages_of_all_documents() -> None:
+    many = [
+        Evidence(
+            id=f"{d}{i:03}",
+            document_id=d,
+            kind="prose",
+            text=f"Pump P-1 stands in room {d}-{i}.",
+        )
+        for d in "ab"
+        for i in range(40)
+    ]
+    model = Fake()
+
+    asyncio.run(propose("demo", ["en"], QUESTIONS, many, model, passages=6))
+
+    read = [t.splitlines()[-1] for s, t in model.asked if s == "PassageAnswer"]
+    assert sorted(read) == [
+        f"Pump P-1 stands in room {d}-{i}." for d in "ab" for i in range(3)
+    ]
 
 
 def test_the_error_of_a_draft_is_sent_back_to_the_model() -> None:
@@ -225,6 +247,22 @@ def test_work_is_usual_on_a_type_that_takes_a_good_share_of_it() -> None:
     }
 
     assert usual_work(pairs, {"Work"}) == {("Work", "Part")}
+
+
+@pytest.mark.parametrize(("share", "least"), [(1, 10), (0.5, 5), (0.01, 3)])
+def test_fewer_mentions_are_enough_if_only_a_part_was_read(
+    share: float, least: int
+) -> None:
+    assert seen_often(share) == least
+    pairs = {
+        ("Pump", "Part"): ["HAS"] * 1000,
+        ("Work", "Part"): ["REMOVE"] * least,
+        ("Work", "Room"): ["CLEAN"] * (least - 1),
+    }
+
+    assert usual_work(pairs, {"Work"}, share) == {("Work", "Part")}
+    assert frozenset(("Work", "Part")) in frequent_pairs(pairs, share)
+    assert frozenset(("Work", "Room")) not in frequent_pairs(pairs, share)
 
 
 def test_a_pair_is_frequent_if_it_matters_for_one_of_its_types() -> None:

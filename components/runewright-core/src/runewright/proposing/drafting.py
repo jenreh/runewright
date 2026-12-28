@@ -42,6 +42,7 @@ ATTEMPTS = 4  # to get relations that pass the check
 FREQUENT = 0.03  # share of all relations in the documents
 FREQUENT_FOR_TYPE = 0.2  # or share of the relations of one of the two types
 SEEN = 10  # and at least this many
+SEEN_AT_LEAST = 3  # also if only a small part of the passages was read
 SHOWN_KINDS = 150
 KINDS_AT_ONCE = 40
 
@@ -84,8 +85,15 @@ def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list
     ]
 
 
+def seen_often(share: float) -> float:
+    """Return how many mentions count as often after *share* of the passages."""
+    return max(SEEN_AT_LEAST, SEEN * share)
+
+
 def usual_work(
-    pairs: dict[tuple[str, str], list[str]], works: AbstractSet[str]
+    pairs: dict[tuple[str, str], list[str]],
+    works: AbstractSet[str],
+    share: float = 1,
 ) -> set[tuple[str, str]]:
     """Return on what the documents often say that the work of a type is done."""
     of_work = {w: [p for p in pairs if p[0] == w] for w in works}
@@ -94,12 +102,12 @@ def usual_work(
         for own in of_work.values()
         for pair in own
         if len(pairs[pair])
-        >= max(SEEN, FREQUENT_FOR_TYPE * sum(len(pairs[p]) for p in own))
+        >= max(seen_often(share), FREQUENT_FOR_TYPE * sum(len(pairs[p]) for p in own))
     }
 
 
 def frequent_pairs(
-    pairs: dict[tuple[str, str], list[str]],
+    pairs: dict[tuple[str, str], list[str]], share: float = 1
 ) -> dict[frozenset[str], list[str]]:
     """Return the pairs that the documents relate often, with the different verbs.
 
@@ -115,7 +123,8 @@ def frequent_pairs(
         pair: list(dict.fromkeys(verbs))
         for pair, verbs in both_ways.items()
         if len(verbs) >= FREQUENT * total
-        or len(verbs) >= max(SEEN, FREQUENT_FOR_TYPE * min(of_type[t] for t in pair))
+        or len(verbs)
+        >= max(seen_often(share), FREQUENT_FOR_TYPE * min(of_type[t] for t in pair))
     }
 
 
@@ -309,15 +318,19 @@ async def relate(
     details: dict[str, Details],
     own: set[str],
     found: Candidates,
+    share: float,
 ) -> Ontology:
-    """Ask for relations and paths until the structure check passes."""
+    """Ask for relations and paths until the structure check passes.
+
+    The candidates were *found* in this *share* of the passages.
+    """
     pairs: dict[tuple[str, str], list[str]] = {}
     for source, verb, target, _ in found.links:
         a, b = where.get(norm(source), "Other"), where.get(norm(target), "Other")
         if not {a, b} & NOT_TYPES:
             pairs.setdefault((a, b), []).append(verb)
-    frequent = frequent_pairs(pairs)
-    work = usual_work(pairs, {t for t, d in details.items() if d.is_work})
+    frequent = frequent_pairs(pairs, share)
+    work = usual_work(pairs, {t for t, d in details.items() if d.is_work}, share)
     seen = "\n".join(
         f"{a} -> {b} | {len(v)} times | {', '.join(list(dict.fromkeys(v))[:6])}"
         for (a, b), v in sorted(pairs.items(), key=lambda p: -len(p[1]))[:60]

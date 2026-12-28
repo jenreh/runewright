@@ -81,3 +81,22 @@ def test_propose_needs_a_project(
 
     assert result.exit_code == 1
     assert "runewright new" in result.output
+
+
+def test_the_number_of_passages_can_be_limited(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    given: list[int | None] = []
+
+    async def propose(*_: Any, passages: int | None, **__: Any) -> None:
+        given.append(passages)
+        raise main.ProposalError("stopped here")
+
+    monkeypatch.setattr(main, "propose", propose)
+
+    CliRunner().invoke(main.app, ["propose", "--passages", "400"])
+    CliRunner().invoke(main.app, ["propose"])
+    refused = CliRunner().invoke(main.app, ["propose", "--passages", "0"])
+
+    assert given == [400, None]
+    assert refused.exit_code == 2

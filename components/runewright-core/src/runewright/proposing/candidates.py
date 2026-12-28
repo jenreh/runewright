@@ -40,12 +40,14 @@ def keep_quoted(answer: PassageAnswer, record: Evidence) -> PassageAnswer:
     )
 
 
-def batches(records: list[Evidence], size: int = BATCH) -> list[list[Evidence]]:
-    """Cut *records* into batches that each take from all documents."""
+def batches(
+    records: list[Evidence], size: int = BATCH, most: int | None = None
+) -> list[list[Evidence]]:
+    """Cut at *most* so many records into batches that each take from all documents."""
     documents: dict[str, list[Evidence]] = {}
     for record in sorted(records, key=lambda r: (r.document_id, r.id)):
         documents.setdefault(record.document_id, []).append(record)
-    mixed = [r for turn in zip_longest(*documents.values()) for r in turn if r]
+    mixed = [r for turn in zip_longest(*documents.values()) for r in turn if r][:most]
     return [mixed[i : i + size] for i in range(0, len(mixed), size)]
 
 

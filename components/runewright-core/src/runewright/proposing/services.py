@@ -104,10 +104,15 @@ async def _passages(
     subjects: dict[str, KnownSubject],
     task: str,
     found: Candidates,
-) -> None:
-    """Read batches until two in a row add no kind that two documents have."""
+    *,
+    most: int | None,
+) -> float:
+    """Read batches until two in a row add no kind that two documents have.
+
+    Return the share of the passages that was read, at *most* so many.
+    """
     documents = min(2, len({r.document_id for r in records}) or 1)
-    quiet = 0
+    quiet = done = 0
 
     async def read(record: Evidence) -> tuple[Evidence, PassageAnswer | None]:
         subject = subjects[record.document_id]
@@ -117,7 +122,8 @@ async def _passages(
         )
         return record, await model.ask(task, text, PassageAnswer)
 
-    for batch in batches([r for r in records if r.kind == "prose"]):
+    prose = [r for r in records if r.kind == "prose"]
+    for batch in batches(prose, most=most):
         before = found.common(documents)
         for record, answer in await gather([read(r) for r in batch]):
             if answer is None:
@@ -133,8 +139,10 @@ async def _passages(
                 if r.source in kinds and r.target in kinds
             ]
         quiet = quiet + 1 if found.common(documents) <= before else 0
+        done += len(batch)
         if quiet == 2:
             break
+    return done / len(prose) if prose else 1
 
 
 async def propose(
@@ -146,9 +154,13 @@ async def propose(
     *,
     subjects: dict[str, KnownSubject] | None = None,
     tables: dict[str, TableMapping] | None = None,
+    passages: int | None = None,
     workers: int = 8,
 ) -> Proposal:
-    """Return a draft ontology for *records* that answers *questions*."""
+    """Return a draft ontology for *records* that answers *questions*.
+
+    At most so many *passages* are read, in turn from all documents.
+    """
     if not questions:
         raise ProposalError("the project needs at least one question")
     if not records:
@@ -179,7 +191,7 @@ async def propose(
             found.links += [(s, v, t, record.id) for s, v, t, _ in candidates.links]
     listed = prompts.listed(questions)
     task = prompts.PASSAGE.format(data=prompts.DATA, questions=listed)
-    await _passages(limited, records, named, task, found)
+    share = await _passages(limited, records, named, task, found, most=passages)
     if not found.things:
         raise ProposalError("the model found nothing to draft types from")
 
@@ -197,6 +209,7 @@ async def propose(
         details=details,
         own=own,
         found=found,
+        share=share,
     )
     if main := next((t for t in plan.types if t.name == ontology.main), None):
         type_ = f"{main.name}: {main.definition}"

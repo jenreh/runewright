@@ -255,6 +255,9 @@ def propose_draft(  # noqa: PLR0917 - Typer reads the options from the signature
     cache: Annotated[Path, typer.Option(help="Folder of the stored answers.")] = Path(
         ".runewright/cache"
     ),
+    passages: Annotated[
+        int | None, typer.Option(min=1, help="Read at most so many passages.")
+    ] = None,
     force: Annotated[bool, typer.Option(help="Replace the ontology file.")] = False,
 ) -> None:
     """Propose a draft ontology for the questions of the project."""
@@ -281,6 +284,7 @@ def propose_draft(  # noqa: PLR0917 - Typer reads the options from the signature
                 StructuredModel(chosen, name, CallStore(cache)),
                 subjects=subjects,
                 tables=tables,
+                passages=passages,
             )
         )
         save_proposal(result, out)
