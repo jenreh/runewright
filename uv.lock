@@ -21,6 +21,7 @@ members = [
     "runewright",
     "runewright-cli",
     "runewright-core",
+    "runewright-documents",
     "runewright-projects",
     "runewright-ui",
 ]
@@ -3405,6 +3406,7 @@ dependencies = [
     { name = "reflex" },
     { name = "runewright-cli" },
     { name = "runewright-core" },
+    { name = "runewright-documents" },
     { name = "runewright-projects" },
     { name = "runewright-ui" },
     { name = "runic-py" },
@@ -3424,6 +3426,7 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-httpserver" },
+    { name = "python-pptx" },
     { name = "ruff" },
     { name = "ty" },
     { name = "types-pyyaml" },
@@ -3440,6 +3443,7 @@ requires-dist = [
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-cli", editable = "components/runewright-cli" },
     { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-documents", editable = "components/runewright-documents" },
     { name = "runewright-projects", editable = "components/runewright-projects" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
     { name = "runic-py", editable = "../runic" },
@@ -3459,6 +3463,7 @@ dev = [
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-httpserver", specifier = "==1.2.1" },
+    { name = "python-pptx", specifier = "==1.0.2" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "ty", specifier = "==1.5.0" },
     { name = "types-pyyaml", specifier = "==6.0.12.20261226" },
@@ -3518,6 +3523,39 @@ requires-dist = [
     { name = "runic-py", extras = ["graphrag"], editable = "../runic" },
 ]
 provides-extras = ["pymupdf", "docling"]
+
+[[package]]
+name = "runewright-documents"
+version = "0.0.1"
+source = { editable = "components/runewright-documents" }
+dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "fastapi" },
+    { name = "pydantic" },
+    { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "runewright-projects" },
+    { name = "runewright-ui" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "fastapi", specifier = ">=0.140.0" },
+    { name = "pydantic", specifier = ">=2.13.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-projects", editable = "components/runewright-projects" },
+    { name = "runewright-ui", editable = "components/runewright-ui" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
 
 [[package]]
 name = "runewright-projects"
