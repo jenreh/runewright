@@ -1,5 +1,7 @@
 """All values of the design system. No other file may contain a color or a font size.
 
+The values are the ones of the boards, see section 1 of the design system.
+
 Python is the only source. ``plugin.py`` turns the values into CSS variables and
 ``theme.py`` into the Mantine theme. The graph reads the colors directly, because
 Cytoscape paints on a canvas and cannot read CSS variables.
@@ -78,26 +80,44 @@ COLORS: Final[dict[str, str]] = {
     "ground": _GRAY[1],
     "surface": "#FFFFFF",
     "row-hover": "#EEF3F1",
+    "control-ground": "#E9EEEC",
+    "track": "#CFD8D4",
     "line": _GRAY[3],
     "line-strong": _GRAY[4],
+    "line-dashed": "#9FB0A9",
+    "line-graph": "#94A39C",
     "line-control": _GRAY[5],
     "ink": _GRAY[9],
     "ink-muted": _GRAY[6],
-    "ink-faint": "#5D6D66",
+    "ink-faint": "#6B7A74",
+    "placeholder": "#757575",
     "accent": _RUNE[6],
     "accent-dark": _RUNE[7],
     "accent-soft": _RUNE[1],
     "accent-line": _RUNE[3],
     "wait": _OCHRE[6],
     "wait-dark": _OCHRE[7],
+    "wait-mark": _OCHRE[4],
     "wait-soft": _OCHRE[1],
     "danger": _RED[6],
     "danger-soft": _RED[0],
+    "ink-read": _GRAY[8],
+    "map-tick": "#B9C6C0",
+    "preview-ground": "#E6EBE9",
+    "sketch-line": "#B4C0BB",
+    "sketch-box": "#7F918A",
+    "sketch-fill": "#EDF1EF",
+    "document-1": "#1F5FBF",
+    "document-2": "#7B8A84",
+    "document-3": _GRAY[7],
+    "picture-ground": "#E6EEEB",
+    "picture-line": "#B5C6BF",
+    "picture-ring": "#5D6D66",
     "dock-ground": _GRAY[9],
     "dock-accent": "#6FD6BC",
     "dock-wait": _OCHRE[3],
     "dock-muted": "#A9B9B3",
-    "dock-line": "#657A71",
+    "dock-line": "#4A5E56",
     "dock-track": "#33463F",
 }
 """Colors by their use. A name never says which color it is."""
@@ -106,21 +126,39 @@ DARK_COLORS: Final[dict[str, str]] = {
     "ground": _DARK[8],
     "surface": _DARK[7],
     "row-hover": _DARK[6],
+    "control-ground": _DARK[8],
+    "track": _DARK[4],
     "line": _DARK[5],
     "line-strong": _DARK[4],
+    "line-dashed": _DARK[3],
+    "line-graph": _DARK[3],
     "line-control": _DARK[3],
     "ink": _DARK[0],
     "ink-muted": _DARK[2],
     "ink-faint": "#93A59E",
+    "placeholder": "#93A59E",
     "accent": "#6FD6BC",
     "accent-dark": "#9BE3D0",
     "accent-soft": "#16382E",
     "accent-line": _RUNE[5],
     "wait": _OCHRE[3],
     "wait-dark": _OCHRE[2],
+    "wait-mark": _OCHRE[3],
     "wait-soft": "#3B2A0C",
     "danger": "#E8907E",
     "danger-soft": "#3A1C16",
+    "ink-read": _DARK[1],
+    "map-tick": _DARK[3],
+    "preview-ground": _DARK[9],
+    "sketch-line": _DARK[4],
+    "sketch-box": _DARK[2],
+    "sketch-fill": _DARK[5],
+    "document-1": "#8FBDF0",
+    "document-2": _DARK[2],
+    "document-3": _DARK[1],
+    "picture-ground": _DARK[6],
+    "picture-line": "#3E574E",
+    "picture-ring": "#9DB3AB",
     "dock-ground": _DARK[9],
     "dock-accent": "#6FD6BC",
     "dock-wait": _OCHRE[3],
@@ -128,7 +166,17 @@ DARK_COLORS: Final[dict[str, str]] = {
     "dock-line": _DARK[3],
     "dock-track": "#33463F",
 }
-"""The same uses in dark mode. ``accent`` is light there, as on the process dock."""
+"""The same uses in dark mode. The boards have none, so these values are our own."""
+
+PEOPLE: Final[tuple[str, ...]] = (
+    "#0B6B58",
+    "#2E4A8A",
+    "#8A5200",
+    "#97395F",
+    "#774089",
+    "#17697B",
+)
+"""``person-1`` to ``person-6``, behind white initials. They are the same in both modes."""
 
 
 class Kind(NamedTuple):
@@ -164,37 +212,62 @@ DARK_KINDS: Final[tuple[Kind, ...]] = (
 
 
 class FontSize(NamedTuple):
-    """Size and line height in px, and the weight."""
+    """Size and line height in px, the weight, and the letter spacing in em."""
 
     size: int
     line: int
     weight: int
+    spacing: float = 0
 
 
 FONT_SIZES: Final[dict[str, FontSize]] = {
-    "text-xs": FontSize(12, 16, 500),
-    "text-sm": FontSize(13, 18, 400),
-    "text-md": FontSize(14, 20, 400),
-    "text-lg": FontSize(15, 22, 400),
-    "title-sm": FontSize(17, 24, 700),
-    "title-md": FontSize(20, 26, 700),
-    "title-lg": FontSize(26, 32, 700),
-    "title-xl": FontSize(34, 40, 700),
+    "text-10": FontSize(10, 14, 700),
+    "text-11": FontSize(11, 15, 700),
+    "text-12": FontSize(12, 16, 500),
+    "text-13": FontSize(13, 18, 400),
+    "text-14": FontSize(14, 20, 400),
+    "text-15": FontSize(15, 20, 400),
+    "text-16": FontSize(16, 22, 400),
+    "text-18": FontSize(18, 27, 400),
+    "title-15": FontSize(15, 20, 700),
+    "title-16": FontSize(16, 21, 700),
+    "title-17": FontSize(17, 22, 700, -0.01),
+    "title-18": FontSize(18, 24, 700, -0.01),
+    "title-19": FontSize(19, 27, 700),
+    "title-20": FontSize(20, 26, 700, -0.01),
+    "title-21": FontSize(21, 26, 700, -0.015),
+    "title-22": FontSize(22, 20, 700, -0.02),
+    "title-24": FontSize(24, 30, 700, -0.015),
+    "title-26": FontSize(26, 32, 700, -0.02),
+    "title-28": FontSize(28, 34, 700, -0.02),
+    "title-30": FontSize(30, 36, 700, -0.02),
+    "title-32": FontSize(32, 68, 500, -0.015),
+    "title-34": FontSize(34, 40, 700, -0.025),
+    "title-42": FontSize(42, 48, 700, -0.03),
+    "title-52": FontSize(52, 60, 700, -0.03),
 }
+"""All sizes of the boards. The number in a name is the size in px."""
 
 FONT_TEXT: Final = "'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif"
 FONT_MONO: Final = "'Geist Mono Variable', ui-monospace, Menlo, monospace"
 
 SPACES: Final[tuple[int, ...]] = (4, 8, 12, 16, 24, 32)
 
-CONTROLS: Final[dict[str, int]] = {"control-md": 44, "control-sm": 36, "chip": 26}
+CONTROLS: Final[dict[str, int]] = {
+    "control-lg": 46,
+    "control-md": 44,
+    "control-sm": 40,
+    "chip": 24,
+}
 """Heights in px."""
 
-RADII: Final[dict[str, int]] = {"xs": 4, "sm": 8, "md": 10, "lg": 14, "xl": 18}
+RADII: Final[tuple[int, ...]] = (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18)
 
 SHADOWS: Final[dict[str, str]] = {
     "raised": "0 2px 8px rgba(18, 32, 28, 0.06)",
+    "hover": "0 8px 24px rgba(18, 32, 28, 0.1)",
     "page": "0 1px 2px rgba(18, 32, 28, 0.12), 0 10px 30px rgba(18, 32, 28, 0.08)",
+    "control": "0 6px 20px rgba(18, 32, 28, 0.14)",
     "float": "0 12px 34px rgba(18, 32, 28, 0.09)",
     "dialog": "0 30px 80px rgba(18, 32, 28, 0.35)",
 }
@@ -223,15 +296,17 @@ def _prefixed(values: dict[str, str]) -> dict[str, str]:
 def css_variables() -> dict[str, str]:
     """Return all values as CSS variables with the prefix ``--rw-``."""
     values = _color_variables(COLORS, KINDS)
+    values |= {f"person-{number}": color for number, color in enumerate(PEOPLE, 1)}
     values["font-text"] = FONT_TEXT
     values["font-mono"] = FONT_MONO
     for name, font in FONT_SIZES.items():
         values[f"{name}-size"] = f"{font.size}px"
         values[f"{name}-line"] = f"{font.line}px"
         values[f"{name}-weight"] = str(font.weight)
+        values[f"{name}-spacing"] = f"{font.spacing}em"
     values |= {f"space-{space}": f"{space}px" for space in SPACES}
     values |= {name: f"{height}px" for name, height in CONTROLS.items()}
-    values |= {f"radius-{name}": f"{radius}px" for name, radius in RADII.items()}
+    values |= {f"radius-{radius}": f"{radius}px" for radius in RADII}
     values |= {f"shadow-{name}": shadow for name, shadow in SHADOWS.items()}
     values |= MOVES
     return _prefixed(values)

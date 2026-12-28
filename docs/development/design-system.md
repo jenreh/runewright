@@ -1,10 +1,10 @@
 ---
-sources: [components/runewright-ui, assets/css, app/pages/design.py]
+sources: [components/runewright-ui, components/runewright-documents, assets/css, app/pages/design.py, app/components/frame.py]
 ---
 
 # Build a page with the design system
 
-The package `runewright-ui` contains the colors, sizes, texts and general components of the app. This page shows how to use them. The [design system](https://github.com/jenreh/runewright/blob/main/spec/design-system.md) says how the app must look and gives the reasons.
+The package `runewright-ui` contains the colors, sizes, texts and general components of the app. This page shows how to use them. The app must look exactly like the boards on the design canvas. The [design system](https://github.com/jenreh/runewright/blob/main/spec/design-system.md) has their values and rules.
 
 Start the app with `task run`, sign in and open `/design`. The page shows all components. It does not exist in production.
 
@@ -39,7 +39,7 @@ def documents_card() -> rx.Component:
     )
 ```
 
-Use a function from `kit` if there is one. Use `appkit_mantine` directly for everything else, e.g., for fields and dialogs. The theme gives them the right look.
+Use a function from `kit` if there is one. Use `appkit_mantine` directly for everything else, e.g., for fields and menus. The theme gives them the right look, so do not change their sizes.
 
 | Function in `kit` | Use it for |
 |---|---|
@@ -49,12 +49,40 @@ Use a function from `kit` if there is one. Use `appkit_mantine` directly for eve
 | `remove_button` | Removing something. It asks before it does this. |
 | `card`, `table` | White areas and tables |
 | `empty_view`, `loading_lines` | A view without content, or while the content is loading |
+| `loading_page` | Gray lines in the shape of a page, for a document that is loading |
 | `kind_label` | The type of a thing, with its icon and color |
 | `state_label` | Where a fact comes from, e.g., "Checked by Lena K." |
 | `counter` | The number of things that wait for a person. It is hidden at 0. |
-| `people` | The initials of at most three people |
+| `person`, `people` | The initials of one person, or of at most three people |
+| `long_name` | A name that can be long, such as the name of a file. It has at most two lines, and a popover shows all of it. |
+| `choices` | Cards for 2 to 4 options that need an explanation |
+| `hexagon` | The six steps of a project |
 
 A disabled button needs a `hint` that says what is missing. Without it, the function raises a `ValueError`.
+
+## Put a page into the frame
+
+`app_frame` adds the header to a page that belongs to no project. Its argument `right`
+puts buttons of the page into the header. `project_frame` also
+adds the tabs, the people who are here and the process dock:
+
+```python
+create_documents_page(
+    project_frame(Tab.DOCUMENTS), on_load=FrameState.refresh, max_bytes=max_bytes
+)
+```
+
+`create_documents_page` is in `pages.py` of the package. It calls `authenticated_page` with
+the frame as its `template`, so the package does not need to know the app.
+
+The frame shows the content only if the person is a member of the project. This hides it,
+but it does not protect the data. Each event of the page must also read its data through
+a service that checks the role. `test_guards.py` fails if an event does
+not check the session.
+
+Do not give a text field a `value` from the state. The field would then wait for the
+server after each letter and lose letters when somebody types fast. Use `default_value`
+or a form.
 
 ## Choose an icon for a type
 
@@ -91,13 +119,14 @@ There is one place for each kind of styling:
 | Colors, font sizes and other shared values | `design/tokens.py`. `DesignPlugin` turns them into the CSS variables `--rw-*` at each build. |
 | Defaults of Mantine components | `design/theme.py` |
 | Rules that the theme cannot set | `assets/css/runewright.css` |
-| Layout of one page | Component props on that page |
+| Layout of one page | Component props on that page, or its own section in `runewright.css` |
 
 ## What the tests check
 
 `task test` fails in these cases:
 
 - A file outside `design/` contains a color value or a font size.
+- A color or a text size of `design/tokens.py` is not the one of the boards.
 - A text does not have enough contrast to its background, in light or dark mode.
 - The app uses a CSS variable that `design/tokens.py` does not define.
 - A page loads a font, a script or a style sheet from another server.

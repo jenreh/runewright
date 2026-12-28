@@ -1,9 +1,17 @@
 """The components follow the rules in section 8 of the design system."""
 
+import re
+
 import pytest
 import reflex as rx
+from runewright.base import DomainModel
 from runewright_ui import kit
 from runewright_ui.kit import FactState
+
+
+class Visitor(DomainModel):
+    user_id: int
+    name: str
 
 
 class KitState(rx.State):
@@ -14,7 +22,7 @@ class KitState(rx.State):
     icon: str = "box"
     state: str = "found"
     person: str = "Lena K."
-    names: list[str] = []
+    visitors: list[Visitor] = []
 
     @rx.event
     def remove(self) -> None:
@@ -189,9 +197,20 @@ def test_loading_lines_are_hidden_from_screen_readers() -> None:
     assert '"aria-hidden":true' in lines
 
 
+def test_a_loading_page_has_a_heading_and_paragraphs() -> None:
+    page = str(kit.loading_page())
+
+    assert page.count("Skeleton,") == 13
+    assert "rw-loading" in page
+    assert '"aria-hidden":true' in page
+
+
+def _people(*names: str) -> list[Visitor]:
+    return [Visitor(user_id=number, name=name) for number, name in enumerate(names, 1)]
+
+
 def test_at_most_three_people_are_shown() -> None:
-    names = ["Lena K.", "Aiko R.", "Tom B.", "Jo F.", "Sam W."]
-    group = str(kit.people(names))
+    group = str(kit.people(_people("Lena K.", "Aiko R.", "Tom B.", "Jo F.", "Sam W.")))
 
     assert group.count("Avatar,") == 3
     assert "Tom B." in group
@@ -199,15 +218,83 @@ def test_at_most_three_people_are_shown() -> None:
 
 
 def test_no_number_is_shown_for_three_people() -> None:
-    assert "more" not in str(kit.people(["Lena K.", "Aiko R.", "Tom B."]))
+    assert "more" not in str(kit.people(_people("Lena K.", "Aiko R.", "Tom B.")))
 
 
 def test_people_can_come_from_the_state() -> None:
-    group = str(kit.people(KitState.names))
+    group = str(kit.people(KitState.visitors))
 
-    assert "names_rx_state_" in group
+    assert "visitors_rx_state_" in group
     assert "Array.prototype.map.call" in group or ".map(" in group
+
+
+@pytest.mark.parametrize(("user_id", "color"), [(1, 1), (6, 6), (7, 1), (13, 1)])
+def test_a_person_always_has_the_same_color(user_id: int, color: int) -> None:
+    circle = str(kit.person("Lena K.", user_id))
+
+    assert f"var(--rw-person-{color})" in circle
+    assert '"aria-label":"Lena K."' in circle
+
+
+@pytest.mark.parametrize("size", [24, 28, 30, 34])
+def test_a_person_has_one_of_four_sizes(size: int) -> None:
+    circle = str(kit.person("Lena K.", 1, size=size))
+
+    assert f"rw-person-{size}" in circle
+    assert f"size:{size}" in circle
+
+
+def test_a_hexagon_has_six_sides_and_can_hold_something() -> None:
+    drawing = str(kit.hexagon(rx.el.circle(r=2), size=34, line_width=2.8))
+
+    assert drawing.count("M") == 6
+    assert re.search(r"strokeWidth\W+2\.8", drawing)
+    assert '"circle"' in drawing
+    assert '"aria-hidden":true' in drawing
+
+
+def test_choices_are_cards_with_a_title_and_a_text() -> None:
+    cards = str(
+        kit.choices(
+            ("read", "Read the documents", "Fill the graph"),
+            ("test", "Test with questions", "Compare the answers"),
+            label="What to do",
+            default_value="read",
+        )
+    )
+
+    assert cards.count("Radio.Card") == 2
+    assert '"What to do"' in cards
+    for part in ('value:"test"', '"Test with questions"', '"Compare the answers"'):
+        assert part in cards
+
+
+def test_a_dialog_can_be_closed_with_a_named_button() -> None:
+    dialog = str(
+        kit.dialog(
+            "the content",
+            kit.dialog_buttons(
+                kit.main_button("Rename", type="submit"), on_cancel=KitState.remove
+            ),
+            title="Rename the pump",
+            opened=KitState.count > 0,
+            on_close=KitState.remove,
+        )
+    )
+
+    for part in ("the content", '"Rename the pump"', '"aria-label"] : "Close"'):
+        assert part in dialog
+    assert dialog.index('"Cancel"') < dialog.index('"Rename"')
+    assert '"rw-dialog-buttons"' in dialog
 
 
 def test_the_row_under_the_pointer_follows_the_color_mode() -> None:
     assert "var(--rw-row-hover)" in str(kit.table())
+
+
+def test_a_long_name_is_cut_and_shown_in_full_in_a_popover() -> None:
+    name = str(kit.long_name(rx.el.strong("a_long_name.pdf"), "a_long_name.pdf"))
+
+    assert "jsx(LongName," in name
+    assert 'name:"a_long_name.pdf"' in name
+    assert 'jsx("strong"' in name

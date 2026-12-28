@@ -55,9 +55,11 @@ def second_button(label: str | rx.Var[str], **props: Any) -> rx.Component:
     return _button(label, variant="default", **props)
 
 
-def quiet_button(label: str | rx.Var[str], **props: Any) -> rx.Component:
+def quiet_button(
+    label: str | rx.Var[str], *, color: str = "gray", **props: Any
+) -> rx.Component:
     """The button without a border, e.g., "Decide later"."""
-    return _button(label, variant="subtle", color="gray", **props)
+    return _button(label, variant="subtle", color=color, **props)
 
 
 def icon_button(icon: str, label: str | rx.Var[str], **props: Any) -> rx.Component:

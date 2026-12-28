@@ -3,12 +3,14 @@
 The page exists only in development. Its texts are therefore not in ``texts/``.
 """
 
+from typing import NamedTuple
+
 import appkit_mantine as mn
 import reflex as rx
 
 from runewright_ui import kit
 from runewright_ui.design.icons import FALLBACK_ICON, TYPE_ICONS
-from runewright_ui.design.tokens import COLORS, FONT_SIZES, KINDS
+from runewright_ui.design.tokens import COLORS, FONT_SIZES, KINDS, PEOPLE
 
 _KINDS = [
     ("Device", "box"),
@@ -21,10 +23,26 @@ _KINDS = [
     ("Procedure", "wrench"),
 ]
 
+
+_FILE = "operating_instructions_of_the_pump_unit_with_all_accessories_2026.pdf"
+
+
+class _Visitor(NamedTuple):
+    user_id: int
+    name: str
+
+
+_PEOPLE = [
+    _Visitor(number, name)
+    for number, name in enumerate(
+        ("Lena K.", "Aiko R.", "Tom B.", "Jo F.", "Sam W."), 1
+    )
+]
+
 _DOCUMENTS = [
-    ("Lector85x", "PDF, German", "119"),
-    ("UE410 Safeguard Detector Box", "PDF, German", "52"),
-    ("DME 2000", "Scanned PDF, German and English", "42"),
+    ("Pump station, manual", "PDF, German", "119"),
+    ("Safety relay, wiring", "PDF, German", "52"),
+    ("Fan, spare parts", "Scanned PDF, German and English", "42"),
 ]
 
 
@@ -41,11 +59,11 @@ class GalleryState(rx.State):
 
 def _swatch(name: str) -> rx.Component:
     return mn.group(
-        rx.box(
+        mn.box(
             width="44px",
             height="44px",
             border="1px solid var(--rw-line)",
-            border_radius="var(--rw-radius-sm)",
+            border_radius="var(--rw-radius-8)",
             background_color=f"var(--rw-{name})",
         ),
         mn.text(name, size="sm"),
@@ -54,7 +72,11 @@ def _swatch(name: str) -> rx.Component:
 
 
 def _colors() -> rx.Component:
-    names = [*COLORS, *(f"kind-{number}" for number in range(1, len(KINDS) + 1))]
+    names = [
+        *COLORS,
+        *(f"kind-{number}" for number in range(1, len(KINDS) + 1)),
+        *(f"person-{number}" for number in range(1, len(PEOPLE) + 1)),
+    ]
     return kit.card(
         mn.simple_grid(*(_swatch(name) for name in names), cols=5, spacing="md"),
         title="Colors",
@@ -70,6 +92,7 @@ def _texts() -> rx.Component:
                     "font_size": f"var(--rw-{name}-size)",
                     "line_height": f"var(--rw-{name}-line)",
                     "font_weight": f"var(--rw-{name}-weight)",
+                    "letter_spacing": f"var(--rw-{name}-spacing)",
                 },
             )
             for name in FONT_SIZES
@@ -120,6 +143,13 @@ def _fields() -> rx.Component:
             mn.switch(label="Page pictures", default_checked=True),
             gap="xl",
         ),
+        kit.choices(
+            ("read", "Read the documents", "Fill the graph with things and relations"),
+            ("types", "Look for new types", "Propose what the ontology still lacks"),
+            ("test", "Test with questions", "Compare answers with the expected ones"),
+            label="What to do",
+            default_value="read",
+        ),
         title="Fields",
     )
 
@@ -138,7 +168,18 @@ def _labels() -> rx.Component:
         mn.group(
             kit.counter(3),
             kit.counter(128),
-            kit.people(["Lena K.", "Aiko R.", "Tom B.", "Jo F.", "Sam W."]),
+            kit.people(_PEOPLE),
+        ),
+        mn.group(
+            *(
+                kit.person(each.name, each.user_id, size=size)
+                for each, size in zip(_PEOPLE, (24, 28, 30, 34), strict=False)
+            ),
+            kit.hexagon(size=20, line_width=3.4),
+            kit.hexagon(size=34, line_width=2.8, color="var(--rw-accent)"),
+        ),
+        mn.box(
+            kit.long_name(rx.el.strong(_FILE, class_name="rw-long-name"), _FILE), w=220
         ),
         title="Labels",
     )
@@ -194,6 +235,7 @@ def _views() -> rx.Component:
             title="Empty",
         ),
         kit.card(kit.loading_lines(4), title="Loading"),
+        kit.card(kit.loading_page(), title="A page is loading"),
         cols=2,
         spacing="lg",
     )
@@ -204,17 +246,11 @@ def _dialog() -> rx.Component:
         mn.group(
             kit.second_button("Open", on_click=GalleryState.set_dialog_open(True))
         ),
-        mn.modal(
-            mn.stack(
-                mn.text_input(label="Name", placeholder="Name of the project"),
-                mn.group(
-                    kit.quiet_button(
-                        "Cancel", on_click=GalleryState.set_dialog_open(False)
-                    ),
-                    kit.main_button("Create the project"),
-                    justify="flex-end",
-                ),
-                gap="lg",
+        kit.dialog(
+            mn.text_input(label="Name", placeholder="Name of the project"),
+            kit.dialog_buttons(
+                kit.main_button("Create the project"),
+                on_cancel=GalleryState.set_dialog_open(False),
             ),
             title="Start with a question",
             opened=GalleryState.is_dialog_open,
@@ -226,7 +262,7 @@ def _dialog() -> rx.Component:
 
 def gallery() -> rx.Component:
     """Return the page."""
-    return rx.box(
+    return mn.box(
         mn.notifications_provider(),
         mn.stack(
             mn.title("Design system", order=1),

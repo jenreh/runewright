@@ -18,7 +18,7 @@ _PROVIDER_ICON_SIZE = "24px"
 # On a short window the heading stops at the middle of the logo's lettering,
 # which is at y=18.08 in a 130.61 wide view box.
 _FORM_MIN_INSET = (
-    f"calc({_LOGO_INSET} + {_LOGO_WIDTH} * 0.13843 - var(--rw-title-lg-line) / 2)"
+    f"calc({_LOGO_INSET} + {_LOGO_WIDTH} * 0.13843 - var(--rw-title-30-line) / 2)"
 )
 
 

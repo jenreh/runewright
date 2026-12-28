@@ -110,7 +110,7 @@ wheels = [
 
 [[package]]
 name = "appkit-auth"
-version = "2.1.0"
+version = "2.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -127,9 +127,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "webauthn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/68/a4/2973f0d8996820b367467c502a2de76efd677bb436ae23e90d411c0e8353/appkit_auth-2.1.0.tar.gz", hash = "sha256:8a1ddd68c674d33dae1add08df5ab4a2c8a3bf8b815a65433e7a31d3478e61ba", size = 98101, upload-time = "2026-12-27T16:50:40.16Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/97/46ed0356ef7bee55505567954608fa4084bff0fba6d16eb8732bb37d41a7/appkit_auth-2.1.2.tar.gz", hash = "sha256:c9286dbae5e6cc70be9b3fdad4d01d561fe65351247d70d4ba4abba99168e3ad", size = 98240, upload-time = "2026-12-28T15:27:01.707Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/d3/b7f6229f8d04f4513cb351215aebbb0e50e52b7700435388b6395ef59117/appkit_auth-2.1.0-py3-none-any.whl", hash = "sha256:2c125cfee0f1e90b95f727c9b883df91e7082d7cd7f9913d7553e92c5b1aca39", size = 142520, upload-time = "2026-12-27T16:50:39.317Z" },
+    { url = "https://files.pythonhosted.org/packages/14/58/de7bd5993c90cb41f838b083f57dde266c4012d6d566723484a1e581b675/appkit_auth-2.1.2-py3-none-any.whl", hash = "sha256:015c27a918454c38910e641ae964610f01d368d0b4a9a7f0b8c66dddc6476826", size = 142630, upload-time = "2026-12-28T15:27:00.704Z" },
 ]
 
 [[package]]
@@ -175,7 +175,7 @@ wheels = [
 
 [[package]]
 name = "appkit-user"
-version = "2.1.0"
+version = "2.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appkit-auth" },
@@ -184,9 +184,9 @@ dependencies = [
     { name = "fastapi" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/36/a9/2e6f4cb03a5c61a23cf5d515857aaf2cbf8b4acc2d5534e619c9f8220996/appkit_user-2.1.0.tar.gz", hash = "sha256:30dcf655cc8748b2d90e1b0a9c01ccadf73d88300465fe8d3b111c750c7097f6", size = 50886, upload-time = "2026-12-27T16:50:42.417Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/33/dbc28e85fb3737dbe77d2cb71291b97f93c190c11166bd52d80ee3b9e95a/appkit_user-2.1.2.tar.gz", hash = "sha256:fe4bd63e575a93d5b1d33bcbaf0e58d50b0fc5abfb72e229ac9ee88a60206353", size = 51275, upload-time = "2026-12-28T15:27:03.787Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8d/7f/ef2bd934c886d98e44d89bb08f22ff0d8b538188e6175f28f35a1b9841a0/appkit_user-2.1.0-py3-none-any.whl", hash = "sha256:1f9eef3b0c381ad0ce34655913be116a1d409c1810f453310565c4880130d398", size = 68778, upload-time = "2026-12-27T16:50:41.45Z" },
+    { url = "https://files.pythonhosted.org/packages/32/64/70de5a437b892475d4696ffb8030db7f85082838071876b6477d9efdab27/appkit_user-2.1.2-py3-none-any.whl", hash = "sha256:a84b7507365977d071bde27ef25ee60f8ae6757ff708482776543896d74a49fa", size = 69051, upload-time = "2026-12-28T15:27:02.691Z" },
 ]
 
 [[package]]
@@ -3510,14 +3510,24 @@ name = "runewright-ui"
 version = "0.0.1"
 source = { editable = "components/runewright-ui" }
 dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
     { name = "appkit-mantine" },
+    { name = "appkit-user" },
     { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "sqlalchemy" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
 [[package]]

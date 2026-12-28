@@ -26,7 +26,7 @@
     --mantine-color-body: var(--rw-surface);
     --mantine-color-text: var(--rw-ink);
     --mantine-color-dimmed: var(--rw-ink-muted);
-    --mantine-color-placeholder: var(--rw-ink-faint);
+    --mantine-color-placeholder: var(--rw-placeholder);
     --mantine-color-success: var(--rw-accent);
     --mantine-color-error: var(--rw-danger);
     --mantine-color-default-border: var(--rw-line-strong);
@@ -39,9 +39,12 @@
     --mantine-color-rune-filled-hover: var(--rw-accent-dark);
 }
 
-h1,
+h1 {
+    letter-spacing: var(--rw-title-30-spacing);
+}
+
 h2 {
-    letter-spacing: -0.02em;
+    letter-spacing: var(--rw-title-18-spacing);
 }
 
 /* ── Login ────────────────────────────────────────────────────────────── */
@@ -97,24 +100,49 @@ h2 {
 :root .mantine-Button-root {
     --button-height-sm: var(--rw-control-sm);
     --button-height-md: var(--rw-control-md);
+    --button-height-lg: var(--rw-control-lg);
+    --button-padding-x-sm: 14px;
+    --button-padding-x-md: 16px;
+    --button-padding-x-lg: 17px;
+    padding-inline: var(--button-padding-x);
     font-weight: 600;
+    line-height: 1.4;
     transition:
         background-color var(--rw-move-fast),
         border-color var(--rw-move-fast);
+}
+
+/* A button that cannot be used keeps its colors and fades. */
+:root .mantine-Button-root:is(:disabled, [data-disabled]):not([data-loading]) {
+    border: var(--button-bd);
+    background: var(--button-bg);
+    color: var(--button-color);
+    opacity: 0.5;
+}
+
+:root .mantine-Button-root[data-size="lg"] {
+    font-size: var(--rw-text-14-size);
+}
+
+:root .mantine-Button-section[data-position="left"] {
+    margin-inline-end: var(--rw-space-8);
 }
 
 :root .mantine-Button-root[data-variant="default"]:not(:disabled, [data-disabled]):hover {
     border-color: var(--rw-accent);
 }
 
+/* A menu keeps the sizes of Mantine. With the narrow space of our theme, its
+   entries would be too small to hit. */
+:root .mantine-Menu-dropdown {
+    --mantine-font-size-sm: 0.875rem;
+    --mantine-spacing-xs: 0.625rem;
+    --mantine-spacing-sm: 0.75rem;
+}
+
 :root .mantine-ActionIcon-root {
     --ai-size-md: var(--rw-control-sm);
     --ai-size-lg: var(--rw-control-md);
-}
-
-:root .mantine-Input-wrapper {
-    --input-height-sm: var(--rw-control-sm);
-    --input-height-md: var(--rw-control-md);
 }
 
 /* Mantine writes the text color of these inline, as its white. The accent is
@@ -124,15 +152,56 @@ h2 {
     --mantine-color-white: var(--rw-surface);
 }
 
-/* Mantine sets this on each field. Fields with an error keep their red border. */
-:root:root .mantine-Input-wrapper:not([data-error]) {
-    --input-bd: var(--rw-line-control);
+:root .mantine-Input-wrapper {
+    --input-height-sm: var(--rw-control-sm);
+    --input-height-lg: var(--rw-control-lg);
+}
+
+:root .mantine-Input-wrapper[data-size="lg"] {
+    --input-padding: 14px;
+}
+
+:root .mantine-Input-wrapper[data-size="sm"] {
+    --input-padding: 10px;
 }
 
 :root .mantine-InputWrapper-label {
-    margin-bottom: var(--rw-space-4);
-    font-size: var(--rw-text-md-size);
-    font-weight: 600;
+    margin-bottom: var(--rw-space-8);
+    font-weight: 700;
+}
+
+:root .mantine-InputWrapper-description {
+    margin-bottom: var(--rw-space-8);
+    font-size: var(--rw-text-13-size);
+    line-height: var(--rw-text-13-line);
+}
+
+:root .mantine-InputWrapper-label:has(+ .mantine-InputWrapper-description) {
+    margin-bottom: 0;
+}
+
+/* The arrow of the boards. A button that empties the field stays as it is. */
+:root .mantine-Select-section > svg {
+    display: none;
+}
+
+:root .mantine-Select-section:has(> svg)::after {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border: solid var(--rw-ink);
+    border-width: 0 1.6px 1.6px 0;
+    content: "";
+    transform: rotate(45deg);
+}
+
+:root .mantine-Checkbox-input,
+:root .mantine-Radio-radio {
+    border-width: 1.5px;
+}
+
+:root .mantine-Checkbox-input {
+    border-radius: var(--rw-radius-6);
 }
 
 :root .mantine-Checkbox-input:not(:checked, :indeterminate),
@@ -140,28 +209,89 @@ h2 {
     border-color: var(--rw-line-control);
 }
 
+:root :is(.mantine-Checkbox-label, .mantine-Radio-label, .mantine-Switch-label) {
+    font-size: var(--rw-text-14-size);
+}
+
+.rw-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+:root .rw-choice {
+    flex: 1 1 190px;
+    min-width: 0;
+    padding: 13px 14px 14px;
+    border: 1.5px solid var(--rw-line-strong);
+    border-radius: var(--rw-radius-13);
+    background-color: var(--rw-surface);
+}
+
+:root .rw-choice:is(:hover, [data-checked]) {
+    border-color: var(--rw-accent);
+}
+
+:root .rw-choice[data-checked] {
+    background-color: var(--rw-accent-soft);
+}
+
+.rw-choice > strong,
+.rw-choice > span {
+    display: block;
+}
+
+.rw-choice > strong {
+    font-size: var(--rw-title-15-size);
+    line-height: var(--rw-title-15-line);
+}
+
+.rw-choice > span {
+    margin-top: 3px;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+    line-height: var(--rw-text-13-line);
+}
+
+:root .mantine-Switch-root {
+    --switch-height-lg: 28px;
+    --switch-width-lg: 48px;
+    --switch-thumb-size-lg: 22px;
+    --switch-track-label-padding-lg: 3px;
+}
+
+:root .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
+    --switch-bg: var(--rw-line-control);
+}
+
 :root .mantine-SegmentedControl-root {
-    align-items: center;
-    min-height: var(--rw-control-sm);
-    background-color: var(--rw-line);
+    padding: 3px;
+    background-color: var(--rw-control-ground);
+}
+
+:root .mantine-SegmentedControl-indicator {
+    border-radius: var(--rw-radius-8);
+    background-color: var(--rw-surface);
+    box-shadow: none;
 }
 
 :root .mantine-SegmentedControl-label {
-    color: var(--rw-ink-muted);
-    font-weight: 600;
-}
-
-:root .mantine-SegmentedControl-label[data-active] {
+    padding: 0 13px;
+    border-radius: var(--rw-radius-8);
     color: var(--rw-ink);
+    font-weight: 600;
+    line-height: 36px;
 }
 
 /* ── Labels ───────────────────────────────────────────────────────────── */
 
 :root .mantine-Badge-root {
     height: var(--rw-chip);
-    padding-inline: var(--rw-space-8);
-    font-size: var(--rw-text-sm-size);
+    padding-inline: 9px;
+    border-radius: var(--rw-radius-7);
+    font-size: var(--rw-text-13-size);
     font-weight: 600;
+    letter-spacing: 0;
     text-transform: none;
 }
 
@@ -198,30 +328,76 @@ h2 {
 }
 
 :root .rw-counter {
-    min-width: var(--rw-chip);
+    min-width: 20px;
+    height: 19px;
+    padding-inline: 6px;
+    border: 0;
+    border-radius: var(--rw-radius-10);
     background-color: var(--rw-wait-soft);
     color: var(--rw-wait-dark);
+    font-size: var(--rw-text-12-size);
+    font-weight: 700;
+    line-height: 19px;
     font-variant-numeric: tabular-nums;
 }
 
-/* The initials are then 11 px high, which is the smallest text of the app. */
-:root .mantine-Avatar-root {
-    --avatar-size-sm: 28px;
+/* ── People ───────────────────────────────────────────────────────────── */
+
+.rw-people {
+    display: inline-flex;
+    align-items: center;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+}
+
+.rw-person + .rw-person {
+    margin-left: -4px;
+}
+
+.rw-people > span {
+    margin-left: var(--rw-space-8);
+}
+
+:root .rw-person {
+    --avatar-bg: var(--person);
+    --avatar-color: var(--mantine-color-white);
+    --avatar-bd: 2px solid var(--rw-surface);
+    --avatar-placeholder-fz: var(--rw-text-10-size);
+    flex: none;
+}
+
+:root .rw-person-30 {
+    --avatar-placeholder-fz: var(--rw-text-11-size);
+}
+
+:root .rw-person-34 {
+    --avatar-placeholder-fz: var(--rw-text-12-size);
 }
 
 /* ── Surfaces ─────────────────────────────────────────────────────────── */
 
 :root .rw-card {
-    padding: var(--rw-space-16);
+    padding: 22px 24px;
     border: 1px solid var(--rw-line);
-    border-radius: var(--rw-radius-lg);
+    border-radius: var(--rw-radius-14);
     background-color: var(--rw-surface);
+}
+
+:root .mantine-Table-th,
+:root .mantine-Table-td {
+    padding: 7px 12px 7px 0;
+    font-size: var(--rw-text-14-size);
+    line-height: var(--rw-text-14-line);
+}
+
+:root :is(.mantine-Table-th, .mantine-Table-td):last-child {
+    padding-right: 0;
 }
 
 :root .mantine-Table-th {
     background-color: var(--rw-surface);
     color: var(--rw-ink-muted);
-    font-size: var(--rw-text-sm-size);
+    font-size: var(--rw-text-13-size);
     font-weight: 600;
 }
 
@@ -229,11 +405,1077 @@ h2 {
     text-align: right;
 }
 
+:root .mantine-Modal-header {
+    padding: 18px 16px 0 26px;
+}
+
 :root .mantine-Modal-title {
-    font-size: var(--rw-title-md-size);
-    font-weight: var(--rw-title-md-weight);
-    line-height: var(--rw-title-md-line);
-    letter-spacing: -0.02em;
+    font-size: var(--rw-title-24-size);
+    font-weight: var(--rw-title-24-weight);
+    line-height: var(--rw-title-24-line);
+    letter-spacing: var(--rw-title-24-spacing);
+}
+
+:root .mantine-Modal-close {
+    width: 40px;
+    height: 44px;
+    color: var(--rw-ink);
+    --cb-icon-size: 16px;
+}
+
+:root .mantine-Modal-close svg {
+    stroke: currentcolor;
+    stroke-width: 0.6px;
+}
+
+:root .mantine-Modal-body {
+    padding: 12px 26px 22px;
+}
+
+/* The last row of a dialog has a line above it from edge to edge. */
+.rw-dialog-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px 20px;
+    margin: 0 -26px -22px;
+    padding: 16px 20px 18px 26px;
+    border-top: 1px solid var(--rw-line);
+}
+
+/* ── Frame ────────────────────────────────────────────────────────────── */
+
+.rw-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    background-color: var(--rw-ground);
+    color: var(--rw-ink);
+    font-size: var(--rw-text-14-size);
+    line-height: 1.4;
+}
+
+.rw-header,
+.rw-dock {
+    position: sticky;
+    z-index: 100;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background-color: var(--rw-surface);
+}
+
+.rw-header {
+    top: 0;
+    gap: 0 24px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--rw-line);
+}
+
+.rw-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.rw-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    color: var(--rw-ink);
+    font-size: var(--rw-title-17-size);
+    font-weight: var(--rw-title-17-weight);
+    letter-spacing: var(--rw-title-17-spacing);
+    text-decoration: none;
+}
+
+:root .rw-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    max-width: 260px;
+    height: var(--rw-control-md);
+    padding: 0 12px;
+    border: 1px solid var(--rw-line);
+    border-radius: var(--rw-radius-10);
+    background-color: transparent;
+    color: var(--rw-ink);
+    font-size: var(--rw-text-14-size);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+:root .rw-switch:hover {
+    border-color: var(--rw-accent);
+}
+
+.rw-switch > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rw-switch > svg {
+    flex: none;
+}
+
+.rw-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+}
+
+.rw-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    height: 60px;
+    padding: 2px 2px 0;
+    border-bottom: 2px solid transparent;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-15-size);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.rw-tab:hover {
+    color: var(--rw-ink);
+}
+
+.rw-tab[aria-current] {
+    border-bottom-color: var(--rw-accent);
+    color: var(--rw-ink);
+    font-weight: 600;
+}
+
+.rw-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    margin-left: auto;
+}
+
+:root .rw-here,
+:root .rw-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rw-radius-10);
+    background-color: transparent;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+    cursor: pointer;
+}
+
+:root .rw-here {
+    min-height: var(--rw-control-md);
+}
+
+:root .rw-account {
+    border-radius: 50%;
+}
+
+.rw-dock {
+    bottom: 0;
+    gap: 10px 14px;
+    padding: 9px 24px;
+    border-top: 1px solid var(--rw-line);
+}
+
+.rw-dock > strong {
+    font-size: var(--rw-title-15-size);
+}
+
+.rw-dock > span {
+    flex: 1 1 0;
+    color: var(--rw-ink-muted);
+}
+
+/* The page that is open: dark instead of white. */
+:root .mantine-Button-root[aria-current="page"] {
+    border-color: var(--rw-ink);
+    background-color: var(--rw-ink);
+    color: var(--rw-surface);
+}
+
+.rw-home:focus-visible,
+.rw-switch:focus-visible,
+.rw-tab:focus-visible,
+.rw-here:focus-visible,
+.rw-account:focus-visible,
+.rw-project:focus-visible {
+    outline: 2px solid var(--rw-accent);
+    outline-offset: 2px;
+}
+
+.rw-frame .mantine-EmptyState-root {
+    padding-block: var(--rw-space-32);
+}
+
+.rw-small {
+    display: none;
+}
+
+/* The pages of a project need the space, see section 3 of the UI spec. */
+@media (width < 800px) {
+    .rw-tabs,
+    .rw-wide {
+        display: none;
+    }
+
+    .rw-small {
+        display: block;
+    }
+}
+
+/* ── Projects ─────────────────────────────────────────────────────────── */
+
+.rw-projects {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+.rw-projects > section {
+    display: flex;
+    flex: 999 1 820px;
+    flex-direction: column;
+    gap: 20px;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 30px 32px 32px;
+}
+
+.rw-projects > aside {
+    display: flex;
+    flex: 1 1 340px;
+    flex-direction: column;
+    gap: 30px;
+    box-sizing: border-box;
+    padding: 34px 20px 28px;
+    border-left: 1px solid var(--rw-line);
+    background-color: var(--rw-surface);
+}
+
+:root .rw-projects h1 {
+    font-size: var(--rw-title-34-size);
+    line-height: var(--rw-title-34-line);
+    letter-spacing: var(--rw-title-34-spacing);
+}
+
+:root .rw-projects > section h2 {
+    font-size: var(--rw-title-21-size);
+    line-height: var(--rw-title-21-line);
+    letter-spacing: var(--rw-title-21-spacing);
+}
+
+.rw-cards {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 20px;
+}
+
+/* Two rows fill a window of 960 px. A lower window gets lower cards. */
+.rw-project,
+.rw-start {
+    display: flex;
+    flex: 1 1 400px;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: clamp(290px, calc(50dvh - 101.5px), 378.5px);
+    border-radius: var(--rw-radius-14);
+}
+
+.rw-project {
+    border: 1px solid var(--rw-line);
+    background-color: var(--rw-surface);
+    color: var(--rw-ink);
+    text-decoration: none;
+    transition:
+        border-color var(--rw-move-fast),
+        box-shadow var(--rw-move-fast);
+}
+
+.rw-project:hover {
+    border-color: var(--rw-accent);
+    box-shadow: var(--rw-shadow-hover);
+}
+
+.rw-picture {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 150px;
+    border-radius: var(--rw-radius-13) var(--rw-radius-13) 0 0;
+    background-color: var(--rw-picture-ground);
+}
+
+.rw-project-text {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 16px 20px 18px;
+}
+
+.rw-project-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.rw-project-head > div {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.rw-project-head > div > div {
+    margin-top: 2px;
+    color: var(--rw-ink-muted);
+}
+
+.rw-project-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+}
+
+.rw-project-foot > div {
+    flex: 1 1 170px;
+}
+
+.rw-project-state {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.rw-project-result {
+    font-size: var(--rw-text-15-size);
+    line-height: var(--rw-text-15-line);
+}
+
+.rw-project-result strong {
+    font-size: var(--rw-title-22-size);
+    letter-spacing: var(--rw-title-22-spacing);
+}
+
+.rw-project-result small,
+.rw-progress,
+.rw-team small {
+    display: block;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+    line-height: 1.4;
+}
+
+.rw-start {
+    padding: 24px 24px 20px;
+    border: 1.5px dashed var(--rw-line-dashed);
+}
+
+.rw-start > p {
+    margin: 4px 0 14px;
+    color: var(--rw-ink-muted);
+    line-height: var(--rw-text-14-line);
+}
+
+.rw-start form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rw-start ol {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rw-start li {
+    display: flex;
+    gap: 10px;
+    font-weight: 600;
+    line-height: var(--rw-text-14-line);
+    overflow-wrap: anywhere;
+    animation: rw-rise 300ms ease-out;
+}
+
+.rw-start li > span:first-child {
+    flex: none;
+    min-width: 16px;
+    color: var(--rw-ink-muted);
+    font-family: var(--rw-font-mono);
+    font-size: var(--rw-text-13-size);
+    font-weight: 400;
+}
+
+.rw-start-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    margin-top: 14px;
+}
+
+.rw-start-foot > div {
+    flex: 1 1 0;
+}
+
+.rw-pips {
+    display: flex;
+    gap: 4px;
+}
+
+.rw-pips > span {
+    flex: 1 1 0;
+    height: 6px;
+    border-radius: var(--rw-radius-3);
+    background-color: var(--rw-track);
+    transition: background-color 200ms;
+}
+
+.rw-pips > span[data-done="true"] {
+    background-color: var(--rw-accent);
+}
+
+.rw-progress {
+    margin-top: 7px;
+}
+
+.rw-projects > aside h2 {
+    padding: 0 12px 6px;
+}
+
+.rw-projects > aside p {
+    margin: 0;
+    padding: 13px 12px;
+    color: var(--rw-ink-muted);
+}
+
+.rw-team {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rw-team > li {
+    display: flex;
+    gap: 12px;
+    padding: 9px 12px;
+    line-height: 19px;
+}
+
+.rw-team strong {
+    font-weight: 600;
+}
+
+@keyframes rw-rise {
+    from {
+        transform: translateY(10px);
+    }
+}
+
+/* ── Long names ───────────────────────────────────────────────────────── */
+
+.rw-long-name {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.rw-full-name {
+    max-width: min(480px, 90vw);
+    overflow-wrap: anywhere;
+}
+
+/* ── Documents ────────────────────────────────────────────────────────── */
+
+.rw-documents {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: stretch;
+    min-height: 0;
+}
+
+.rw-documents > section {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.rw-documents > section:first-child {
+    flex: 999 1 700px;
+    gap: 16px;
+    padding: 26px 24px 24px;
+}
+
+.rw-documents-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.rw-documents-head > div:first-child {
+    flex: 1 1 260px;
+}
+
+:root .rw-documents-head h1 {
+    font-size: var(--rw-title-30-size);
+    line-height: var(--rw-title-30-line);
+    letter-spacing: var(--rw-title-30-spacing);
+}
+
+.rw-documents-head p {
+    margin: 4px 0 0;
+    color: var(--rw-ink-muted);
+}
+
+:root .mantine-Button-root[aria-pressed="true"] {
+    border-color: var(--rw-accent);
+    background-color: var(--rw-accent-soft);
+}
+
+.rw-document-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rw-document {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 14px 18px 14px 14px;
+    border: 1.5px solid var(--rw-line);
+    border-radius: var(--rw-radius-14);
+    background-color: var(--rw-surface);
+}
+
+.rw-document:hover {
+    background-color: var(--rw-row-hover);
+}
+
+.rw-document[data-open="true"] {
+    border-color: var(--rw-accent);
+}
+
+/* It makes the whole row clickable. Only the buttons lie above it. */
+.rw-document-layer {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.rw-document button {
+    position: relative;
+    z-index: 1;
+}
+
+.rw-document-name,
+.rw-page-map,
+.rw-sketch,
+.rw-preview-controls > button {
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.rw-document-button {
+    flex: 1 1 250px;
+    min-width: 0;
+}
+
+.rw-document-name {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+}
+
+.rw-document-name > svg {
+    flex: none;
+}
+
+.rw-document-name > span {
+    min-width: 0;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+    line-height: var(--rw-text-13-line);
+}
+
+.rw-document-name > span > span {
+    display: block;
+}
+
+.rw-document-name strong {
+    margin-bottom: 2px;
+    color: var(--rw-ink);
+    font-size: var(--rw-title-16-size);
+    line-height: var(--rw-title-16-line);
+}
+
+.rw-document-map {
+    flex: 999 1 240px;
+    min-width: 0;
+}
+
+.rw-page-map {
+    display: block;
+    height: 52px;
+}
+
+.rw-page-map > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.rw-page-map path {
+    stroke: var(--rw-map-tick);
+    stroke-width: 0.68;
+}
+
+.rw-page-map .rw-page-map-bars {
+    stroke: var(--rw-accent);
+}
+
+.rw-page-map .rw-page-map-here {
+    stroke: var(--rw-wait-mark);
+    stroke-width: 0.9;
+}
+
+.rw-document-state {
+    flex: 0 1 auto;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+}
+
+/* The text of the button ends where the other texts end. */
+.rw-document-state .mantine-Button-root {
+    margin-right: -14px;
+}
+
+:root .rw-document-mark {
+    border-color: transparent;
+    background-color: var(--rw-wait-soft);
+    color: var(--rw-wait-dark);
+}
+
+:root .rw-document-mark[data-level="failed"] {
+    background-color: var(--rw-danger-soft);
+    color: var(--rw-danger);
+}
+
+.rw-drop {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 143px;
+    padding: 14px;
+    border: 1.5px dashed var(--rw-line-dashed);
+    border-radius: var(--rw-radius-14);
+    text-align: center;
+    cursor: pointer;
+}
+
+.rw-drop > strong {
+    font-size: var(--rw-title-15-size);
+}
+
+.rw-drop > span {
+    margin-top: 2px;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+}
+
+.rw-preview {
+    flex: 1 1 591px;
+    border-left: 1px solid var(--rw-line);
+    background-color: var(--rw-preview-ground);
+}
+
+.rw-preview-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    padding: 8px 12px 8px 18px;
+    border-bottom: 1px solid var(--rw-line);
+    background-color: var(--rw-surface);
+}
+
+.rw-preview-title {
+    flex: 1 1 200px;
+    min-width: 0;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+    line-height: var(--rw-text-13-line);
+    overflow-wrap: anywhere;
+}
+
+:root .rw-preview-title h2 {
+    margin: 0;
+    color: var(--rw-ink);
+    font-size: var(--rw-title-15-size);
+    font-weight: 700;
+    line-height: var(--rw-title-15-line);
+}
+
+.rw-preview-body {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    height: 80dvh;
+    min-height: 0;
+}
+
+.rw-sketches {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 98px;
+    padding: 16px 0 16px 14px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--rw-line-strong) transparent;
+    scrollbar-width: thin;
+}
+
+.rw-sketch {
+    flex: none;
+    width: 72px;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-12-size);
+    font-weight: 500;
+}
+
+.rw-sketch > svg {
+    display: block;
+    box-sizing: border-box;
+    width: 72px;
+    height: 96px;
+    margin-bottom: 4px;
+    border: 2px solid var(--rw-line-strong);
+    border-radius: var(--rw-radius-5);
+    background-color: var(--rw-surface);
+    fill: none;
+}
+
+.rw-sketch[aria-pressed="true"] {
+    color: var(--rw-ink);
+    font-weight: 700;
+}
+
+.rw-sketch[aria-pressed="true"] > svg {
+    border-color: var(--rw-accent);
+}
+
+.rw-sketch-lines {
+    stroke: var(--rw-sketch-line);
+    stroke-width: 2;
+}
+
+.rw-sketch-boxes {
+    fill: var(--rw-sketch-fill);
+    stroke: var(--rw-sketch-box);
+    stroke-width: 1.4;
+}
+
+.rw-preview-content {
+    flex: 1 1 0;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 14px 18px 62px 14px;
+    overflow: auto;
+}
+
+/* A document is white paper in both modes. */
+.rw-paper {
+    display: block;
+    box-sizing: border-box;
+    margin: 0 auto;
+    background-color: white;
+    box-shadow: var(--rw-shadow-page);
+}
+
+.rw-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.rw-pages canvas:not([hidden]) {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.rw-paper-page {
+    width: 100%;
+    max-width: 540px;
+    aspect-ratio: 210 / 297;
+}
+
+.rw-paper-lines {
+    box-sizing: border-box;
+    height: 100%;
+    padding: 9%;
+}
+
+/* A person looks at the page and waits for it, so the lines come earlier than elsewhere. */
+.rw-paper-lines > .rw-loading {
+    animation-delay: 100ms;
+}
+
+.rw-paper-lines .mantine-Skeleton-root::before {
+    background-color: white;
+}
+
+.rw-paper-lines .mantine-Skeleton-root::after {
+    background-color: color-mix(in srgb, black 12%, white);
+}
+
+.rw-paper-text {
+    padding: 24px;
+    color: black;
+    font-family: var(--rw-font-mono);
+    font-size: var(--rw-text-12-size);
+    line-height: 19px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.rw-paper-fill {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    overflow: auto;
+}
+
+/* The slide viewer brings its own frame and colors. */
+:root .rw-slides .rpv-root {
+    border: 0;
+    background: none;
+}
+
+:root .rw-slides .rpv-stage {
+    overflow: visible;
+    background: none;
+}
+
+:root .rw-slides .rpv-viewport {
+    padding: 0;
+}
+
+.rw-workbook {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rw-workbook > .react-xlsx-viewer {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.rw-sheets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rw-sheets > button {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--rw-line);
+    border-radius: 8px;
+    background-color: var(--rw-surface);
+    color: var(--rw-ink);
+    font: inherit;
+    font-size: var(--rw-text-13-size);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rw-sheets > button[aria-pressed="true"] {
+    border-color: var(--rw-accent);
+    background-color: var(--rw-accent-soft);
+}
+
+.rw-preview-note {
+    margin: 24px auto;
+    color: var(--rw-ink-muted);
+    text-align: center;
+}
+
+.rw-as-read {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.rw-as-read > article {
+    padding: 16px 18px;
+    border: 1px solid var(--rw-line);
+    border-radius: var(--rw-radius-12);
+    background-color: var(--rw-surface);
+}
+
+.rw-as-read header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.rw-as-read header > span {
+    flex: 1 1 0;
+    color: var(--rw-ink-muted);
+    font-size: var(--rw-text-13-size);
+}
+
+.rw-as-read code {
+    color: var(--rw-ink-muted);
+    font-family: var(--rw-font-mono);
+    font-size: var(--rw-text-12-size);
+}
+
+.rw-as-read pre {
+    margin: 10px 0 0;
+    color: var(--rw-ink-read);
+    font-family: var(--rw-font-mono);
+    font-size: var(--rw-text-12-size);
+    line-height: 19px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.rw-preview-controls {
+    position: absolute;
+    bottom: 9px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border: 1px solid var(--rw-line-strong);
+    border-radius: var(--rw-radius-12);
+    background-color: var(--rw-surface);
+    box-shadow: var(--rw-shadow-control);
+    transform: translateX(-50%);
+}
+
+/* The middle of the page and not of the whole preview. */
+.rw-sketches ~ .rw-preview-controls {
+    left: calc(50% + 43px);
+}
+
+.rw-preview-controls > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 44px;
+    border-radius: 8px;
+}
+
+.rw-preview-controls svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.7;
+}
+
+.rw-preview-controls > span {
+    font-family: var(--rw-font-mono);
+    font-size: var(--rw-text-13-size);
+    text-align: center;
+}
+
+.rw-preview-page {
+    min-width: 82px;
+}
+
+.rw-preview-zoom {
+    min-width: 42px;
+}
+
+.rw-preview-controls > i {
+    width: 1px;
+    height: 22px;
+    margin: 0 6px;
+    background-color: var(--rw-line);
+}
+
+:is(.rw-document-name, .rw-page-map, .rw-sketch, .rw-preview-controls > button):focus-visible {
+    outline: 2px solid var(--rw-accent);
+    outline-offset: 2px;
+}
+
+/* Both sides fit beside each other, so each one scrolls on its own. */
+@media (width >= 1290px) {
+    .rw-frame:has(.rw-documents) {
+        height: 100dvh;
+    }
+
+    .rw-frame:has(.rw-documents) .rw-main,
+    .rw-frame:has(.rw-documents) .rw-wide {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .rw-documents {
+        flex-wrap: nowrap;
+    }
+
+    .rw-documents > section:first-child {
+        overflow-y: auto;
+    }
+
+    .rw-preview-body {
+        height: auto;
+    }
 }
 
 /* ── Loading ──────────────────────────────────────────────────────────── */
