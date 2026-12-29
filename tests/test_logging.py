@@ -10,40 +10,36 @@ import yaml
 
 ROOT = Path(__file__).parent.parent
 
-# Loads alembic/env.py offline, so no database is needed.
+# Loads alembic/env.py offline through Reflex, as `reflex db` and the app do.
 RUN_ENV = """
 import logging
-from alembic import command
-from alembic.config import Config
+from reflex.utils import migrations
 
-if {configured}:
-    logging.basicConfig(level=logging.WARNING, format="app %(message)s")
-command.stamp(Config("alembic.ini"), "head", sql=True)
+logging.basicConfig(level=logging.WARNING, format="app %(message)s")
+migrations.run("stamp", "head", "--sql")
 root = logging.getLogger()
 print(logging.getLevelName(root.level), root.handlers[0].formatter._fmt)
 """
 
 
-def _root_logging_after_env(*, configured: bool) -> str:
-    result = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", RUN_ENV.format(configured=configured)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
+def _python(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        [sys.executable, *args], cwd=ROOT, capture_output=True, text=True, check=True
     )
-    return result.stdout.splitlines()[-1]
 
 
 def test_alembic_env_keeps_the_logging_of_the_app() -> None:
-    assert _root_logging_after_env(configured=True) == "WARNING app %(message)s"
+    output = _python("-c", RUN_ENV).stdout
+
+    assert output.splitlines()[-1] == "WARNING app %(message)s"
 
 
-def test_alembic_env_sets_up_logging_for_the_cli() -> None:
-    assert (
-        _root_logging_after_env(configured=False)
-        == "INFO %(levelname)s: %(name)s %(message)s"
-    )
+def test_alembic_cli_logs_the_migration_but_not_the_configuration() -> None:
+    result = _python("-m", "alembic", "upgrade", "head", "--sql")
+    output = result.stdout + result.stderr
+
+    assert "Context impl" in output
+    assert "Application configuration initialized" not in output
 
 
 @pytest.mark.parametrize("name", ["logging.yaml", "logging.prod.yaml"])
