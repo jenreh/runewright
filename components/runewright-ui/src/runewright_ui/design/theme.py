@@ -54,7 +54,6 @@ _COMPONENTS: Final[dict[str, Any]] = {
             "radius": "xl",
             "shadow": "xl",
             "yOffset": 86,
-            "overlayProps": {"color": COLORS["ink"], "backgroundOpacity": 0.5},
         }
     },
     "Tooltip": {"defaultProps": {"radius": "sm", "openDelay": 300}},

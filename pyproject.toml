@@ -29,16 +29,17 @@ dependencies = [
     "runewright-ui",
     "runewright-core",
     "runewright-cli",
+    "runewright-runs",
 ]
 
 [dependency-groups]
 dev = [
     "aiosqlite==0.22.1",
     "betterleaks==2.0.3",
-    "bump-my-version==1.9.0",
+    "bump-my-version==1.9.1",
     "git-cliff==2.14.2",
     "pre-commit==4.7.0",
-    "pymupdf>=2.3",
+    "pymupdf==2.3",
     "pypress-toolkit==1.1.1",
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
@@ -79,11 +80,12 @@ override-dependencies = ["typer>=0.29.5"]
 members = ["components/*"]
 
 [tool.uv.sources]
+runewright-cli = { workspace = true }
+runewright-core = { workspace = true }
 runewright-documents = { workspace = true }
 runewright-projects = { workspace = true }
+runewright-runs = { workspace = true }
 runewright-ui = { workspace = true }
-runewright-core = { workspace = true }
-runewright-cli = { workspace = true }
 # The local checkout, while both are improved together. CI and Docker need a release
 # or a Git revision here.
 runic-py = { path = "../runic", editable = true }

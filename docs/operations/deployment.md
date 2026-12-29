@@ -1,5 +1,5 @@
 ---
-sources: [Dockerfile, docker-compose.yml, start.sh, .github/workflows/04_build_and_publish_docker_image.yml]
+sources: [Dockerfile, docker-compose.yml, start.sh, app/worker.py, .github/workflows/04_build_and_publish_docker_image.yml]
 ---
 
 # Deployment
@@ -14,7 +14,7 @@ You need Docker and a file `.env.docker`. It must contain `POSTGRES_PASSWORD`, `
 task docker:test
 ```
 
-This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports. Two volumes keep the data: `runewright-postgres19-data` has the database, and `runewright-documents` has the uploaded files.
+This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports. Three volumes keep the data: `runewright-postgres19-data` has the database, `runewright-documents` has the uploaded files, and `runewright-runs` has the answers of the models. A run with a cloud model also needs `ANTHROPIC_API_KEY` in `.env.docker`.
 
 ## What happens at the start
 
@@ -28,6 +28,16 @@ If a step fails, the container stops, so the app never runs with a database that
 
 Docker checks the address `/ping` every 30 seconds. The check has 180 seconds at the start before failures count.
 
+## The worker
+
+The app starts a second program, `python -m app.worker`. It carries out the runs, and the app starts it again if it stops. When the app ends, the worker first waits up to 60 seconds for the answers that are already paid, and then ends too. The next worker continues with the run. A container ends all its programs at once, so the passages that were open at this moment are paid again.
+
+With `reflex.workers: 2`, there are two server processes and also two workers. They share the runs through the database and never take the same one, so two projects can have a run at the same time.
+
+You can also run the worker as a service of its own, e.g., in a second container with the same image and the same settings. Set `app.runs.starts_worker` to `false` for the app then. Both need the same database and the same folders.
+
+If no worker is there, a run waits, and the page says so after 20 seconds. The log of the app has the reason.
+
 ## Get the image of a release
 
 GitHub builds an image for each published release and stores it as `ghcr.io/jenreh/runewright` with the version as its tag. The tag `latest` is the newest release that is not marked as a preview. The [release process](../release/process.md) explains how to publish one.
@@ -39,4 +49,5 @@ Go through the list in [SECURITY.md](https://github.com/jenreh/runewright/blob/m
 - A proxy in front of the app must handle the encrypted connection. Do not make the port of the app public.
 - `FORWARDED_ALLOW_IPS` must contain the addresses of the proxy.
 - The folder `/data/documents` needs a volume. It has the files that people upload, and without a volume they are gone when the container is replaced. If several servers run the app, all of them need the same folder.
-- The database and this folder need a backup, taken at the same time. The repository contains no script for it.
+- The folder `/data/runs` needs a volume too. It has the answers of the models. Without it, a run that goes on pays for its passages again.
+- The database and the folder `/data/documents` need a backup, taken at the same time. The repository contains no script for it.

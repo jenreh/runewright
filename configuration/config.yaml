@@ -30,6 +30,16 @@ app:
     max_megabytes: 100 # for one file
     max_files: 500 # for one project
 
+  runs:
+    folder: .runewright/runs # stored answers of the models, they quote the documents
+    cost_limit: 5 # dollars for a new run, an editor can change it for each run
+    passages_at_once: 4 # use 1 if a local model answers one request after the other
+    cloud_model: anthropic:claude-haiku-5-5 # needs the variable ANTHROPIC_API_KEY
+    local_model: "" # without it, projects with a local model can start no run
+    local_url: "" # e.g. http://localhost:11434/v1
+    local_hosts: [] # other computers that may get the text of a local project
+    starts_worker: true # false if python -m app.worker runs as a service of its own
+
   authentication:
     session_timeout: 25 # minutes
     auth_token_refresh_delta: 10 # minutes

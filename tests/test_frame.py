@@ -51,17 +51,15 @@ def test_only_the_open_tab_is_marked() -> None:
     assert text("tab.share") in share[:600], "the button Share is marked"
 
 
-def test_only_an_owner_shares_and_a_reader_starts_no_run() -> None:
+def test_only_an_owner_shares() -> None:
     role = r'role"\][^"]{0,40}'
 
     assert re.search(role + r'"owner".{0,900}"Share"', PROJECT)
-    assert re.search(
-        r"\(!\(\(.{0,200}" + role + r'"reader".{0,900}"Start a run"', PROJECT
-    )
 
 
 def test_an_open_page_says_again_and_again_that_the_person_is_here() -> None:
     assert "seconds:20" in PROJECT
+    assert PROJECT.count("runs_state.refresh") == 1
     assert PROJECT.count("frame_state.refresh") == 1
     assert "frame_state.refresh" not in PLAIN
 
@@ -70,9 +68,17 @@ def test_an_open_page_says_again_and_again_that_the_person_is_here() -> None:
 
 
 def test_the_dock_is_only_in_a_project() -> None:
-    for key in ("dock.idle", "dock.no_version", "dock.start"):
+    for key in ("dock.idle", "dock.start", "dock.open", "run.new"):
         assert text(key) in PROJECT
         assert text(key) not in PLAIN
+
+
+def test_the_page_runs_only_needs_the_dock_for_another_run() -> None:
+    """The page has all buttons itself, see the board of this page."""
+    runs = str(project_frame(Tab.RUNS)("the content"))
+
+    assert "shows_other_run" in runs
+    assert "shows_other_run" not in PROJECT
 
 
 def test_a_project_says_when_it_is_missing_or_the_window_is_small() -> None:
@@ -81,5 +87,7 @@ def test_a_project_says_when_it_is_missing_or_the_window_is_small() -> None:
 
 
 def test_a_page_that_does_not_exist_yet_says_so() -> None:
-    assert text("frame.unbuilt") in str(unbuilt_view(Tab.RUNS))
-    assert "Runs will be here in a later version." in str(unbuilt_view(Tab.RUNS))
+    view = str(unbuilt_view(Tab.ONTOLOGY))
+
+    assert text("frame.unbuilt") in view
+    assert "Ontology will be here in a later version." in view

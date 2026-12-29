@@ -76,6 +76,11 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Settings]:
         "APP__AUTHENTICATION__SERVER_URL": url,
         "REFLEX_WEB_WORKDIR": str(tmp_path_factory.mktemp("web")),
         "APP__DOCUMENTS__FOLDER": str(tmp_path_factory.mktemp("documents")),
+        "APP__RUNS__FOLDER": str(tmp_path_factory.mktemp("runs")),
+        # The tests start their own worker, which never asks this model.
+        "APP__RUNS__STARTS_WORKER": "false",
+        "APP__RUNS__LOCAL_MODEL": "stand-in",
+        "APP__RUNS__LOCAL_URL": "http://localhost:9/v1",
     }
     # Docker takes the password from its own environment, not from the command.
     settings["POSTGRES_PASSWORD"] = settings["RUN_DB_PASSWORD"]
@@ -124,20 +129,26 @@ def base_url(
     locks = {path: path.read_bytes() for path in Path("reflex.lock").iterdir()}
     log = tmp_path_factory.mktemp("log") / "app.log"
     options = ("--env", "prod", "--single-port", "--backend-host", "127.0.0.1")
+    programs = ((*python, "reflex", "run", *options), (*python, "tests.browser.worker"))
     with log.open("w") as output:
-        app = subprocess.Popen(  # noqa: S603
-            (*python, "reflex", "run", *options),
-            env=settings,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
+        started = [
+            subprocess.Popen(  # noqa: S603
+                program,
+                env=settings,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            for program in programs
+        ]
         try:
             _wait(ready, "The app", log)
             yield url
         finally:
-            os.killpg(app.pid, signal.SIGTERM)
-            app.wait(timeout=30)
+            for each in started:
+                os.killpg(each.pid, signal.SIGTERM)
+            for each in started:
+                each.wait(timeout=30)
             for path, content in locks.items():
                 path.write_bytes(content)
 

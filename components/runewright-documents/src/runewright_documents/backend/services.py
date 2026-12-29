@@ -83,6 +83,7 @@ class DocumentService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         read: Callable[[Path], Awaitable[Found]] = read_file,
         max_files: int = 500,
+        *,
         before_delete: Callable[[AsyncSession, int], Awaitable[None]] = _nothing,
     ) -> None:
         """Connect the service.

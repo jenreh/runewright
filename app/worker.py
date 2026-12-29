@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from appkit_commons.configuration.logging import init_logging
 from runewright_runs.backend.connection import Models
-from runewright_runs.backend.jobs import Jobs
+from runewright_runs.backend.jobs import Connection, Jobs
 from runewright_runs.backend.queue import RunQueue
 from runewright_runs.backend.worker import RunWorker
 
@@ -33,12 +33,19 @@ async def wait_for_parent_to_end(*, every: float = 2) -> None:
         await asyncio.sleep(every)
 
 
-async def main() -> None:
-    """Work until the app ends or somebody stops this program."""
+async def main(models: Connection | None = None) -> None:
+    """Work until the app ends or somebody stops this program.
+
+    Args:
+        models: A test gives a stand-in here, because it never asks a real model.
+    """
     settings = configure().app.runs
     queue = RunQueue()
     jobs = Jobs(
-        queue, ProjectDocuments(), Models(settings), at_once=settings.passages_at_once
+        queue,
+        ProjectDocuments(),
+        models or Models(settings),
+        at_once=settings.passages_at_once,
     )
     worker = RunWorker(queue, jobs, f"{os.getpid()}-{uuid4().hex[:8]}")
     loop = asyncio.get_running_loop()

@@ -6,12 +6,18 @@ from importlib import import_module
 import reflex as rx
 import runewright_documents
 import runewright_projects
+import runewright_runs
 import runewright_ui
 from appkit_user.authentication.decorators import GUARD_ATTRIBUTE
 
 from app.app import app  # noqa: F401
 
-PACKAGES = (runewright_documents, runewright_projects, runewright_ui)
+PACKAGES = (
+    runewright_documents,
+    runewright_projects,
+    runewright_runs,
+    runewright_ui,
+)
 OURS = ("app.", *(f"{package.__name__}." for package in PACKAGES))
 
 ONLY_THE_VIEW = {
@@ -35,6 +41,13 @@ ONLY_THE_VIEW = {
     "EditState.ask_for_subject",
     "EditState.ask_to_delete",
     "EditState.close",
+    "ControlState.ask_for_limit",
+    "ControlState.close_limit",
+    "NewRunState.close",
+    "NewRunState.choose_kind",
+    "NewRunState.choose_passes",
+    "NewRunState.toggle",
+    "NewRunState.choose_all",
 }
 
 

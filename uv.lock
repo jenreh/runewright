@@ -23,6 +23,7 @@ members = [
     "runewright-core",
     "runewright-documents",
     "runewright-projects",
+    "runewright-runs",
     "runewright-ui",
 ]
 overrides = [{ name = "typer", specifier = ">=0.29.5" }]
@@ -311,7 +312,7 @@ wheels = [
 
 [[package]]
 name = "bump-my-version"
-version = "1.9.0"
+version = "1.9.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -324,9 +325,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/ec/18a85ca687d0830773903436f0f448d23dc86de5f3d520baa0f4c2a4f9f0/bump_my_version-1.9.0.tar.gz", hash = "sha256:7983f2da189fb6e84f1eabbda24f09b3bc506ebfdd927838712311f087e4df67", size = 1144906, upload-time = "2026-12-27T15:19:04.275Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/63/d4/3c6fe6d2a1b1b237226d99cad9ad71b844719e52092a42be2065807134be/bump_my_version-1.9.1.tar.gz", hash = "sha256:4e3f7bf6a5f740ea60a94307dd784f5197e4cc30c125ce5d92616d6dab1f0cc3", size = 1145440, upload-time = "2026-12-27T20:44:14.397Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/10/e76dabe621875049c81b2993050d7806a5b5ea48e5b91024b69c39c670e3/bump_my_version-1.9.0-py3-none-any.whl", hash = "sha256:ff0beb76b92c04a473fdb010e17529e61d970a8fb49e6cac7de26af914c15220", size = 76937, upload-time = "2026-12-27T15:19:03.196Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/b3/d3f7a6509727c5962623c9714ab44c10c34baee935e5f5c0f4ec4fc61f0a/bump_my_version-1.9.1-py3-none-any.whl", hash = "sha256:d48f20578d1a574656776fb93c3a1021636443dcb9327d052385b9e1842811d3", size = 76991, upload-time = "2026-12-27T20:44:12.959Z" },
 ]
 
 [[package]]
@@ -3453,6 +3454,7 @@ dependencies = [
     { name = "runewright-core" },
     { name = "runewright-documents" },
     { name = "runewright-projects" },
+    { name = "runewright-runs" },
     { name = "runewright-ui" },
     { name = "runic-py" },
     { name = "sqlalchemy" },
@@ -3491,6 +3493,7 @@ requires-dist = [
     { name = "runewright-core", editable = "components/runewright-core" },
     { name = "runewright-documents", editable = "components/runewright-documents" },
     { name = "runewright-projects", editable = "components/runewright-projects" },
+    { name = "runewright-runs", editable = "components/runewright-runs" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
     { name = "runic-py", editable = "../runic" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
@@ -3500,10 +3503,10 @@ requires-dist = [
 dev = [
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "betterleaks", specifier = "==2.0.3" },
-    { name = "bump-my-version", specifier = "==1.9.0" },
+    { name = "bump-my-version", specifier = "==1.9.1" },
     { name = "git-cliff", specifier = "==2.14.2" },
     { name = "pre-commit", specifier = "==4.7.0" },
-    { name = "pymupdf", specifier = ">=2.3" },
+    { name = "pymupdf", specifier = "==2.3" },
     { name = "pypress-toolkit", specifier = "==1.1.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
@@ -3627,6 +3630,39 @@ requires-dist = [
     { name = "appkit-user", specifier = ">=2.1.2" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-ui", editable = "components/runewright-ui" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
+
+[[package]]
+name = "runewright-runs"
+version = "0.0.1"
+source = { editable = "components/runewright-runs" }
+dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "runewright-projects" },
+    { name = "runewright-ui" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "pydantic", specifier = ">=2.13.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-projects", editable = "components/runewright-projects" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]

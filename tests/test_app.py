@@ -1,5 +1,8 @@
 """The app starts with the design system, and its pages need a session."""
 
+from hashlib import sha256
+from pathlib import Path
+
 import appkit_mantine as mn
 import pytest
 from appkit_user.authentication.route_access import is_public_route
@@ -15,6 +18,17 @@ def test_the_app_uses_the_theme() -> None:
 def test_the_style_sheets_come_from_the_app() -> None:
     assert "css/runewright.css" in app.stylesheets
     assert not [sheet for sheet in app.stylesheets if "//" in sheet]
+
+
+def test_every_page_links_the_favicon() -> None:
+    from rxconfig import config
+
+    # The address follows the content, so a browser drops the icon it has saved.
+    version = sha256(Path("assets/favicon.ico").read_bytes()).hexdigest()[:8]
+    href = config.prepend_frontend_path(f"/favicon.ico?v={version}")
+    links = [str(component) for component in app.head_components]
+
+    assert any('rel:"icon"' in link and f'href:"{href}"' in link for link in links)
 
 
 @pytest.mark.parametrize("route", ["/design", "/profile"])

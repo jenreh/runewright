@@ -22,7 +22,7 @@ def create_documents_page(
 
     Args:
         frame: The frame of the app around the page.
-        on_load: The event with which the frame reads its own data.
+        on_load: The events with which the frame reads its own data.
         max_bytes: The size of the largest file that a person can upload.
         route: The address of the page.
     """
@@ -32,7 +32,7 @@ def create_documents_page(
         title=text("documents.title"),
         template=frame,
         # ty takes the event for a plain method.
-        on_load=[on_load, PreviewState.load_page],  # ty: ignore[invalid-argument-type]
+        on_load=[*on_load, PreviewState.load_page],  # ty: ignore[invalid-argument-type]
     )
     def documents_page() -> rx.Component:
         return documents_page_content(max_bytes)

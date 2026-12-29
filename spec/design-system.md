@@ -62,6 +62,7 @@ The contrast is measured on white. The rules for accessibility ask for 4.5 to 1 
 | `accent-dark` | `#084F41` | Hover and pressed state of the accent, text on `accent-soft` | 9.5 |
 | `accent-soft` | `#E1F0EB` | Background of a selected row or a hint | |
 | `accent-line` | `#A9CFC3` | Line under a word that the model has found | |
+| `accent-mark` | `#CFE7DF` | Background of a word that a run has just found | |
 
 ### Colors for states
 
@@ -82,11 +83,13 @@ The process dock has the background `dock-ground`, `#12201C`, so it needs lighte
 
 | Token | Value | Use | Contrast on `dock-ground` |
 |---|---|---|---|
+| `dock-text` | `#FFFFFF` | First line of text | 16.8 |
 | `dock-accent` | `#6FD6BC` | Progress and main button | 9.6 |
 | `dock-wait` | `#F0B65A` | The run waits for a person or has stopped | 9.2 |
 | `dock-muted` | `#A9B9B3` | Second line of text | 8.2 |
 | `dock-line` | `#4A5E56` | Border of buttons | 2.4 |
 | `dock-track` | `#33463F` | Part of the progress line that is still open | |
+| `dock-ring` | `#3A4D46` | Side of the hexagon for a step that is still open | |
 
 ### Colors of people
 
@@ -188,7 +191,7 @@ The number in a name is the size in px.
 | `title-26` | 26 / 32 px | 700 | -0.02 em | Title of a run |
 | `title-28` | 28 / 34 px | 700 | -0.02 em | Title of a decision |
 | `title-30` | 30 / 36 px | 700 | -0.02 em | Title of a page |
-| `title-32` | 32 / 68 px | 500 | -0.015 em | Sentence to read in the workshop |
+| `title-32` | 32 / 68 px | 500 | -0.015 em | Sentence to read in the workshop and on the page Runs |
 | `title-34` | 34 / 40 px | 700 | -0.025 em | Title of the page Projects |
 | `title-42` | 42 / 48 px | 700 | -0.03 em | Question in the workshop |
 | `title-52` | 52 / 60 px | 700 | -0.03 em | Title of the page for the customer |
@@ -301,13 +304,13 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 | Icon button | `mn.action_icon` | 40 px in a toolbar, 44 px alone. |
 | Field | `mn.text_input`, `mn.textarea`, `mn.select` | The label is above the field. An error is below it and says how to correct it. |
 | Choice between 2 to 4 views | `mn.segmented_control` | E.g., "Page" and "As read". 42 px high, with the chosen part in white. |
-| Choice cards | own, from `mn.radio.card` | For 2 to 4 options that need an explanation. The chosen card has the line `accent` and the background `accent-soft`. |
+| Choice cards | own, from `mn.radio.card` | For 2 to 4 options that need an explanation. The chosen card has the line `accent` and the background `accent-soft`. A card that nobody can choose now has the background `ground` and muted text, and its explanation says why. |
 | Kind label | own, from `mn.badge` | Icon and name of a type, with the colors of the kind. |
 | State label | own, from `mn.badge` | "Found by the model", "Checked by Lena K.", "Added by you", "Joined by you", "Draft". |
 | Counter | own, from `mn.badge` | Number on `wait-soft`. It is hidden at 0. |
 | Card | own, from `mn.paper` | White, line, 14 px radius, 22 px above and 24 px beside the content. |
 | Table | own, from `mn.table` | The header stays visible. Numbers are on the right and have the same width. The first column starts at the edge. |
-| Dialog | `mn.modal` | At most 740 px wide, 86 px below the top. The buttons are in the last row, below a line. Escape closes it. The first field has the focus. |
+| Dialog | `mn.modal` | At most 740 px wide, 86 px below the top, over a veil that blurs the page by 6 px. The buttons are in the last row, below a line. The title and this row stay in view while the content between them scrolls. Escape closes it. The first field has the focus. |
 | Side panel on small screens | `mn.drawer` | Has the same content as the panel on a large screen. |
 | Menu | `mn.menu` | It keeps the sizes of Mantine: 14 px text, with 7 px above and 12 px beside it. The space of our theme would make it too small. It opens from a component of `appkit_mantine`. |
 | Short message | `mn.notifications` | For results that need no answer. It offers "Undo" if there is something to undo. |
@@ -335,7 +338,8 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 | Change strip | Shows the last change | One line with what was changed, "Undo" and an optional reason. |
 | Comparison | Two things with the same name | Two cards to choose from, the result in one sentence, two buttons. |
 | Decision card | One possible answer | Title, one line with the effect, selected state. |
-| Run line | One step of a run | Number, name, state and one result. |
+| Step card | One step of a project on the page Runs | Hexagon with an icon, name, state and two lines with the result. The current step has the colors of the process dock, and its hexagon shows how far it is. A step that comes later has a dashed line. Six cards stand in one row from a width of 1400 px, and in two rows below it. |
+| What is read now | The passage that a run reads at this moment | One sentence in 32 px. The words that were found have the background `accent-mark` and their type below them. A bar below it shows the relation and if it is allowed. |
 
 ### States of the process dock
 
@@ -346,7 +350,7 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 | Paused | `ink`, no movement | Who paused it and where it continues | "Resume" |
 | Your turn | `ink`, step in `dock-wait` | How many decisions are open | "Decide now" |
 | Stopped | `ink`, step in `dock-wait` | Why it stopped and what is saved | "Keep results", "Raise the limit" |
-| Finished | `ink`, all steps done | The new version | "Download", "See what changed" |
+| Finished | `ink`, all steps done | The new version | "Open run", and "Download" for a new draft. "See what changed" replaces "Open run" when versions can be compared. |
 
 ### States of every control
 
@@ -523,10 +527,15 @@ The app follows the setting of the operating system. A person can switch with th
 |---|---|---|
 | `ground` | `#F2F4F3` | `#0C1512` |
 | `surface` | `#FFFFFF` | `#12201C` |
+| `overlay` | ink at 50% | `#020504` at 76% |
+| `dialog-ground` | `#FFFFFF` | `#1A2C26` |
+| `dialog-line` | `#FFFFFF` | `#657A71` |
 | `ink` | `#12201C` | `#E9EFEC` |
 | `accent` | `#0B6B58` | `#6FD6BC` |
 | `wait` | `#8A5200` | `#F0B65A` |
 | `danger` | `#A5402E` | `#E8907E` |
+
+In dark mode a shadow is hardly seen. A dialog therefore has a darker veil behind it, a lighter ground and a line around it.
 
 Text on a filled button has the color `surface`, so it is white in light mode and dark in dark mode. The process dock has its own token `dock-ground` and stays dark in both modes. The brand panel of the login page stays green.
 

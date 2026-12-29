@@ -9,6 +9,8 @@ from appkit_user.authentication.components.components import requires_admin
 from appkit_user.authentication.states import LoginState, UserSession
 from reflex_components_core.react_router import link
 from runewright_projects import Project, Role
+from runewright_runs.components.dock import project_dock
+from runewright_runs.state.runs_state import RunsState
 from runewright_ui import kit
 from runewright_ui.texts import text
 from runewright_ui.timer import timer
@@ -22,6 +24,9 @@ _VISITORS: Final[Any] = FrameState.visitors
 _USER: Final[Any] = UserSession.user
 
 _REFRESH_SECONDS: Final = 20
+
+LOADS: Final[Any] = [FrameState.refresh, RunsState.refresh]
+"""With these events a page of a project reads what the frame shows."""
 
 _ICONS: Final = {
     Tab.DOCUMENTS: "files",
@@ -262,20 +267,6 @@ def unbuilt_view(tab: Tab) -> rx.Component:
     )
 
 
-def _dock() -> rx.Component:
-    """What runs in the project now."""
-    return rx.el.footer(
-        kit.hexagon(size=30, line_width=2.6),
-        rx.el.strong(text("dock.idle")),
-        rx.el.span(text("dock.no_version")),
-        rx.cond(
-            _PROJECT.role != Role.READER,
-            kit.main_button(text("dock.start"), on_click=_open(Tab.RUNS)),
-        ),
-        class_name="rw-dock",
-    )
-
-
 def project_frame(tab: Tab) -> Callable[[rx.Component], rx.Component]:
     """Return the frame for one page of a project."""
 
@@ -308,7 +299,7 @@ def project_frame(tab: Tab) -> Callable[[rx.Component], rx.Component]:
                 ),
                 class_name="rw-main",
             ),
-            rx.cond(_PROJECT, _dock()),
+            rx.cond(_PROJECT, project_dock(is_run_page=tab is Tab.RUNS)),
             timer(seconds=_REFRESH_SECONDS, on_tick=FrameState.refresh),
             class_name="rw-frame",
         )

@@ -7,7 +7,7 @@ from reflex_base.registry import RegistrationContext
 from runewright_projects import ProjectService
 
 from app.app import app  # noqa: F401
-from app.navigation import Tab
+from app.navigation import Place, Tab, place_of
 
 PAGES = {
     options.get("route"): options
@@ -16,7 +16,13 @@ PAGES = {
 
 
 @pytest.mark.parametrize(
-    "route", ["/", "/projects", *(f"/p/[project_slug]/{tab}" for tab in Tab)]
+    "route",
+    [
+        "/",
+        "/projects",
+        *(f"/p/[project_slug]/{tab}" for tab in Tab),
+        "/p/[project_slug]/runs/[run_number]",
+    ],
 )
 def test_a_page_exists_and_needs_a_session(route: str) -> None:
     assert route in PAGES
@@ -29,6 +35,18 @@ def test_the_documents_are_a_page_of_their_own() -> None:
     assert "load_page" in str(page["on_load"])
     assert "refresh" in str(page["on_load"]), "the frame reads its own data"
     assert "load_page" not in str(PAGES[f"/p/[project_slug]/{Tab.RUNS}"]["on_load"])
+
+
+def test_every_page_of_a_project_reads_what_runs() -> None:
+    for route, page in PAGES.items():
+        is_in_project = route and route.startswith("/p/")
+        assert ("RunsState.refresh" in str(page.get("on_load"))) == bool(
+            is_in_project
+        ), route
+
+
+def test_the_page_runs_has_an_address_for_each_run() -> None:
+    assert place_of("/p/pump/runs/12") == Place("pump", Tab.RUNS)
 
 
 def test_after_signing_in_a_person_comes_to_the_projects() -> None:

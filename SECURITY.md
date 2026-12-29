@@ -34,6 +34,8 @@ this repository, or contact the maintainers directly.
 - [ ] Use `ssl_mode: verify-full` for the database once the server CA is available.
 - [ ] Run `task admin:bootstrap` once, then remove `run-admin-password` from the
       environment.
+- [ ] Protect the folders of `app.documents.folder` and `app.runs.folder` like the
+      database. Both contain text of your customers.
 - [ ] Consider a full `Content-Security-Policy` at the proxy. The app only sets
       `frame-ancestors`, because Reflex pages need inline scripts. A full policy also
       has to allow `worker-src blob:`, because the preview draws PDF files in a worker.

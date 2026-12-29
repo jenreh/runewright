@@ -44,6 +44,7 @@ def test_the_saved_color_mode_is_kept() -> None:
 
 
 def test_the_app_only_uses_known_variables() -> None:
+    """A variable is a token, or the style sheet sets it itself."""
     sources = (ROOT / "assets/css/runewright.css", ROOT / "app/pages/login.py")
     used = {
         name
@@ -51,5 +52,9 @@ def test_the_app_only_uses_known_variables() -> None:
         for name in re.findall(r"var\((--rw-[\w-]+)", source.read_text("utf-8"))
     }
 
+    own = set(re.findall(r"^    (--rw-[\w-]+):", sources[0].read_text("utf-8"), re.M))
+    # The page sets the place of a word in its sentence.
+    own.add("--rw-word")
+
     assert used, "no token is used"
-    assert used <= set(css_variables())
+    assert used <= set(css_variables()) | own

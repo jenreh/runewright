@@ -26,7 +26,7 @@ class Place(NamedTuple):
     tab: Tab
 
 
-_ADDRESS = re.compile(rf"/p/([^/]+)/({'|'.join(Tab)})/?")
+_ADDRESS = re.compile(rf"/p/([^/]+)/({'|'.join(Tab)})(?:/\d+)?/?")
 
 
 def place_of(path: str) -> Place | None:

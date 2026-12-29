@@ -1,0 +1,150 @@
+"""The app connects the runs with the documents, the settings and the worker."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from appkit_commons.registry import service_registry
+from runewright_documents import DocumentEntity, DocumentService, RecordEntity
+from runewright_projects import ProjectService
+from runewright_runs import RunService
+
+from tests.support.projects import (  # noqa: F401
+    clock,
+    database,
+    new_project,
+    projects,
+    slug,
+    users,
+)
+
+from app import worker
+from app.app import _initialize_services
+from app.configuration import configure
+from app.runs import ProjectDocuments
+
+
+def _record(number: int, kind: str, text: str) -> dict:
+    return {
+        "id": f"r{number}",
+        "document_id": "3f2a.pdf",
+        "page": number,
+        "kind": kind,
+        "text": text,
+    }
+
+
+@pytest.fixture
+async def manuals(database, slug) -> list[int]:  # noqa: F811
+    """Two manuals with the same name, one of them with text."""
+    async with database() as session:
+        manuals = [
+            DocumentEntity(
+                project_id=1,
+                name="manual.pdf",
+                type="pdf",
+                ending=".pdf",
+                size=1,
+                hash=str(number),
+                status=status,
+                pages=len(kinds),
+                page_kinds=kinds,
+                languages=languages,
+                subject="Pump P-1",
+                is_subject_confirmed=number == 1,
+            )
+            for number, status, kinds, languages in (
+                (1, "read", ["pp", "pt", "f"], ["en"]),
+                (2, "waiting", [], ["de", "en"]),
+            )
+        ]
+        session.add_all(manuals)
+        await session.flush()
+        session.add_all(
+            RecordEntity(
+                document_id=manuals[0].id, page=1, record=_record(number, kind, text)
+            )
+            for number, kind, text in (
+                (1, "prose", "Pump P-1 runs."),
+                (2, "prose", "It is old."),
+                (3, "table", "Tag | Pressure"),
+            )
+        )
+        return [manual.id for manual in manuals]
+
+
+async def test_a_run_gets_the_documents_of_its_project(
+    database,  # noqa: F811
+    manuals,
+) -> None:
+    async with database() as session:
+        first, second = await ProjectDocuments().find(session, 1)
+        characters = await ProjectDocuments().count_characters(session, 1)
+        assert not await ProjectDocuments().find(session, 2)
+
+    assert (first.id, second.id) == tuple(manuals)
+    assert (first.passages, first.tables, first.figures) == (3, 1, 1)
+    assert characters == {first.id: len("Pump P-1 runs.It is old.")}
+    assert (first.language, second.language) == ("en", "")
+    assert (first.is_open, second.is_open) == (False, True)
+    assert (first.is_subject_confirmed, first.subject) == (True, "Pump P-1")
+
+
+async def test_two_documents_with_one_name_stay_apart(
+    database,  # noqa: F811
+    manuals,
+) -> None:
+    async with database() as session:
+        found = await ProjectDocuments().find(session, 1)
+        records = await ProjectDocuments().evidence(session, 1, manuals)
+        others = await ProjectDocuments().evidence(session, 2, manuals)
+
+    assert [each.name for each in found] == ["manual.pdf", "manual.pdf (2)"]
+    assert {each.document_id for each in records} == {"manual.pdf"}
+    assert [each.id for each in records] == ["r1", "r2", "r3"]
+    assert others == [], "the documents of another project"
+
+
+def test_the_app_registers_the_service_for_runs() -> None:
+    assert isinstance(service_registry().get(RunService), RunService)
+
+
+def test_a_deleted_project_takes_the_stored_answers_along(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    registered = service_registry()._instances
+    for service in (ProjectService, DocumentService, RunService):
+        monkeypatch.setitem(registered, service, registered[service])
+    monkeypatch.setattr(configure().app.runs, "folder", tmp_path)
+    monkeypatch.setattr(configure().app.documents, "folder", tmp_path / "documents")
+    (tmp_path / "7").mkdir()
+
+    _initialize_services()
+    registered[ProjectService]._before_delete(7)
+
+    assert not (tmp_path / "7").exists()
+
+
+def test_the_answers_are_not_in_a_public_folder() -> None:
+    folder = configure().app.runs.folder.resolve()
+
+    for public in ("uploaded_files", "assets", ".web"):
+        assert not folder.is_relative_to(Path(public).resolve())
+
+
+def test_the_worker_starts_without_the_web_server() -> None:
+    """Otherwise it would need as much memory as a second app."""
+    code = "import sys, app.worker; sys.exit('reflex' in sys.modules)"
+
+    done = subprocess.run([sys.executable, "-c", code], check=False)  # noqa: S603
+    assert done.returncode == 0
+
+
+async def test_the_worker_ends_with_the_program_that_started_it(monkeypatch) -> None:
+    parents = iter([1, 1, 2])
+    monkeypatch.setattr(worker.os, "getppid", lambda: next(parents))
+
+    await worker.wait_for_parent_to_end(every=0)
+
+    assert next(parents, None) is None

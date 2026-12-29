@@ -12,11 +12,19 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from runewright_documents import DocumentEntity, RecordEntity
 from runewright_projects import MemberEntity, ProjectEntity
+from runewright_runs import RunEntity, RunReadingEntity
 
 VERSIONS = Path(__file__).parents[1] / "alembic/versions"
 TABLES = {
     entity.__tablename__
-    for entity in (ProjectEntity, MemberEntity, DocumentEntity, RecordEntity)
+    for entity in (
+        ProjectEntity,
+        MemberEntity,
+        DocumentEntity,
+        RecordEntity,
+        RunEntity,
+        RunReadingEntity,
+    )
 }
 
 
@@ -30,7 +38,8 @@ def _migration(name: str) -> object:
 PROJECTS = _migration("2026_12_28_projects")
 QUESTIONS = _migration("2026_12_28_project_questions")
 DOCUMENTS = _migration("2026_12_28_documents")
-ALL = (PROJECTS, QUESTIONS, DOCUMENTS)
+RUNS = _migration("2026_12_28_runs")
+ALL = (PROJECTS, QUESTIONS, DOCUMENTS, RUNS)
 
 
 def _only_ours(obj, name, type_, reflected, compare_to) -> bool:

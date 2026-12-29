@@ -27,8 +27,8 @@ ENV PORT=$PORT \
 
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --create-home --shell /usr/sbin/nologin app \
-    && mkdir -p ${WORK} /cache/uv /cache/npm /data/documents \
-    && chown app:app ${WORK} /cache/uv /cache/npm /data/documents
+    && mkdir -p ${WORK} /cache/uv /cache/npm /data/documents /data/runs \
+    && chown app:app ${WORK} /cache/uv /cache/npm /data/documents /data/runs
 WORKDIR ${WORK}
 USER app
 

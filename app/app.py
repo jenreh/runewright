@@ -29,10 +29,11 @@ from runewright_projects.pages import create_projects_page
 from runewright_runs import RunService
 from runewright_runs.backend.connection import Models
 from runewright_runs.backend.program import keep_running
+from runewright_runs.pages import create_runs_page
 from runewright_ui.design.theme import set_runewright_theme
 from starlette.types import ASGIApp
 
-from app.components.frame import app_frame, project_frame
+from app.components.frame import LOADS, app_frame, project_frame
 from app.components.templates import public_layout
 from app.configuration import configure
 from app.navigation import Tab
@@ -42,7 +43,6 @@ from app.pages.profile import profile_page  # noqa: F401
 from app.pages.project_tabs import add_unbuilt_pages
 from app.pages.users import users_page  # noqa: F401
 from app.runs import ProjectDocuments
-from app.states.frame_state import FrameState
 from app.styles import base_stylesheets
 
 create_password_reset_request_page(public_layout)
@@ -59,9 +59,10 @@ authenticated_page(
 create_projects_page(app_frame)
 create_documents_page(
     project_frame(Tab.DOCUMENTS),
-    on_load=FrameState.refresh,
+    on_load=LOADS,
     max_bytes=configure().app.documents.max_bytes,
 )
+create_runs_page(project_frame(Tab.RUNS), on_load=LOADS)
 add_unbuilt_pages()
 
 

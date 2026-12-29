@@ -1,13 +1,13 @@
 ---
 type: building-blocks
-sources: [app, components/runewright-ui, components/runewright-projects, components/runewright-documents, components/runewright-core, components/runewright-cli, prototype, probes, examples, configuration, alembic]
+sources: [app, components/runewright-ui, components/runewright-projects, components/runewright-documents, components/runewright-runs, components/runewright-core, components/runewright-cli, prototype, probes, examples, configuration, alembic]
 ---
 
 # Building blocks
 
-The repository has three parts. The package `runewright-core` is the product without a user interface, and `runewright-cli` is its command line. The web app is the beginning of the interface, and it reads documents with the core. The research part depends on neither of them. It contains the scripts and ontology files of the tests.
+The repository has three parts. The package `runewright-core` is the product without a user interface, and `runewright-cli` is its command line. The web app is the beginning of the interface. It reads documents, drafts an ontology and tests it with the core. The research part depends on neither of them. It contains the scripts and ontology files of the tests.
 
-![The web app has one package for each feature, which uses runewright-ui and appkit-user, and it reads documents with runewright-core. The research scripts read the example ontologies and load graphs with runic. The package runewright-core, with the command line in runewright-cli, replaces the scripts step by step.](../diagrams/building-blocks.svg)
+![The web app starts a worker. Both use one package for each feature, and these packages use runewright-ui, appkit-user and runewright-core. The research scripts read the example ontologies and load graphs with runic. The package runewright-core, with the command line in runewright-cli, replaces the scripts step by step.](../diagrams/building-blocks.svg)
 
 ## Key modules
 <!-- section: modules -->
@@ -20,15 +20,27 @@ The repository has three parts. The package `runewright-core` is the product wit
 | `app/pages/` | Connects the pages with their addresses: projects, profile, sign in, user administration and `/design` |
 | `app/components/templates.py` | Layout for pages without a session |
 | `app/components/frame.py` | Layout for pages with a session: header, tabs and process dock |
+| `app/worker.py` | The program that carries out the runs. The app starts it as a separate process. |
+| `app/runs.py` | Gives the runs the documents of a project, because the two packages do not know each other |
 | `app/roles.py` | List of the roles that an administrator can give to a user |
 | `app/bootstrap_admin.py` | Creates the [first administrator](../operations/users.md#create-the-first-administrator) |
 | `components/runewright-ui` | Design system, general components, and texts in English and German |
 | `components/runewright-projects` | Projects, their members and roles, and the page with all projects |
 | `components/runewright-documents` | Documents of a project: upload, reading, list and preview, and the route `GET /api/projects/{slug}/documents/{id}/file` |
+| `components/runewright-runs` | Runs of a project: the table of runs, the worker, costs, the process dock, the page Runs and the dialog "New analysis" |
 | `configuration/` | Settings for each [profile](../operations/configuration.md#profiles) |
-| `alembic/` | Database migrations of the project, for the tables `projects`, `project_members`, `documents` and `document_records` |
+| `alembic/` | Database migrations of the project, for the tables `projects`, `project_members`, `documents`, `document_records`, `runs` and `run_readings` |
 
-The uploaded files are not in the database. They are in the folder of the setting [`app.documents.folder`](../operations/configuration.md#settings-that-you-may-want-to-change).
+The uploaded files and the answers of the models are not in the database. They are in the folders of the settings [`app.documents.folder` and `app.runs.folder`](../operations/configuration.md#settings-that-you-may-want-to-change).
+
+### How a run works
+
+1. A person starts a run in the dialog "New analysis". `RunService` checks the role and writes a row into the table `runs`.
+2. The worker takes the row and reports every second that it still works on it. If it does not report for 30 seconds, another worker continues with this run.
+3. The worker asks the model of the project about each passage. It stores every answer, what it has found, and the cost.
+4. The page and the process dock read the row every two seconds.
+
+A pause, an end and a new cost limit are written into the same row, and the worker reads them with its next report. The worker does not need the web server for this, so a run continues when the browser is closed. It pays nothing twice, because the answers are stored in files.
 
 The app uses these libraries:
 
@@ -70,4 +82,4 @@ The scripts have no automatic tests in the CI. Do not import them into the app.
 
 - A new package goes to `components/` and has its own `src` and `tests`. `task test` and `task lint` include it.
 - A feature of the interface gets its own package with `backend/`, `state/`, `components/` and `pages.py`. It may use `runewright-ui` and `runewright-projects`, but no other feature. `app/app.py` connects them. The [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md#packages) describes the parts.
-- A page that needs a session uses `authenticated_page`. An event or route that reads protected data also checks the rights on the server. The services `ProjectService` and `DocumentService` check the role in the project themselves, so a page cannot forget it.
+- A page that needs a session uses `authenticated_page`. An event or route that reads protected data also checks the rights on the server. The services `ProjectService`, `DocumentService` and `RunService` check the role in the project themselves, so a page cannot forget it.

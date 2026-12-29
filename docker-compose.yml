@@ -23,6 +23,8 @@ services:
       - npm-cache:/cache/npm
       # The uploaded documents, which must survive a new image
       - documents:/data/documents
+      # The answers of the models, so that a new image does not pay for them again
+      - runs:/data/runs
     ports:
       - "127.0.0.1:8080:8080"
     security_opt:
@@ -93,6 +95,8 @@ volumes:
     name: runewright-postgres19-data
   documents:
     name: runewright-documents
+  runs:
+    name: runewright-runs
 networks:
   runewright-network:
     driver: bridge

@@ -6,11 +6,10 @@ from typing import Final
 from appkit_user.authentication.templates import authenticated_page
 from runewright_ui.texts import text
 
-from app.components.frame import project_frame, unbuilt_view
+from app.components.frame import LOADS, project_frame, unbuilt_view
 from app.navigation import Tab
-from app.states.frame_state import FrameState
 
-_BUILT: Final = {Tab.DOCUMENTS}
+_BUILT: Final = {Tab.DOCUMENTS, Tab.RUNS}
 """These pages come from a package of their own."""
 
 
@@ -21,6 +20,5 @@ def add_unbuilt_pages() -> None:
             route=f"/p/[project_slug]/{tab}",
             title=text(f"tab.{tab}"),
             template=project_frame(tab),
-            # ty takes the event for a plain method.
-            on_load=FrameState.refresh,  # ty: ignore[invalid-argument-type]
+            on_load=LOADS,
         )(partial(unbuilt_view, tab))

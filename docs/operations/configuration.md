@@ -1,5 +1,5 @@
 ---
-sources: [configuration, app/configuration.py, scripts/init_env.py, app/bootstrap_admin.py]
+sources: [configuration, app/configuration.py, components/runewright-runs/src/runewright_runs/configuration.py, scripts/init_env.py, app/bootstrap_admin.py]
 ---
 
 # Configuration
@@ -31,6 +31,8 @@ With `local`, the secret `run-db-user` is the environment variable `RUN_DB_USER`
 | `run-server-endpoint` | Public address of the app. Only the profile `prod` needs it. |
 | `run-admin-email`, `run-admin-password` | Account of the [first administrator](users.md#create-the-first-administrator) |
 
+The key for the models of Anthropic is not one of these secrets. The library that calls the model reads it from the environment variable `ANTHROPIC_API_KEY`. Without it, the app works, but a run of a project with a cloud model stops at once and names the missing variable.
+
 > [!WARNING]
 > Keep a safe copy of `run-db-encryption-key`. Without it, nobody can read the encrypted columns again. Use a different key for each environment.
 
@@ -48,7 +50,28 @@ With `local`, the secret `run-db-user` is the environment variable `RUN_DB_USER`
 | `app.documents.folder` | `.runewright/documents`, in a container `/data/documents` | Folder for the files that people upload. It must stay when the app is updated. |
 | `app.documents.max_megabytes` | 100 | Largest size of one file |
 | `app.documents.max_files` | 500 | Most documents in one project |
+| `app.runs.folder` | `.runewright/runs`, in a container `/data/runs` | Folder for the answers of the models. If it is lost, a run that goes on pays for its passages again. The answers quote the documents, so protect this folder like the documents. |
+| `app.runs.cost_limit` | 5 | Limit of a new run in dollars. An editor can change it for each run. |
+| `app.runs.passages_at_once` | 4 | Passages that a run reads at the same time |
+| `app.runs.cloud_model` | `anthropic:claude-haiku-5-5` | Model for projects whose customer has agreed to a cloud model |
+| `app.runs.starts_worker` | `true` | The app starts the [worker](deployment.md#the-worker). |
 | `app.database.ssl_mode` | `require` in `config.prod.yaml` | Use `verify-full` when you have the certificate of the database server. |
+
+### A local model
+
+Projects with a local model can start a run only if these settings are there. The server of the model needs an interface like the one of OpenAI, as Ollama and llama.cpp have it. Use the name that this server gives to the model:
+
+```yaml
+app:
+  runs:
+    local_model: name-of-the-model
+    local_url: http://localhost:11434/v1
+    passages_at_once: 1
+```
+
+The app refuses an address on another computer, because the text of these projects must stay with you. If the model runs on another computer of your own, add its host name to `app.runs.local_hosts`.
+
+Many local servers answer one request after the other. Then a higher value of `passages_at_once` only makes the requests wait.
 
 ### Passkeys
 

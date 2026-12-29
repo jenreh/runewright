@@ -81,7 +81,7 @@ An administrator of the app creates the accounts. The template already has a pag
 | `/p/[project_slug]/workbench` | Workbench | member |
 | `/p/[project_slug]/ontology` | Ontology | member |
 | `/p/[project_slug]/decisions` | Decisions | member |
-| `/p/[project_slug]/runs` and `/p/[project_slug]/runs/[run_id]` | Runs and one run | member |
+| `/p/[project_slug]/runs` and `/p/[project_slug]/runs/[run_number]` | Runs and one run | member |
 | `/p/[project_slug]/share` | Share with the customer | owner |
 | `/p/[project_slug]/workshop` | Workshop | editor, owner |
 | `/s/[share_token]` | What the customer opens | everyone with the link |
@@ -89,7 +89,7 @@ An administrator of the app creates the accounts. The template already has a pag
 
 After signing in, a person comes to `/projects`. The start page of the template is removed.
 
-Reflex creates a state variable for each part in square brackets. The names `project_slug`, `run_id` and `share_token` must therefore not be used for other variables of a state.
+Reflex creates a state variable for each part in square brackets. The names `project_slug`, `run_number` and `share_token` must therefore not be used for other variables of a state.
 
 The place inside a page is also part of the address, e.g., `/p/sick/workbench?doc=im0077949&page=33&thing=n412`. A person can then send a link to a colleague, and the back button of the browser works.
 
@@ -353,13 +353,16 @@ The person chooses the documents and sees an estimate of the cost. For "Look for
 - Cost so far and the limit.
 - Results of the last finished version for three ways to answer, which are graph and text together, the graph alone and the text alone.
 - Limits from section 8 of the concept, with "met" or "missed".
-- List of earlier runs.
+- List of earlier runs. Each one has its own address.
+- The process dock is only on this page if another run is active than the open one.
 
 **Actions**
 
 - Pause and resume.
 - "Stop and keep results".
-- Set or raise the cost limit.
+- Set or raise the cost limit. A new limit counts at once, also while a run works.
+- Download the version that a run has drafted.
+- "New analysis" with three choices. "Look for new types" drafts a version, "Read the documents" uses the last version, and "Test with questions" follows in U6. A person chooses the documents and sees roughly what the run costs. For new types, the person also writes what the ontology has to answer.
 
 **Done when**
 
@@ -439,7 +442,7 @@ The five kinds of questions are in section 10 of the concept.
 
 ## 5. Data that the UI needs
 
-A page does not read files or tables itself. It calls the service of a package, and the service checks the role of the person. `ProjectService` and `DocumentService` exist. The others follow with their steps.
+A page does not read files or tables itself. It calls the service of a package, and the service checks the role of the person. `ProjectService`, `DocumentService` and `RunService` exist. The others follow with their steps.
 
 | Service | Methods in words | Comes from |
 |---|---|---|
@@ -482,6 +485,7 @@ components/
     texts/                   texts in English and German
   runewright-projects/       projects, members and roles
   runewright-documents/      documents: upload, reading, list and preview
+  runewright-runs/           runs: worker, costs, process dock and page
   runewright-.../            one package for each further feature
 ```
 
@@ -534,14 +538,17 @@ The files are in the folder `app.documents.folder`, with the id of the project a
 
 A run can take a long time, so it must not depend on the browser or on the web server. mail-archive has solved this with a table of jobs and a separate worker process. We use the same design:
 
-- The page writes a job into the table, e.g., "start", "pause" or "stop".
-- The worker takes the job and reports every few seconds that it is still alive. If it stops reporting, another worker continues.
-- After each page, the worker stores the result and the cost.
+- The page writes a run into the table, and later what the person wants from it, which is "pause" or "end". The table allows only one active run for each project.
+- The worker takes the run and reports every second that it is still alive. If it does not report for 30 seconds, another worker continues.
+- After each passage, the worker stores the result and the cost. Each answer of a model is also kept in a file, so a run that goes on does not pay for it again.
+- A pause, an end and the cost limit take effect after the passages that are open at this moment. They are paid already, so their results are stored. A run can therefore cost a little more than its limit.
 - The page reads the progress from the table.
+
+The app starts the worker as a separate program (`python -m app.worker`) and starts it again if it stops. The worker does not load Reflex. If several server processes run, each one has its worker, and the table makes sure that they never take the same run.
 
 ### Live updates and people
 
-The app can run with several server processes, so a page cannot rely on the memory of one process. Each open page asks the database once a second for changes of the run and every 20 seconds for changes of the project. It also reports that its user is still here. A person who has not reported for 60 seconds is no longer shown.
+The app can run with several server processes, so a page cannot rely on the memory of one process. Each open page asks the database every two seconds for changes of the run while one works, and otherwise every 20 seconds. It asks every 20 seconds for changes of the project. It also reports that its user is still here. A person who has not reported for 60 seconds is no longer shown.
 
 A Reflex background task continues when the browser is closed. The task must therefore check whether the browser is still connected, and end if it is not.
 
@@ -611,7 +618,7 @@ Each step ends with something that a person can use. A step gets its own branch,
 | U9 | Workshop and shared link | U8 | 4 |
 | U10 | Final checks | all | 4 |
 
-U1 to U3 are done. The steps U6 to U8 do not depend on each other.
+U1 to U3 and U5 are done. The steps U6 to U8 do not depend on each other.
 
 ### U1. Design system
 
@@ -653,7 +660,9 @@ U1 to U3 are done. The steps U6 to U8 do not depend on each other.
 
 **First tests.** Two workers never take the same job. A stopped worker is replaced. The cost limit stops a run after the current page.
 
-**Done when** section 4.6 is complete. The tests use a program that behaves like the reader and needs no model.
+**Done when** section 4.6 is complete, except for the results for three ways to answer, which need the graph and follow in U6. The tests use a program that behaves like the reader and needs no model.
+
+**Still open.** These parts of other pages can now use the runs, but they do not do it yet: the stopped runs in "Waiting for you", and the state and test result on the card of a project.
 
 ### U6. Questions
 
@@ -748,3 +757,11 @@ U1 to U3 are done. The steps U6 to U8 do not depend on each other.
 | Size of a type in the graph | The first version of the concept used the number of documents. | The number of things, as on the boards. In a small project, most types occur in all documents. |
 | Address of a shared link | The board always shows the address. | The address is shown only once, because the database stores only its hash. |
 | Editing in a list | It is not on the boards. | A list view with the same actions. |
+| Version to beat | The board shows three bars for three ways to answer. | The card says that this needs the graph. The bars follow in U6. |
+| "Test with questions" in "New analysis" | A person can choose it. | It is locked and says why, until U6. |
+| Buttons of a finished run in the dock | "See what changed" | "Open run", because the comparison of two versions comes with U8. |
+| State "Your turn" of the dock | It counts the open decisions. | It exists only on `/design`, because decisions come with U8. |
+| Changing the cost limit | The board shows a button only for a run that has stopped. | A button "Change the limit" is also there while a run works or is paused. |
+| Reason why a run stopped | It is only in the dock. | The page Runs also shows it in a hint above the steps. |
+| Earlier runs | They are not on the boards. | A table "All runs" at the end of the page. |
+| Notes of a draft | They are not on the boards. | A card "To check in this version", e.g., for a question without a path. |

@@ -14,6 +14,7 @@ from appkit_commons.registry import service_registry
 from appkit_user.authentication import decorators
 from runewright_projects import NewProject, ProjectService, Role, Sessions
 from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
@@ -63,14 +64,13 @@ def clock() -> Clock:
     return Clock()
 
 
-@pytest.fixture
-async def database() -> AsyncIterator[Sessions]:
-    """An empty database with the tables of all packages that a test imports."""
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+@asynccontextmanager
+async def open_database(engine: AsyncEngine) -> AsyncIterator[Sessions]:
+    """Create the tables of all packages that a test imports."""
     ours = [
         table
         for name, table in Base.metadata.tables.items()
-        if name.startswith(("project", "document"))
+        if name.startswith(("project", "document", "run"))
     ]
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all, tables=ours)
@@ -83,6 +83,14 @@ async def database() -> AsyncIterator[Sessions]:
 
     yield session
     await engine.dispose()
+
+
+@pytest.fixture
+async def database() -> AsyncIterator[Sessions]:
+    """An empty database in memory. All sessions share its only connection."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with open_database(engine) as sessions:
+        yield sessions
 
 
 @pytest.fixture
