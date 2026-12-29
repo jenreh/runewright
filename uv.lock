@@ -5,12 +5,12 @@ resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
-    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
-    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
+    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'emscripten'",
+    "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy' and sys_platform == 'emscripten'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy' and sys_platform != 'emscripten' and sys_platform != 'win32'",
@@ -3332,21 +3332,11 @@ wheels = [
 
 [[package]]
 name = "reflex-ty"
-version = "0.1.0"
-source = { directory = "../reflex-ty" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "bump-my-version", specifier = "==1.8.8" },
-    { name = "git-cliff", specifier = "==2.14.2" },
-    { name = "pre-commit", specifier = "==4.7.0" },
-    { name = "pytest", specifier = "==9.2.0" },
-    { name = "reflex", specifier = ">=0.12" },
-    { name = "ruff", specifier = "==0.17.8" },
-    { name = "ty", specifier = ">=0.0.101,<0.1" },
-    { name = "ty-extended", specifier = "==0.92.0" },
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/2b/1ec707f2b32044bfc9e4a870b1a87e3d9a57bcc6ace73a5b2e7d9e053961/reflex_ty-0.1.1.tar.gz", hash = "sha256:949862e9f19de14cc239b7f1d19f33f4e1e1b343673c395f27f165b6691ca43f", size = 7377, upload-time = "2026-12-29T19:48:16.447Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f0/04/acabdc5a0b02fc10a87c51fa16f32ed7bf97c8ebbaf87c67ef3a864e3e06/reflex_ty-0.1.1-py3-none-any.whl", hash = "sha256:d67008bd1f71705d192ec99466447c04627ac2c3bc2c8093f002b08fdfbefa97", size = 7004, upload-time = "2026-12-29T19:48:15.784Z" },
 ]
 
 [[package]]
@@ -3672,7 +3662,7 @@ dev = [
     { name = "pytest-httpserver", specifier = "==1.2.1" },
     { name = "pytest-playwright", specifier = "==0.10.0" },
     { name = "python-pptx", specifier = "==1.0.2" },
-    { name = "reflex-ty", directory = "../reflex-ty" },
+    { name = "reflex-ty", specifier = ">=0.1.1" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "runewright-core", extras = ["docling"], editable = "components/runewright-core" },
     { name = "ty", specifier = "==1.5.0" },

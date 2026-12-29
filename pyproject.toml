@@ -49,7 +49,7 @@ dev = [
     "pytest-playwright==0.10.0",
     "pytest==9.2.0",
     "python-pptx==1.0.2",
-    "reflex-ty",
+    "reflex-ty>=0.1.1",
     "ruff==0.17.8",
     "runewright-core[docling]",
     "ty==1.5.0",
@@ -92,7 +92,7 @@ runewright-projects = { workspace = true }
 runewright-runs = { workspace = true }
 runewright-ui = { workspace = true }
 # A local checkout too: the ty plugin for `tyx`. It has no release yet.
-reflex-ty = { path = "../reflex-ty" }
+# reflex-ty = { path = "../reflex-ty" }
 
 [tool.bumpversion]
 commit = false
