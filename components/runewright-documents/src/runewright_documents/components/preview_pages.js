@@ -26,11 +26,13 @@ export function usePages(sheets, { page, turns, onScrollTo }) {
     let place = { index: page - 1, part: 0 };
     let sent = page;
     let ownScroll = null;
+    let seenHeight = 0;
     let pause;
     const all = () => [...pages.current.querySelectorAll(sheets)];
     const edge = () => view.getBoundingClientRect().top + EDGE;
 
     const goToPlace = () => {
+      seenHeight = pages.current.offsetHeight;
       const box = all()[place.index]?.getBoundingClientRect();
       if (!box) return;
       view.scrollTop += box.top + place.part * box.height - edge();
@@ -39,6 +41,9 @@ export function usePages(sheets, { page, turns, onScrollTo }) {
 
     const follow = () => {
       if (view.scrollTop === ownScroll) return;
+      // With a new zoom, the viewer of the slides scrolls by itself and misses the
+      // place. The observer goes back to it, because the pages have another height.
+      if (pages.current.offsetHeight !== seenHeight) return;
       ownScroll = null;
       const boxes = all().map((sheet) => sheet.getBoundingClientRect());
       const isAtEnd = view.scrollTop + view.clientHeight >= view.scrollHeight - 1;

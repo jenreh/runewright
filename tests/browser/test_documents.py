@@ -7,25 +7,12 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
 
-from tests.browser.steps import fill_in_project, finish_project
+from tests.browser.steps import open_project, upload
 from tests.support.documents import PUMP, manual, one_of_each, pdf, powerpoint
 
 pytestmark = pytest.mark.browser
 
 type SignIn = Callable[[str], Page]
-
-
-def _open_project(page: Page, name: str) -> None:
-    fill_in_project(page, name)
-    finish_project(page, name)
-    page.get_by_role("link", name=name).click()
-    page.wait_for_url("**/documents")
-
-
-def _upload(page: Page, *files: Path) -> None:
-    with page.expect_file_chooser() as chooser:
-        page.get_by_role("button", name="Upload").click()
-    chooser.value.set_files(list(files))
 
 
 def _row(page: Page, name: str) -> Locator:
@@ -34,8 +21,8 @@ def _row(page: Page, name: str) -> Locator:
 
 def test_every_type_of_document_has_a_preview(sign_in: SignIn, tmp_path: Path) -> None:
     jo = sign_in("Jo")
-    _open_project(jo, "Boiler")
-    _upload(jo, *one_of_each(tmp_path).values())
+    open_project(jo, "Boiler")
+    upload(jo, *one_of_each(tmp_path).values())
     preview = jo.get_by_role("region", name="Preview")
 
     shown = {
@@ -58,9 +45,9 @@ def test_a_document_that_takes_long_shows_that_it_is_opening(
     sign_in: SignIn, tmp_path: Path
 ) -> None:
     jo = sign_in("Jo")
-    _open_project(jo, "Icebreaker")
+    open_project(jo, "Icebreaker")
     files = one_of_each(tmp_path)
-    _upload(jo, *(files[type_] for type_ in ("image", "pdf", "powerpoint", "word")))
+    upload(jo, *(files[type_] for type_ in ("image", "pdf", "powerpoint", "word")))
     expect(_row(jo, "report.docx")).to_be_visible()
     preview = jo.get_by_role("region", name="Preview")
     expect(preview.get_by_role("img", name="photo.png")).to_be_visible()
@@ -89,7 +76,7 @@ def test_the_drop_area_always_has_the_same_height(
 ) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 900})
-    _open_project(jo, "Gearbox")
+    open_project(jo, "Gearbox")
     area = jo.get_by_text("Drop files here").locator("..")
 
     def height() -> float:
@@ -97,25 +84,25 @@ def test_the_drop_area_always_has_the_same_height(
 
     assert height() == 143
     files = one_of_each(tmp_path)
-    _upload(jo, files.pop("pdf"))
+    upload(jo, files.pop("pdf"))
     expect(_row(jo, "manual.pdf")).to_contain_text("2 pages")
     assert height() == 143
-    _upload(jo, *files.values())
+    upload(jo, *files.values())
     expect(jo.get_by_role("button", name="All 7")).to_be_visible()
     assert height() == 143
 
 
 def test_a_wrong_or_known_file_is_refused(sign_in: SignIn, tmp_path: Path) -> None:
     jo = sign_in("Jo")
-    _open_project(jo, "Conveyor")
+    open_project(jo, "Conveyor")
     manual = pdf(tmp_path / "manual.pdf")
-    _upload(jo, manual)
+    upload(jo, manual)
     expect(_row(jo, "manual.pdf")).to_contain_text("1 page, 1 passage")
 
-    _upload(jo, manual)
+    upload(jo, manual)
     expect(jo.get_by_text("The project already has this file.")).to_be_visible()
 
-    _upload(jo, powerpoint(tmp_path / "talk.pptx").rename(tmp_path / "talk.pdf"))
+    upload(jo, powerpoint(tmp_path / "talk.pptx").rename(tmp_path / "talk.pdf"))
     expect(jo.get_by_text("its ending does not fit its content")).to_be_visible()
     expect(jo.get_by_role("button", name="All 1")).to_be_visible()
 
@@ -124,8 +111,8 @@ def test_the_page_map_opens_a_page_of_a_long_document(
     sign_in: SignIn, tmp_path: Path
 ) -> None:
     jo = sign_in("Jo")
-    _open_project(jo, "Turbine")
-    _upload(jo, pdf(tmp_path / "long.pdf", *[f"{PUMP} {n}" for n in range(400)]))
+    open_project(jo, "Turbine")
+    upload(jo, pdf(tmp_path / "long.pdf", *[f"{PUMP} {n}" for n in range(400)]))
     expect(_row(jo, "long.pdf")).to_contain_text("400 pages")
 
     page_map = jo.get_by_role("button", name="Page map of long.pdf")
@@ -153,8 +140,8 @@ def test_the_page_map_opens_a_page_of_a_long_document(
 
 def test_all_pages_stand_beside_the_preview(sign_in: SignIn, tmp_path: Path) -> None:
     jo = sign_in("Jo")
-    _open_project(jo, "Dryer")
-    _upload(jo, manual(tmp_path / "manual.pdf", 60))
+    open_project(jo, "Dryer")
+    upload(jo, manual(tmp_path / "manual.pdf", 60))
     expect(_row(jo, "manual.pdf")).to_contain_text("60 pages, 2 tables, 2 figures")
 
     strip = jo.get_by_role("region", name="Preview").get_by_label("Pages", exact=True)
@@ -192,8 +179,8 @@ def _top(sheet: Locator) -> float:
 def test_the_preview_scrolls_through_all_pages(sign_in: SignIn, tmp_path: Path) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 900})
-    _open_project(jo, "Excavator")
-    _upload(jo, manual(tmp_path / "manual.pdf", 60))
+    open_project(jo, "Excavator")
+    upload(jo, manual(tmp_path / "manual.pdf", 60))
     expect(_row(jo, "manual.pdf")).to_contain_text("60 pages")
     preview = jo.get_by_role("region", name="Preview")
     content = preview.locator(".rw-preview-content")
@@ -250,8 +237,8 @@ def test_the_preview_scrolls_through_all_slides(
 ) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 900})
-    _open_project(jo, "Forklift")
-    _upload(jo, powerpoint(tmp_path / "talk.pptx", 30))
+    open_project(jo, "Forklift")
+    upload(jo, powerpoint(tmp_path / "talk.pptx", 30))
     preview = jo.get_by_role("region", name="Preview")
     content = preview.locator(".rw-preview-content")
     controls = preview.get_by_label("Pages and zoom")
@@ -273,10 +260,12 @@ def test_the_preview_scrolls_through_all_slides(
     for zoom in ("125%", "150%"):
         controls.get_by_role("button", name="Zoom in").click()
         expect(controls).to_contain_text(zoom)
-    jo.wait_for_timeout(300)
+    # The viewer scrolls by itself with each zoom. Nobody turned the page.
+    jo.wait_for_timeout(1000)
     hidden = content.evaluate("it => it.scrollWidth - it.clientWidth")
     assert hidden > 100, "a large slide can be scrolled to its right edge"
     expect(controls).to_contain_text("28 of 30")
+    expect(content.get_by_text("Pump unit 28", exact=True)).to_be_in_viewport()
 
 
 def test_a_document_is_read_again_and_deleted_in_its_row(
@@ -284,8 +273,8 @@ def test_a_document_is_read_again_and_deleted_in_its_row(
 ) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 960})
-    _open_project(jo, "Boathouse")
-    _upload(jo, manual(tmp_path / "manual.pdf", 4), pdf(tmp_path / "old.pdf"))
+    open_project(jo, "Boathouse")
+    upload(jo, manual(tmp_path / "manual.pdf", 4), pdf(tmp_path / "old.pdf"))
     row = _row(jo, "manual.pdf")
     expect(row).to_contain_text("2 tables")
     expect(_row(jo, "old.pdf")).to_contain_text("1 page")
@@ -312,9 +301,9 @@ def test_a_click_anywhere_in_a_row_opens_the_document(
 ) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 960})
-    _open_project(jo, "Ferry")
+    open_project(jo, "Ferry")
     files = one_of_each(tmp_path)
-    _upload(jo, files["image"], files["pdf"])
+    upload(jo, files["image"], files["pdf"])
     photo, manual_ = _row(jo, "photo.png"), _row(jo, "manual.pdf")
     expect(manual_).to_contain_text("2 pages")
     heading = jo.get_by_role("region", name="Preview").get_by_role("heading")
@@ -339,9 +328,9 @@ def test_the_buttons_in_a_row_do_not_open_the_document(
 ) -> None:
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 960})
-    _open_project(jo, "Harbor")
+    open_project(jo, "Harbor")
     files = one_of_each(tmp_path)
-    _upload(jo, files["image"], files["pdf"])
+    upload(jo, files["image"], files["pdf"])
     photo, manual_ = _row(jo, "photo.png"), _row(jo, "manual.pdf")
     expect(manual_).to_contain_text("2 pages")
     heading = jo.get_by_role("region", name="Preview").get_by_role("heading")
@@ -381,8 +370,8 @@ def test_a_long_name_has_two_lines_and_a_popover(
     long_name = f"{'_'.join(['operating_instructions'] * 10)}.pdf"
     jo = sign_in("Jo")
     jo.set_viewport_size({"width": 1440, "height": 960})
-    _open_project(jo, "Elevator")
-    _upload(jo, pdf(tmp_path / long_name), powerpoint(tmp_path / "talk.pptx"))
+    open_project(jo, "Elevator")
+    upload(jo, pdf(tmp_path / long_name), powerpoint(tmp_path / "talk.pptx"))
     long_row, short_row = _row(jo, long_name), _row(jo, "talk.pptx")
     expect(short_row).to_be_visible()
 
