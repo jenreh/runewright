@@ -16,7 +16,7 @@ dependencies = [
     "pypdfium2>=5.16.1",
     "python-docx>=1.2.0",
     "pyyaml>=6.0.5",
-    "runic-py[graphrag]>=0.9.1",
+    "runic-py[graphrag]>=0.11.0",
 ]
 
 [project.optional-dependencies]
