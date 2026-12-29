@@ -6,11 +6,14 @@ from runewright.evidence import load_evidence
 from runewright.models import CallStore, StructuredModel
 from runewright.ontology import load_ontology
 from runewright.testing import (
+    PassageReader,
+    Subject,
     TestSetError,
     compare,
     evaluate,
     load_report,
     load_testset,
+    measure,
     save_report,
 )
 
@@ -104,6 +107,16 @@ def test_the_second_reading_asks_for_what_the_first_one_missed(
     assert answer.parts[0].args["entities"][0]["name"] == "P-1"
 
 
+def test_the_second_reading_names_the_things_without_a_relation(
+    test_files, fake, tmp_path
+) -> None:
+    fake.answers["P-1"] = {**fake.answers["P-1"], "relations": []}
+
+    _run(test_files, fake, tmp_path, runs=1, readings=2)
+
+    assert 'have no relation yet: "P-1", "R-2".' in fake.calls[1][1]
+
+
 def test_a_failed_second_reading_fails_the_test(test_files, fake) -> None:
     report = _joined(test_files, TakesTurns(fake.answers["P-1"], second_fails=True), 2)
 
@@ -126,6 +139,7 @@ def test_the_model_reads_the_ontology_and_the_passage(
     instructions, passage = fake.calls[0]
     assert "- LOCATED_IN: Machine -> Room." in instructions
     assert 'use the name "d1"' in instructions
+    assert "Copy one unbroken passage" in instructions
     assert passage == "<passage>\nPump P-1 stands in room R-2.\n</passage>"
 
 
@@ -201,3 +215,35 @@ def test_rejects_a_wrong_testset_file(tmp_path) -> None:
         load_testset(tmp_path / "none.yaml")
     with pytest.raises(TestSetError, match="cannot be read"):
         load_report(tmp_path / "none.json")
+
+
+# ── Reading without marks ──────────────────────────────────────────────────
+
+
+def test_a_single_passage_can_be_read(test_files, fake) -> None:
+    ontology, evidence, _ = test_files
+    [record] = load_evidence(evidence).values()
+    reader = PassageReader(
+        load_ontology(ontology), TakesTurns(fake.answers["P-1"]), readings=2
+    )
+
+    reading, has_failed = asyncio.run(reader.read(record, Subject(name="d1")))
+
+    assert {t.name for t in reading.things} == {"P-1", "R-2"}
+    assert len(reading.relations) == 1
+    assert not has_failed
+
+
+def test_the_limits_can_be_measured_without_marks(test_files, fake) -> None:
+    ontology, evidence, _ = test_files
+    checked = load_ontology(ontology)
+    [record] = load_evidence(evidence).values()
+    reader = PassageReader(checked, TakesTurns(fake.answers["P-1"]), readings=2)
+    reading, _ = asyncio.run(reader.read(record, Subject(name="d1")))
+
+    values = {m.code: m.value for m in measure(checked, [reading])}
+
+    assert values["allowed_relations"] == 1
+    # Nobody has said what is in the passage.
+    assert "found_in_passage" not in values
+    assert "recall_things" not in values

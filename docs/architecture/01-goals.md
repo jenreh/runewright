@@ -23,7 +23,7 @@ Most of the product does not exist yet.
 
 | Part | State today |
 |---|---|
-| Web app | You can sign in and manage users. The page `/design` shows the [design system](../development/design-system.md). There are no pages for projects or documents yet. |
+| Web app | You can sign in, manage users, create projects, invite people to them, upload documents and look at them. The page `/design` shows the [design system](../development/design-system.md). The other pages of a project are not built yet. |
 | Reading documents, drafting an ontology and testing it | Scripts in [`prototype`](https://github.com/jenreh/runewright/tree/main/prototype). This is research code without a user interface. |
 | Package `runewright-core` and the command `runewright` | Planned |
 | Workbench, workshop view and shared link | Described in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md), but not built |

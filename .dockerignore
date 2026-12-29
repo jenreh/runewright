@@ -75,4 +75,5 @@ terraform
 # ─── reflex.dev build artifacts ──────────────────────────────────────────────
 .web
 .states
+.runewright
 assets/external/*

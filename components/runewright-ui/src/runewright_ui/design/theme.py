@@ -11,7 +11,6 @@ from runewright_ui.design.tokens import (
     FONT_SIZES,
     FONT_TEXT,
     PALETTES,
-    RADII,
     SHADOWS,
     SPACES,
 )
@@ -19,18 +18,20 @@ from runewright_ui.design.tokens import (
 _SIZES: Final = ("xs", "sm", "md", "lg", "xl")
 
 _TEXT: Final = dict(
-    zip(_SIZES, ("text-xs", "text-sm", "text-md", "text-lg", "title-sm"), strict=True)
+    zip(_SIZES, ("text-12", "text-13", "text-14", "text-15", "text-18"), strict=True)
 )
 """Mantine has five text sizes. The larger titles are headings."""
 
 _HEADINGS: Final = {
-    "h1": "title-lg",
-    "h2": "title-md",
-    "h3": "title-sm",
-    "h4": "text-lg",
-    "h5": "text-md",
-    "h6": "text-sm",
+    "h1": "title-30",
+    "h2": "title-18",
+    "h3": "title-16",
+    "h4": "title-15",
+    "h5": "text-14",
+    "h6": "text-13",
 }
+
+_RADII: Final = dict(zip(_SIZES, (4, 8, 10, 14, 18), strict=True))
 
 _SHADOWS: Final = dict(
     zip(_SIZES, ("raised", "raised", "float", "page", "dialog"), strict=True)
@@ -41,17 +42,19 @@ _COMPONENTS: Final[dict[str, Any]] = {
     "ActionIcon": {
         "defaultProps": {"size": "md", "variant": "subtle", "color": "gray"}
     },
-    "InputWrapper": {"defaultProps": {"size": "md"}},
-    "Input": {"defaultProps": {"size": "md"}},
+    # The size sets the height and the text: "lg" has 46 and 15 px, "sm" 40 and 13 px.
+    "InputWrapper": {"defaultProps": {"size": "lg"}},
+    "Input": {"defaultProps": {"size": "lg"}},
     "SegmentedControl": {"defaultProps": {"size": "sm"}},
+    "Switch": {"defaultProps": {"size": "lg", "withThumbIndicator": False}},
     "Badge": {"defaultProps": {"radius": "sm", "variant": "default"}},
     "Modal": {
         "defaultProps": {
             "size": 740,
             "radius": "xl",
             "shadow": "xl",
-            "padding": "xl",
-            "centered": True,
+            "yOffset": 86,
+            "overlayProps": {"color": COLORS["ink"], "backgroundOpacity": 0.5},
         }
     },
     "Tooltip": {"defaultProps": {"radius": "sm", "openDelay": 300}},
@@ -85,9 +88,10 @@ def create_runewright_theme() -> ThemeDict:
         spacing={
             key: f"{space}px" for key, space in zip(_SIZES, SPACES[:5], strict=True)
         },
-        radius={key: f"{radius}px" for key, radius in RADII.items()},
+        radius={key: f"{radius}px" for key, radius in _RADII.items()},
         default_radius="md",
         shadows={key: SHADOWS[name] for key, name in _SHADOWS.items()},
+        font_smoothing=False,
         cursor_type="pointer",
         respect_reduced_motion=True,
         components=_COMPONENTS,

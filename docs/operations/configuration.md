@@ -45,6 +45,27 @@ With `local`, the secret `run-db-user` is the environment variable `RUN_DB_USER`
 | `app.authentication.login_rate_limit` | 5 attempts in 15 minutes | Limit for wrong passwords. After it, signing in is blocked for 15 minutes. |
 | `app.authentication.oauth_providers` | none | Signing in with GitHub or Azure. The file has an example in a comment. |
 | `reflex.trusted_proxy_hops` | 0 in `config.prod.yaml` | Number of proxies in front of the app. With a wrong number, all users share one limit for wrong passwords. |
+| `app.documents.folder` | `.runewright/documents`, in a container `/data/documents` | Folder for the files that people upload. It must stay when the app is updated. |
+| `app.documents.max_megabytes` | 100 | Largest size of one file |
+| `app.documents.max_files` | 500 | Most documents in one project |
 | `app.database.ssl_mode` | `require` in `config.prod.yaml` | Use `verify-full` when you have the certificate of the database server. |
+
+### Passkeys
+
+Passkeys are on by default. Their domain (`rp_id`) is the host name of `server_url`, or of `frontend_url` if that is set.
+
+A passkey is bound to this domain. If the app moves to another host name, nobody can use the old passkeys. To keep them valid across subdomains, or to allow several addresses, set the values yourself:
+
+```yaml
+app:
+  authentication:
+    passkeys:
+      rp_id: example.com
+      rp_name: Runewright
+      origins:
+        - https://app.example.com
+```
+
+The app creates the database tables for passkeys when it starts.
 
 Add a route to `public_routes` only if the page must work without a session.

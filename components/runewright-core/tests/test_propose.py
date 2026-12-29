@@ -4,7 +4,7 @@ import pytest
 from pydantic import BaseModel
 from runewright.evidence import Evidence
 from runewright.ontology import Question, find_problems
-from runewright.proposing import ProposalError, propose
+from runewright.proposing import Progress, ProposalError, propose
 from runewright.proposing.calls import Limited
 from runewright.proposing.domain import KnownSubject, Pair, Plan, RelationsAnswer
 from runewright.proposing.drafting import (
@@ -58,6 +58,19 @@ def test_the_model_sees_the_subject_and_the_note() -> None:
     assert "P-1" in asked["PassageAnswer"]
 
 
+def test_figures_change_nothing_that_the_model_sees() -> None:
+    figures = [
+        RECORDS[0].model_copy(update={"id": f"f{n}", "kind": "figure", "text": text})
+        for n, text in enumerate(("", "", "Figure 1: A pump from the side"))
+    ]
+    with_figures, without = Fake(), Fake()
+
+    for model, records in ((with_figures, [*figures, *RECORDS]), (without, RECORDS)):
+        asyncio.run(propose("demo", ["en"], QUESTIONS, records, model))
+
+    assert with_figures.asked == without.asked
+
+
 def test_a_table_is_mapped_three_times_and_only_until_confirmed() -> None:
     model = Fake()
     first = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
@@ -93,6 +106,22 @@ def test_a_model_without_a_valid_draft_is_reported() -> None:
 
     with pytest.raises(ProposalError, match="draft"):
         asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, Silent()))
+
+
+def test_somebody_can_follow_the_work() -> None:
+    steps: list[Progress] = []
+
+    async def follow(step: Progress) -> None:
+        steps.append(step)
+
+    asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, Fake(), on_progress=follow))
+
+    first, read, last = steps
+    assert (first.stage, first.done, first.total) == ("passages", 0, 1)
+    assert (read.stage, read.done, read.total) == ("passages", 1, 1)
+    assert read.record == "p1"
+    assert "P-1" in [t.name for t in read.things]
+    assert last.stage == "draft"
 
 
 # ── Rules of the loop ──────────────────────────────────────────────────────

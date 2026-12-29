@@ -66,7 +66,7 @@ passage, 1200 characters by default.
 | Word (`.docx`) | Headings, paragraphs, tables, headers and footers |
 | Excel (`.xlsx`), CSV | Each sheet as one table |
 | HTML, Markdown, text | Headings, paragraphs and tables |
-| PDF | Text and page numbers. **Tables are not recognized**, except on [drawings](#drawings-and-plans). |
+| PDF | Text, page numbers, [tables with lines and figures](#tables-and-figures-in-pdf-files). **Tables without lines are read as text.** |
 
 A document is named after its file. Where two files have the same name, the
 name includes as many folders as it takes to tell them apart.
@@ -77,7 +77,7 @@ units, and other columns with the same values. The model sees only the header
 and nine rows.
 
 Not read by default: PowerPoint, images, scanned pages, pictures and text boxes
-in Word files, and headings and tables in the running text of PDF files. Some of
+in Word files, and in PDF files the headings and the tables without lines. Some of
 these are read [with docling](#reading-with-docling).
 
 Each record has a `source_hash`, the SHA-256 of its file. It changes when the
@@ -87,11 +87,30 @@ version from before this field cannot read the new records.
 A file that cannot be read is reported, the other files are still read, and the
 exit code is 1.
 
+### Tables and figures in PDF files
+
+No model is called. A table is found by the lines or colored areas that divide its
+cells, and a figure by its picture or by its slanted and curved lines.
+
+| Record | Content |
+|---|---|
+| `table` | Rows, caption and place. A cell that goes over several rows or columns repeats its text in each of them. A table that goes on after a page is one record, and `pages` in `data` lists its pages. |
+| `figure` | Caption, which can be empty, and place. What a picture shows is not read, and `propose` leaves figures out. |
+
+`bbox` is the place on the page: left, top, right and bottom in points, counted from
+the upper left corner.
+
+Known limits:
+
+- A table without lines is read as text.
+- A small grid inside a drawing can count as a table.
+- A page full of framed boxes can count as one large figure.
+
 ### Reading with docling
 
 `--parser docling` reads PDF, Word and PowerPoint files with
 [docling](https://github.com/docling-project/docling). It finds headings and
-tables in the running text of a PDF, and it reads PowerPoint. Install it once:
+tables without lines in a PDF, and it reads PowerPoint. Install it once:
 
 ```bash
 uv sync --all-packages --extra docling
@@ -260,7 +279,7 @@ The three files are:
 | `--model` | Name of the model. The default in the cloud is `anthropic:claude-haiku-5-5`, which needs `ANTHROPIC_API_KEY`. |
 | `--base-url` | Address of a local model with an OpenAI-compatible API |
 | `--runs` | Runs of the test, 3 by default. The measures are taken over all runs. |
-| `--readings` | Readings of each passage that one run joins, 2 by default. One reading misses many things, so each further one asks the model for what it missed. runic does the same with `gleaning_passes`, which is off by default: set it to one less than `--readings`, or the graph gets fewer things than the test shows. |
+| `--readings` | Readings of each passage that one run joins, 2 by default. One reading misses many things, so each further one asks the model for what it missed. runic does the same, by default also twice. If you change `--readings`, set `gleaning_passes` in runic to one less, or the graph gets other results than the test shows. |
 | `--half` | `improve` (default) or `confirm`. Use `confirm` only to check an improvement. |
 | `--report` | Writes the result as JSON |
 | `--baseline` | An earlier report, made with the same `--readings`. The test fails if recall or precision fell by more than 2 points. |

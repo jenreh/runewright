@@ -1,6 +1,6 @@
 # Runewright design system
 
-Version 1, 26 December 2026. This document belongs to the [concept](runewright-concept.md) and to the [UI spec](ui-spec.md).
+Version 2, 28 December 2026. This document belongs to the [concept](runewright-concept.md) and to the [UI spec](ui-spec.md).
 
 ## Contents
 
@@ -18,13 +18,13 @@ Version 1, 26 December 2026. This document belongs to the [concept](runewright-c
 12. [Accessibility](#12-accessibility)
 13. [How to build it](#13-how-to-build-it)
 14. [Checks](#14-checks)
-15. [Changes from the boards](#15-changes-from-the-boards)
+15. [What the boards leave open](#15-what-the-boards-leave-open)
 
 ## 1. Purpose
 
 This document defines how Runewright looks and how its parts behave. It is written for the people who build the app. The UI spec says which screens exist and what they do. This document says how they are drawn.
 
-The values come from the 14 boards on the [canvas](https://claude.ai/artifact/3HUWThU8txK4kjwWXvxdzq). The canvas is private, so only its owner can open the link. The boards were drawn one after another, so they use more sizes than an app needs, e.g., 21 font sizes. This document reduces them. If a board and this document differ, this document is right.
+The values come from the 14 boards on the [canvas](https://claude.ai/artifact/3HUWThU8txK4kjwWXvxdzq). The canvas is private, so only its owner can open the link. The app must look exactly like the boards. If a board and this document differ, the board is right, and this document has to be corrected. Section 15 lists what the boards do not show or what the app cannot take over.
 
 ## 2. Principles
 
@@ -39,20 +39,26 @@ The values come from the 14 boards on the [canvas](https://claude.ai/artifact/3H
 
 ### Base colors
 
-The contrast is measured on white. Text needs at least 4.5 to 1. Lines and icons that a person must see need at least 3 to 1.
+The contrast is measured on white. The rules for accessibility ask for 4.5 to 1 for text, and for 3 to 1 for lines and icons that a person must see. Some colors of the boards have less. Section 12 names them.
 
 | Token | Value | Use | Contrast |
 |---|---|---|---|
 | `ground` | `#F2F4F3` | Background of the page | |
 | `surface` | `#FFFFFF` | Cards, panels, fields | |
 | `row-hover` | `#EEF3F1` | Row under the pointer | |
+| `control-ground` | `#E9EEEC` | Background of a choice between views | |
+| `track` | `#CFD8D4` | Part of a progress that is still open | |
 | `line` | `#DCE2DF` | Lines between areas, only for decoration | 1.3 |
-| `line-strong` | `#C1CBC6` | Border of quiet buttons that also have a text | 1.7 |
-| `line-control` | `#7C8F87` | Border of fields and checkboxes, relations in the graph | 3.4 |
+| `line-strong` | `#C1CBC6` | Border of fields, white buttons and choice cards, open side of a hexagon | 1.7 |
+| `line-dashed` | `#9FB0A9` | Dashed border of an area that a person can fill | 2.3 |
+| `line-graph` | `#94A39C` | Relations in the graph | 2.6 |
+| `line-control` | `#7C8F87` | Border of checkboxes, switch that is off | 3.4 |
 | `ink` | `#12201C` | Titles and normal text | 16.8 |
+| `ink-read` | `#26332E` | Text that the program has read from a page | 13.2 |
 | `ink-muted` | `#52615B` | Second line of text, labels | 6.5 |
-| `ink-faint` | `#5D6D66` | Placeholders and counters | 5.5 |
-| `accent` | `#0B6B58` | Main button, selection, links | 6.5 |
+| `ink-faint` | `#6B7A74` | Counters, only on `surface` | 4.5 |
+| `placeholder` | `#757575` | Example in an empty field | 4.6 |
+| `accent` | `#0B6B58` | Main button, selection, links | 6.4 |
 | `accent-dark` | `#084F41` | Hover and pressed state of the accent, text on `accent-soft` | 9.5 |
 | `accent-soft` | `#E1F0EB` | Background of a selected row or a hint | |
 | `accent-line` | `#A9CFC3` | Line under a word that the model has found | |
@@ -63,6 +69,7 @@ The contrast is measured on white. Text needs at least 4.5 to 1. Lines and icons
 |---|---|---|---|
 | `wait` | `#8A5200` | Something waits for a person | 6.4 on white |
 | `wait-dark` | `#744400` | Text on `wait-soft` | 6.9 on `wait-soft` |
+| `wait-mark` | `#D9932B` | Diamond before something that waits. A text is always next to it. | 2.6 on white |
 | `wait-soft` | `#FBEBCB` | Background of a hint or a counter | |
 | `danger` | `#A5402E` | Errors and actions that delete something | 6.2 on white |
 | `danger-soft` | `#F8F0EE` | Background of an error message | |
@@ -78,8 +85,43 @@ The process dock has the background `dock-ground`, `#12201C`, so it needs lighte
 | `dock-accent` | `#6FD6BC` | Progress and main button | 9.6 |
 | `dock-wait` | `#F0B65A` | The run waits for a person or has stopped | 9.2 |
 | `dock-muted` | `#A9B9B3` | Second line of text | 8.2 |
-| `dock-line` | `#657A71` | Border of buttons | 3.7 |
+| `dock-line` | `#4A5E56` | Border of buttons | 2.4 |
 | `dock-track` | `#33463F` | Part of the progress line that is still open | |
+
+### Colors of people
+
+A person has the same color everywhere. It depends only on the account. The initials on it are white.
+
+| Token | Value | Token | Value |
+|---|---|---|---|
+| `person-1` | `#0B6B58` | `person-4` | `#97395F` |
+| `person-2` | `#2E4A8A` | `person-5` | `#774089` |
+| `person-3` | `#8A5200` | `person-6` | `#17697B` |
+
+The boards show three people. The other three colors come from the kinds of things.
+
+### Colors of the picture on a project card
+
+| Token | Value | Use |
+|---|---|---|
+| `picture-ground` | `#E6EEEB` | Background |
+| `picture-line` | `#B5C6BF` | Lines between the small circles |
+| `picture-ring` | `#5D6D66` | Line of the small circles |
+
+The large circle and its lines have the color `accent`. While a run is working, the picture has the colors of the process dock.
+
+### Colors of the page Documents
+
+| Token | Value | Use |
+|---|---|---|
+| `preview-ground` | `#E6EBE9` | Background behind the page of a document |
+| `map-tick` | `#B9C6C0` | Line below each bar of the page map |
+| `sketch-line` | `#B4C0BB` | Text in the small picture of a page |
+| `sketch-box` | `#7F918A` | Border of a table or a figure in it |
+| `sketch-fill` | `#EDF1EF` | Inside of a table or a figure in it |
+| `document-1` | `#1F5FBF` | Picture of a PDF file |
+| `document-2` | `#7B8A84` | Picture of a CSV file, an HTML file or an image |
+| `document-3` | `#3E4C46` | Picture of a Word, Excel or PowerPoint file |
 
 ### Colors for the kinds of things
 
@@ -122,53 +164,79 @@ Both fonts have the license OFL 1.1. The app delivers them itself, with the pack
 
 ### Sizes
 
-| Token | Size and line height | Weight | Use |
-|---|---|---|---|
-| `text-xs` | 12 / 16 px | 500 | Labels in the graph, counters |
-| `text-sm` | 13 / 18 px | 400 | Second line, sources, table cells |
-| `text-md` | 14 / 20 px | 400 | Normal text and buttons |
-| `text-lg` | 15 / 22 px | 400 | Quotes and navigation |
-| `title-sm` | 17 / 24 px | 700 | Title of a card or a panel |
-| `title-md` | 20 / 26 px | 700 | Title of a dialog or an answer |
-| `title-lg` | 26 / 32 px | 700 | Title of a page |
-| `title-xl` | 34 / 40 px | 700 | Question in the workshop |
+The number in a name is the size in px.
 
-- No text is smaller than 12 px. Only the initials in a person's circle may be 11 px.
+| Token | Size and line height | Weight | Letter spacing | Use |
+|---|---|---|---|---|
+| `text-10` | 10 / 14 px | 700 | none | Initials in a circle of 24 or 28 px |
+| `text-11` | 11 / 15 px | 700 | none | Initials in a circle of 30 px |
+| `text-12` | 12 / 16 px | 500 | none | Labels in the graph, counters, small field labels |
+| `text-13` | 13 / 18 px | 400 | none | Second line, sources, small labels |
+| `text-14` | 14 / 20 px | 400 | none | Normal text, buttons, table cells |
+| `text-15` | 15 / 20 px | 400 | none | Navigation, text in a field, quotes |
+| `text-16` | 16 / 22 px | 400 | none | Answers |
+| `text-18` | 18 / 27 px | 400 | none | Longer text for the customer |
+| `title-15` | 15 / 20 px | 700 | none | Label of a field, state of the process dock |
+| `title-16` | 16 / 21 px | 700 | none | Title of a small panel, name of a document |
+| `title-17` | 17 / 22 px | 700 | -0.01 em | Name next to the logo |
+| `title-18` | 18 / 24 px | 700 | -0.01 em | Title of a panel |
+| `title-19` | 19 / 27 px | 700 | none | Question in a list for the customer |
+| `title-20` | 20 / 26 px | 700 | -0.01 em | Title of an answer |
+| `title-21` | 21 / 26 px | 700 | -0.015 em | Title of a project card |
+| `title-22` | 22 / 20 px | 700 | -0.02 em | Result of a test |
+| `title-24` | 24 / 30 px | 700 | -0.015 em | Title of a dialog |
+| `title-26` | 26 / 32 px | 700 | -0.02 em | Title of a run |
+| `title-28` | 28 / 34 px | 700 | -0.02 em | Title of a decision |
+| `title-30` | 30 / 36 px | 700 | -0.02 em | Title of a page |
+| `title-32` | 32 / 68 px | 500 | -0.015 em | Sentence to read in the workshop |
+| `title-34` | 34 / 40 px | 700 | -0.025 em | Title of the page Projects |
+| `title-42` | 42 / 48 px | 700 | -0.03 em | Question in the workshop |
+| `title-52` | 52 / 60 px | 700 | -0.03 em | Title of the page for the customer |
+
+- Only the initials in a person's circle are smaller than 12 px. A hint shows the full name.
 - Buttons, labels and selected rows have the weight 600.
-- `title-md` and larger have a letter spacing of -0.02 em. All other text has none.
+- The app leaves the smoothing of the letters to the browser. With the default of Mantine, they would be thinner on a Mac than on the boards.
 - A line of running text has at most 75 characters.
 - Numbers in tables have the same width, with `font-variant-numeric: tabular-nums`.
 
 ## 5. Space, size and shape
 
-**Space.** All distances are 4, 8, 12, 16, 24 or 32 px. Use 8 px inside a group, 16 px between groups and 24 px at the edge of a page.
+**Space.** General components use distances of 4, 8, 12, 16, 24 and 32 px. A page takes the exact distances of its board, e.g., 20 px between the project cards.
 
 **Height of controls.**
 
 | Token | Height | Use |
 |---|---|---|
-| `control-md` | 44 px | Buttons, fields and rows |
-| `control-sm` | 36 px | Toolbars above the graph and the page |
-| `chip` | 26 px | Small labels with an icon |
+| `control-lg` | 46 px | Fields, and the button next to a field |
+| `control-md` | 44 px | Buttons and rows |
+| `control-sm` | 40 px | Buttons and fields in a panel or a toolbar |
+| `chip` | 24 px | Small labels |
 
 A control is never smaller than 24 by 24 px, because the accessibility rules (WCAG 2.2, level AA) ask for this size.
 
 **Rounded corners.**
 
-| Token | Radius | Use |
-|---|---|---|
-| `radius-xs` | 4 px | Marks in a text, progress lines |
-| `radius-sm` | 8 px | Small labels, buttons in a toolbar |
-| `radius-md` | 10 px | Buttons and fields |
-| `radius-lg` | 14 px | Cards and panels |
-| `radius-xl` | 18 px | Dialogs |
+The boards use these radii: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16 and 18 px. The token has the number in its name, e.g., `radius-14`. These are the most common ones:
+
+| Radius | Use |
+|---|---|
+| 3 px | Progress lines |
+| 6 px | Checkboxes |
+| 7 px | Small labels |
+| 8 px | Chosen part of a choice between views |
+| 10 px | Buttons and fields |
+| 13 px | Choice cards |
+| 14 px | Cards |
+| 18 px | Dialogs |
 
 **Shadows.** Cards on the page have a line and no shadow.
 
 | Token | Value | Use |
 |---|---|---|
 | `shadow-raised` | `0 2px 8px rgba(18,32,28,.06)` | Toolbars above the graph |
+| `shadow-hover` | `0 8px 24px rgba(18,32,28,.1)` | A card that is a link, under the pointer |
 | `shadow-page` | `0 1px 2px rgba(18,32,28,.12), 0 10px 30px rgba(18,32,28,.08)` | The page of a document |
+| `shadow-control` | `0 6px 20px rgba(18,32,28,.14)` | The bar with the pages and the zoom |
 | `shadow-float` | `0 12px 34px rgba(18,32,28,.09)` | Menus and hints |
 | `shadow-dialog` | `0 30px 80px rgba(18,32,28,.35)` | Dialogs |
 
@@ -227,32 +295,40 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 | Component | Based on | Rules |
 |---|---|---|
 | Main button | `mn.button` | Filled with `accent`. At most one per view. The text is a verb with an object, e.g., "Add the relation". |
-| Second button | `mn.button`, variant `default` | White with the line `line-strong`. On hover, the line is `accent`. |
+| Second button | `mn.button`, variant `default` | White with the line `line-strong`. On hover, the line is `accent`. If it leads to the open page, it is filled with `ink`. |
 | Quiet button | `mn.button`, variant `subtle` | No line. For "Decide later" and similar actions. |
 | Button that deletes | `mn.button`, color `danger` | Never the first button. It needs a second click that names what is deleted. |
-| Icon button | `mn.action_icon` | 36 px in a toolbar, 44 px alone. |
+| Icon button | `mn.action_icon` | 40 px in a toolbar, 44 px alone. |
 | Field | `mn.text_input`, `mn.textarea`, `mn.select` | The label is above the field. An error is below it and says how to correct it. |
-| Choice between 2 to 4 views | `mn.segmented_control` | E.g., "Page" and "As read". |
+| Choice between 2 to 4 views | `mn.segmented_control` | E.g., "Page" and "As read". 42 px high, with the chosen part in white. |
+| Choice cards | own, from `mn.radio.card` | For 2 to 4 options that need an explanation. The chosen card has the line `accent` and the background `accent-soft`. |
 | Kind label | own, from `mn.badge` | Icon and name of a type, with the colors of the kind. |
 | State label | own, from `mn.badge` | "Found by the model", "Checked by Lena K.", "Added by you", "Joined by you", "Draft". |
 | Counter | own, from `mn.badge` | Number on `wait-soft`. It is hidden at 0. |
-| Card | own, from `mn.paper` | White, line, `radius-lg`, 16 px inside. |
-| Table | own, from `mn.table` | The header stays visible. Numbers are on the right and have the same width. |
-| Dialog | `mn.modal` | At most 740 px wide. Escape closes it. The first field has the focus. |
+| Card | own, from `mn.paper` | White, line, 14 px radius, 22 px above and 24 px beside the content. |
+| Table | own, from `mn.table` | The header stays visible. Numbers are on the right and have the same width. The first column starts at the edge. |
+| Dialog | `mn.modal` | At most 740 px wide, 86 px below the top. The buttons are in the last row, below a line. Escape closes it. The first field has the focus. |
 | Side panel on small screens | `mn.drawer` | Has the same content as the panel on a large screen. |
+| Menu | `mn.menu` | It keeps the sizes of Mantine: 14 px text, with 7 px above and 12 px beside it. The space of our theme would make it too small. It opens from a component of `appkit_mantine`. |
 | Short message | `mn.notifications` | For results that need no answer. It offers "Undo" if there is something to undo. |
 | Empty view | `mn.empty_state` | One sentence that says why it is empty, and one button. |
-| Loading | `mn.skeleton` | In the shape of the content. It appears after 300 ms. |
-| Person | `mn.avatar` | Initials and a hint with the name. At most three, then "and 2 more". |
+| Loading | `mn.skeleton` | In the shape of the content. It appears after 300 ms, and in the preview after 100 ms. |
+| Person | own, from `mn.avatar` | White initials on the color of the person, with a white border and a hint with the name. 24, 28, 30 or 34 px. |
+| People | own | Circles of 30 px that overlap by 4 px. At most three, then "and 2 more". |
 
 ### Components that belong to Runewright
 
 | Component | Purpose | Parts and rules |
 |---|---|---|
-| Page header | Same on every page of a project | Logo, project switch, five tabs, people who are here, "Share", own profile. 60 px high. |
+| Page header | Same on every page of a project | Logo with the name, project switch, five tabs, the other people who are here, "Share", own profile. 60 px high. A tab has no icon. The open one has a line of 2 px in `accent`. |
 | Process dock | Shows the run on every page of the project | See the table of its states below. |
-| Hexagon | Shows progress of a project or a run | Six sides for the six steps. A finished step is a full side, the running step is a part of a side. |
-| Page map | Shows where in a document something was found | One bar per page. The height shows the number of records. A click opens the page. |
+| Hexagon | Shows progress of a project or a run | Six sides for the six steps. A finished step is a green side, an open step is a gray one. |
+| Project card | Leads to a project | The whole card is a link. Picture of the ontology, name, people, state and test result. |
+| Page map | Shows where in a document something was found | One bar per page, at most 100 bars, 52 px high in total. In a longer document a bar shows the average of several pages. All bars have the same width. The height shows the number of records. A click opens the page, and the arrow keys turn to the next one. The bar of the open page has a line in the warning color. A bar is missing only if all its pages are empty. |
+| Row of a document | One document of the list | Picture in the color of its type, name, two lines about it, page map, state and a menu for editors. The first line has the type and languages, the second the pages and what was found. The open one has the line `accent`, and the one under the pointer has the background `row-hover`. A click anywhere in the row opens the document, except on its buttons, its menu and the page map. |
+| Long name | Name of a file that may not fit | At most two lines, then "…". A popover shows the whole name if a part is hidden. |
+| Drop area | Takes files | Dashed line. It is always 143 px high and shows how far an upload is. |
+| Small picture of a page | Leads to a page of the preview | 72 by 96 px with the number below it. It shows only the order of text, tables and figures. If not everything fits, the most frequent kind is left out first, so a table or a figure stays visible. All pages are in one list that scrolls and keeps the open page visible. The arrow keys turn the page. |
 | Quote | A sentence from a document | Quotation marks, the words in bold that the fact comes from, below it the document and page. |
 | Question row | A test question | Text, result as "right" or "wrong", and the version. |
 | Answer | Answer to a question | The answer first, then the facts from the graph, then the sentences from the text. |
@@ -265,7 +341,7 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 
 | State | Color | Text | Buttons |
 |---|---|---|---|
-| Nothing runs | White, 48 px high | "No run in progress" and the last result | "Start a run" |
+| Nothing runs | White | "No run in progress" and the last result | "Start a run" |
 | Running | `ink`, progress in `dock-accent` | What is being read now | "Open run" |
 | Paused | `ink`, no movement | Who paused it and where it continues | "Resume" |
 | Your turn | `ink`, step in `dock-wait` | How many decisions are open | "Decide now" |
@@ -274,7 +350,7 @@ The app uses the components of `appkit_mantine` (`mn`). A component of our own i
 
 ### States of every control
 
-Each control has these states: normal, hover, focus, pressed, disabled and busy. A busy button keeps its width and shows a small wheel. A disabled button has a hint that says what is missing, e.g., "Choose a relation first."
+Each control has these states: normal, hover, focus, pressed, disabled and busy. A busy button keeps its width and shows a small wheel. A disabled button has half of its strength and a hint that says what is missing, e.g., "Choose a relation first."
 
 The focus is a line of 2 px in `accent` with a gap of 2 px. On the process dock, it has the color `dock-accent`.
 
@@ -290,13 +366,13 @@ The focus is a line of 2 px in `accent` with a gap of 2 px. On the process dock,
 | Selected | Filled with `accent`, white icon, and two rings outside, 6 px of `#DCEDE7` and 1 px of `#9CC7BA` |
 | From another page | White circle with a line, no fill |
 | Not connected to the selection | 40% strength |
-| Name | `text-sm`, weight 600, below the circle, at most 118 px wide, then cut with "…" and a hint with the full name |
+| Name | `text-13`, weight 600, below the circle, at most 118 px wide, then cut with "…" and a hint with the full name |
 
 ### Lines
 
 | Part | Rule |
 |---|---|
-| Agreed, or found by the model | Solid, 1.5 px, `line-control`. It is `#4F665D` when it touches the selection. |
+| Agreed, or found by the model | Solid, 1.5 px, `line-graph`. It is `#4F665D` when it touches the selection. |
 | Proposed, or added since the last version | Dashed, 5 px and 3.5 px |
 | Same name | Dotted, `wait`, no arrow |
 | Direction | Arrow at the end |
@@ -319,7 +395,11 @@ For the same reason, the graph cannot use CSS variables. It gets its color value
 
 ## 10. The page preview
 
-- The page is a white sheet with `shadow-page` on the background `ground`.
+- The page is a white sheet with `shadow-page` on the background `preview-ground`. It stays white in dark mode.
+- The pages stand one below the other with a space of 14 px (24 px between slides), and the reader scrolls through all of them. The page in the upper third of the preview is the open one.
+- While a document or a page is loading, its white sheet is already there, with gray lines in place of the text. The sheet is as large as a page, so nothing jumps. This is the same for all types, and a screen reader says "The document is opening".
+- At a zoom of 100%, a page is at most 540 px wide. "As read" is at most 560 px wide.
+- The bar with the pages and the zoom is 9 px above the lower edge, in the middle of the page.
 - A word that the model has found has a line below it in `accent-line`. The selected word has the background `accent-soft` and a border in `accent`.
 - "As read" shows what the program has read from the page, in the same order. Tables stay tables.
 - If the place of a fact is not known, the page opens without a mark, and the quote is shown above it with the text "The place on the page is not known".
@@ -369,7 +449,19 @@ A result is shown as "64 of 67" and not only as a percentage, because the number
 
 ## 12. Accessibility
 
-The goal is WCAG 2.2, level AA.
+The goal is WCAG 2.2, level AA. The boards decide about the colors, and these spots do not reach the goal:
+
+| Spot | Contrast | Needed |
+|---|---|---|
+| Border of fields and white buttons, `line-strong` on white | 1.7 | 3 |
+| Dashed border, `line-dashed` on `ground` | 2.1 | 3 |
+| Relations in the graph, `line-graph` on white | 2.6 | 3 |
+| Diamond, `wait-mark` on white | 2.6 | 3 |
+| Border of buttons on the process dock, `dock-line` | 2.4 | 3 |
+| Faint text, `ink-faint` on white and on `ground` | 4.5 and 4.1 | 4.5 |
+
+If a customer asks for level AA, change these values first in `tokens.py`. All other text reaches 4.5.
+
 
 - Everything works with the keyboard, also adding and joining things.
 - The order of the focus follows the order on the screen. A dialog keeps the focus and gives it back when it closes.
@@ -416,17 +508,16 @@ Mantine takes some colors from the gray list that do not fit here. The style she
 
 | Variable of Mantine | Value | Reason |
 |---|---|---|
-| `--mantine-color-placeholder` | `ink-faint` | The default would have a contrast of 3.4 |
+| `--mantine-color-placeholder` | `placeholder` | The default would have a contrast of 3.4 |
 | `--mantine-color-success` | `accent` | There is no separate color for success |
-| `--input-bd` | `line-control` | The default would have a contrast of 1.7 |
 | `--mantine-color-red-light-color` | `danger` | The default is almost black |
 | `--mantine-color-blue-text` | `accent` | The links on the login pages are blue in appkit-user |
 
-Mantine sets `--input-bd` on each field and not once for the page, so the style sheet has to set it there too. I checked these names in the running app with Mantine 9.9.0.
+I checked these names in the running app with Mantine 9.9.0.
 
 ### Dark mode
 
-The app follows the setting of the operating system. A person can switch with the button in the navigation, and the browser keeps the choice. The tokens have names for their use and not for their color, so both modes use the same rules. `DARK_COLORS` and `DARK_KINDS` in `tokens.py` have the values of section 3 for dark mode. Reflex puts the class `dark` on the page, and Mantine gets the same mode from Reflex.
+The app follows the setting of the operating system. A person can switch with the button in the navigation, and the browser keeps the choice. The tokens have names for their use and not for their color, so both modes use the same rules. The boards show only light mode, so the dark values are our own. `DARK_COLORS` and `DARK_KINDS` in `tokens.py` have the values of section 3 for dark mode. Reflex puts the class `dark` on the page, and Mantine gets the same mode from Reflex.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -444,7 +535,8 @@ Text on a filled button has the color `surface`, so it is white in light mode an
 These checks run with `task test`:
 
 - The app uses only CSS variables that `tokens.py` defines.
-- Each pair of text and background in section 3 reaches its contrast.
+- Colors, text sizes and radii have the values of the boards.
+- Each pair of text and background reaches its contrast, except for the spots in section 12.
 - No file outside `design/` contains a color value or a font size.
 - No file loads something from another server.
 - All icons of section 6 exist in the installed version of Lucide.
@@ -452,15 +544,12 @@ These checks run with `task test`:
 
 A page `/design` shows all components in all states. It exists only in development. A person compares it with this document after each change of the design system.
 
-## 15. Changes from the boards
+## 15. What the boards leave open
 
-| Board | Now | Reason |
+| Topic | In the app | Reason |
 |---|---|---|
-| 21 font sizes | 8 sizes | Fewer rules |
-| Text with 10 and 11 px | 12 px | Too small to read |
-| Border of fields `#C1CBC6` | `#7C8F87` | Contrast of 1.7, needed are 3 |
-| Lines in the graph `#94A39C` | `#7C8F87` | Contrast of 2.6, needed are 3 |
-| Faint text `#6B7A74` | `#5D6D66` | Contrast of 4.1 on `ground`, needed are 4.5 |
-| Buttons on the dock with the line `#4A5E56` | `#657A71` | Contrast of 2.4, better are 3 |
-| 16 different corners | 5 corners | Fewer rules |
-| Fonts from Google | Fonts from the app | No contact with another company |
+| Fonts | The app delivers them itself. | The boards load them from Google. The browser of a customer would then contact another company. |
+| Dark mode | Own values for every color | The boards show only light mode. |
+| Hints, errors, menus and empty views | Rules of section 8 | The boards show few of them. |
+| Data that does not exist yet | The page says so, e.g., "No test yet". | The boards show example data. The app must not invent results. |
+| More than three people | Three more colors, and "and 2 more" | The boards show three people. |

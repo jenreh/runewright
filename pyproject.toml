@@ -15,15 +15,17 @@ classifiers = [
 ]
 
 dependencies = [
-    "appkit-auth>=2.0.1",
-    "appkit-commons[azure,cli]>=2.0.1",
-    "appkit-user>=2.0.1",
+    "appkit-auth>=2.1.2",
+    "appkit-commons[azure,cli]>=2.1.0",
+    "appkit-user>=2.1.2",
     "appkit-mantine>=1.25.0",
     "psycopg[binary,pool]>=3.3.10",
     "reflex>=0.12.1.post1",
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
-    "runic-py>=0.10.0",
+    "runic-py>=0.11.0",
+    "runewright-documents",
+    "runewright-projects",
     "runewright-ui",
     "runewright-core",
     "runewright-cli",
@@ -31,8 +33,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "aiosqlite==0.22.1",
     "betterleaks==2.0.3",
-    "bump-my-version==1.9.0",
+    "bump-my-version==1.9.1",
     "git-cliff==2.14.2",
     "pre-commit==4.7.0",
     "pymupdf>=2.3",
@@ -40,10 +43,12 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "pytest-httpserver==1.2.1",
+    "pytest-playwright==0.10.0",
     "pytest==9.2.0",
+    "python-pptx==1.0.2",
     "ruff==0.17.8",
     "ty==1.5.0",
-    "types-PyYAML==6.0.12.20261226",
+    "types-PyYAML==6.0.12.20261229",
 ]
 
 [project.scripts]
@@ -74,6 +79,8 @@ override-dependencies = ["typer>=0.29.5"]
 members = ["components/*"]
 
 [tool.uv.sources]
+runewright-documents = { workspace = true }
+runewright-projects = { workspace = true }
 runewright-ui = { workspace = true }
 runewright-core = { workspace = true }
 runewright-cli = { workspace = true }
@@ -233,7 +240,9 @@ cache_dir = ".cache/pytest"
 testpaths = ["tests", "components/*/tests"]
 asyncio_mode = "auto"
 # Test files in different components may have the same name.
-addopts = ["--import-mode=importlib"]
+# The browser tests need Docker and Chrome, see `task test:browser`.
+addopts = ["--import-mode=importlib", "-m", "not browser"]
+markers = ["browser: starts the app and opens it in Chrome"]
 pythonpath = ["."]
 
 # Type checking with `ty` (Astral). Run via `task typecheck` (uv run ty check).

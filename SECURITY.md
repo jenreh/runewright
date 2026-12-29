@@ -35,7 +35,8 @@ this repository, or contact the maintainers directly.
 - [ ] Run `task admin:bootstrap` once, then remove `run-admin-password` from the
       environment.
 - [ ] Consider a full `Content-Security-Policy` at the proxy. The app only sets
-      `frame-ancestors`, because Reflex pages need inline scripts.
+      `frame-ancestors`, because Reflex pages need inline scripts. A full policy also
+      has to allow `worker-src blob:`, because the preview draws PDF files in a worker.
 - [ ] Check the GitHub baseline: `python scripts/github_harden.py`
       (publishing the project runs it) sets up branch protection with the `02 Security checks` jobs
       required, Dependabot, secret scanning with push protection, a CodeQL merge gate,

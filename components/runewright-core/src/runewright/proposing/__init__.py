@@ -2,6 +2,7 @@
 
 from runewright.proposing.domain import (
     KnownSubject,
+    Progress,
     Proposal,
     ProposalError,
     TableMapping,

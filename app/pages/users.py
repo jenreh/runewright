@@ -11,14 +11,14 @@ from appkit_user.user_management.components.user import (
 )
 from appkit_user.user_management.states.user_states import UserState
 
-from app.components.templates import app_layout
+from app.components.frame import app_frame
 from app.roles import ALL_ROLES
 
 
 @authenticated_page(
     route="/admin/users",
     title="Benutzerverwaltung",
-    template=app_layout,
+    template=app_frame,
     admin_only=True,
     # ty cannot model reflex event-handler calls; suppress the false positives.
     on_load=[UserState.set_available_roles(ALL_ROLES)],  # ty: ignore[invalid-argument-type]

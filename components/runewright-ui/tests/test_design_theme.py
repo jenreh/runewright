@@ -39,6 +39,25 @@ def test_font_sizes_have_a_line_height() -> None:
     assert theme["fontSizes"].keys() == theme["lineHeights"].keys()
 
 
+def test_the_sizes_are_the_ones_of_the_boards() -> None:
+    theme = create_runewright_theme()
+
+    assert theme["headings"]["sizes"]["h1"] == {
+        "fontSize": "30px",
+        "lineHeight": "36px",
+    }
+    assert theme["headings"]["sizes"]["h2"] == {
+        "fontSize": "18px",
+        "lineHeight": "24px",
+    }
+    assert theme["radius"]["md"] == "10px"
+    # Mantine derives the text size of a field from its size: "lg" is 15 px.
+    assert theme["components"]["Input"]["defaultProps"]["size"] == "lg"
+    assert theme["fontSizes"]["lg"] == "15px"
+    # The boards use the letters of the system, which macOS draws a little bolder.
+    assert theme["fontSmoothing"] is False
+
+
 def test_the_fonts_of_the_app_are_used() -> None:
     theme = create_runewright_theme()
 

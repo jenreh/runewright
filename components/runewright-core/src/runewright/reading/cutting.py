@@ -6,6 +6,8 @@ import re
 from runewright.evidence import Evidence, EvidenceKind
 from runewright.reading.domain import (
     Block,
+    Box,
+    Figure,
     Heading,
     Note,
     Paragraph,
@@ -44,6 +46,7 @@ class _Records:
         self.records: list[Evidence] = []
         self.headings: list[Heading] = []
         self.pending: list[str] = []
+        self.figures: list[Figure] = []  # in the pending passage
         self.page: int | None = None
         self.seen: dict[str, int] = {}
 
@@ -51,7 +54,14 @@ class _Records:
     def section(self) -> str:
         return " > ".join(h.text for h in self.headings)
 
-    def add(self, kind: EvidenceKind, text: str, page: int | None, data: dict) -> None:
+    def add(
+        self,
+        kind: EvidenceKind,
+        text: str,
+        page: int | None,
+        data: dict,
+        bbox: Box | None = None,
+    ) -> None:
         parts = [READER, self.document_id, kind, self.section, str(page), text]
         key = "\0".join(parts)
         number = self.seen[key] = self.seen.get(key, 0) + 1
@@ -61,6 +71,7 @@ class _Records:
                 id=digest,
                 document_id=self.document_id,
                 page=page,
+                bbox=bbox,
                 kind=kind,
                 section=self.section,
                 text=text,
@@ -74,6 +85,15 @@ class _Records:
         if self.pending:
             self.add("prose", "\n".join(self.pending), self.page, {})
             self.pending = []
+        for figure in self.figures:
+            self.add("figure", figure.text, figure.page, {}, figure.bbox)
+        self.figures = []
+
+    def figure(self, block: Figure) -> None:
+        """Add a figure after the passage in which it stands. It cuts no passage."""
+        self.figures.append(block)
+        if not self.pending:
+            self.flush()
 
     def paragraph(self, block: Paragraph) -> None:
         for part in _split(block.text.strip(), self.size):
@@ -91,6 +111,8 @@ class _Records:
         if len(found.rows) > SHOWN_ROWS:
             lines.append(f"({len(found.rows)} rows in all)")
         data = found.model_dump(exclude={"titles", "headed"})
+        if len(block.pages) > 1:
+            data["pages"] = block.pages
         if self.file and block.first_row and found.headed:
             data |= {
                 "file": self.file,
@@ -98,7 +120,7 @@ class _Records:
                 "delimiter": block.delimiter,
                 "header_row": block.first_row + found.titles,
             }
-        self.add(block.kind, "\n".join(lines), block.page, data)
+        self.add(block.kind, "\n".join(lines), block.page, data, block.bbox)
 
 
 def to_evidence(
@@ -119,6 +141,8 @@ def to_evidence(
                 out.headings.append(block)
             case Paragraph():
                 out.paragraph(block)
+            case Figure():
+                out.figure(block)
             case Note():
                 out.flush()
                 out.add("note", block.text, block.page, {})

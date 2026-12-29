@@ -17,3 +17,6 @@ for name in ("RUN_DB_USER", "RUN_DB_PASSWORD", "RUN_DB_HOST", "RUN_DB_NAME"):
 os.environ.setdefault("RUN_DB_ENCRYPTION_KEY", Fernet.generate_key().decode())
 os.environ.setdefault("PROFILES", "local")
 os.environ.setdefault("SECRET_PROVIDER", "local")
+
+# The states for signing in read the settings of the app when they are imported.
+from app import configuration  # noqa: E402, F401

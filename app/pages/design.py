@@ -4,13 +4,13 @@ from appkit_user.authentication.templates import authenticated_page
 from reflex.utils.exec import is_prod_mode
 from runewright_ui.design.gallery import gallery
 
-from app.components.templates import app_layout
+from app.components.frame import app_frame
 
 
 def add_design_page() -> None:
     """Add ``/design``, but not in production."""
     if is_prod_mode():
         return
-    authenticated_page(route="/design", title="Design system", template=app_layout)(
+    authenticated_page(route="/design", title="Design system", template=app_frame)(
         gallery
     )

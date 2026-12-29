@@ -29,6 +29,10 @@ tasks:
     desc: Run pytest with coverage
     cmd: "{{.RUNNER}} pytest {{.TEST_ARGS}}"
 
+  test:browser:
+    desc: Start the app with an empty database and test it in Chrome (needs Docker)
+    cmd: "{{.RUNNER}} pytest tests/browser -m browser --browser-channel chrome --screenshot only-on-failure --output .cache/browser"
+
   lint:
     desc: Run linting with ruff and type checking with ty
     cmds:

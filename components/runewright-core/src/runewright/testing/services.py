@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from pydantic import BaseModel
+from runic.rag.adapters.ontology_extraction import ask_again
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology, output_model
@@ -35,7 +36,7 @@ class Model(Protocol):
         text: str,
         output_type: type[T],
         run: int,
-        earlier: Sequence[BaseModel] = (),
+        earlier: Sequence[tuple[BaseModel, str]] = (),
     ) -> T | None: ...
 
 
@@ -88,6 +89,37 @@ def _join(answers: list[Extraction]) -> Extraction:
     )
 
 
+class PassageReader:
+    """Reads single passages with an ontology, as runic does it later.
+
+    Each reading joins several answers for a passage. Every further one is asked for
+    what the ones before missed.
+    """
+
+    def __init__(self, ontology: Ontology, model: Model, *, readings: int = 1) -> None:
+        self._ontology = ontology
+        self._model = model
+        self._readings = readings
+        self._output_type = output_model(ontology)
+
+    async def read(
+        self, record: Evidence, subject: Subject, run: int = 0
+    ) -> tuple[Reading | None, bool]:
+        """Return what the answers give together, and whether one of them failed."""
+        task, text = instructions(self._ontology, subject), passage(record)
+        answers: list[Extraction] = []
+        earlier: list[tuple[BaseModel, str]] = []
+        while len(answers) < self._readings:
+            answer = await self._model.ask(task, text, self._output_type, run, earlier)
+            if answer is None:
+                break
+            answers.append(_extraction(answer))
+            earlier.append((answer, ask_again(_join(answers))))
+        found = _join(answers)
+        reading = check_extraction(self._ontology, record, subject, found, run)
+        return reading if answers else None, len(answers) < self._readings
+
+
 async def evaluate(
     ontology: Ontology,
     evidence: dict[str, Evidence],
@@ -101,32 +133,21 @@ async def evaluate(
 ) -> Report:
     """Test *ontology* with *model* on one half of the test set.
 
-    Each run joins *readings* answers for a passage. Every further one is asked for
-    what the ones before missed, as runic does it with ``gleaning_passes``.
+    Each run joins *readings* answers for a passage.
     """
     _check_marks(ontology, evidence, testset)
     marked: list[Passage] = [p for p in testset.passages if p.half == half]
     if not marked:
         raise TestSetError(f"the test set has no passage in the half {half}")
-    output_type = output_model(ontology)
+    reader = PassageReader(ontology, model, readings=readings)
     limit = asyncio.Semaphore(workers)
 
     async def read(record: Evidence, run: int) -> tuple[Reading | None, bool]:
-        """Return what the answers give together, and whether one of them failed."""
         subject = testset.subjects.get(record.document_id) or Subject(
             name=record.document_id
         )
-        task, text = instructions(ontology, subject), passage(record)
-        answers: list[BaseModel] = []
         async with limit:
-            while len(answers) < readings:
-                answer = await model.ask(task, text, output_type, run, answers)
-                if answer is None:
-                    break
-                answers.append(answer)
-        found = _join([_extraction(a) for a in answers])
-        reading = check_extraction(ontology, record, subject, found, run)
-        return reading if answers else None, len(answers) < readings
+            return await reader.read(record, subject, run)
 
     async with asyncio.TaskGroup() as group:
         tasks = [

@@ -17,7 +17,7 @@ def test_the_style_sheets_come_from_the_app() -> None:
     assert not [sheet for sheet in app.stylesheets if "//" in sheet]
 
 
-@pytest.mark.parametrize("route", ["/design", "/index", "/profile"])
+@pytest.mark.parametrize("route", ["/design", "/profile"])
 def test_a_page_needs_a_session(route: str) -> None:
     assert not is_public_route(route)
 

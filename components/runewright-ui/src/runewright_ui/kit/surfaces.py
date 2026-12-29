@@ -12,7 +12,7 @@ def card(
     *children: Any, title: str | rx.Var[str] = "", class_name: str = "", **props: Any
 ) -> rx.Component:
     """A white area with a line around it."""
-    heading = [] if isinstance(title, str) and not title else [mn.title(title, order=3)]
+    heading = [] if isinstance(title, str) and not title else [mn.title(title, order=2)]
     return mn.paper(
         mn.stack(*heading, *children, gap="md"),
         class_name=f"rw-card {class_name}".strip(),
@@ -45,6 +45,26 @@ def empty_view(
         mn.empty_state.title(title),
         mn.empty_state.description(description),
         *([mn.empty_state.actions(action)] if action else []),
+    )
+
+
+def loading_page() -> rx.Component:
+    """Gray lines in the shape of a page with a heading and three paragraphs."""
+    return mn.stack(
+        mn.skeleton(height="14px", width="45%"),
+        *(
+            mn.stack(
+                *(
+                    mn.skeleton(height="8px", width=width)
+                    for width in ("100%", "100%", "94%", "62%")
+                ),
+                gap="sm",
+            )
+            for _ in range(3)
+        ),
+        gap="28px",
+        class_name="rw-loading",
+        custom_attrs={"aria-hidden": True},
     )
 
 

@@ -21,6 +21,8 @@ members = [
     "runewright",
     "runewright-cli",
     "runewright-core",
+    "runewright-documents",
+    "runewright-projects",
     "runewright-ui",
 ]
 overrides = [{ name = "typer", specifier = ">=0.29.5" }]
@@ -41,6 +43,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/62/dd/14c28a3918ae4d3e40d87e2edcb8737731e52c57f28f0980bb780f50dad6/accelerate-1.16.0.tar.gz", hash = "sha256:43c446b9affb145220946a63fe32e14e968fcfca645d25b5f1f3fdbc375657ae", size = 424969, upload-time = "2026-11-16T21:00:38.494Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/29/8e/d77aa769cf76472ede10e73e5c27ed22587ff12091fdd7408bc390f41af7/accelerate-1.16.0-py3-none-any.whl", hash = "sha256:180885b6d7b05a19dc2dd6f722c5ce930f615e81e9e5f79d3ca910ddb9e6859e", size = 389390, upload-time = "2026-11-16T21:00:36.979Z" },
+]
+
+[[package]]
+name = "aiosqlite"
+version = "0.22.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/8a/64761f4005f17809769d23e518d915db74e6310474e733e3593cfc854ef1/aiosqlite-0.22.1.tar.gz", hash = "sha256:043e0bd78d32888c0a9ca90fc788b38796843360c855a7262a532813133a0650", size = 14821, upload-time = "2025-12-23T19:25:43.997Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl", hash = "sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb", size = 17405, upload-time = "2025-12-23T19:25:42.139Z" },
 ]
 
 [[package]]
@@ -110,7 +121,7 @@ wheels = [
 
 [[package]]
 name = "appkit-auth"
-version = "2.1.0"
+version = "2.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -127,9 +138,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "webauthn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/68/a4/2973f0d8996820b367467c502a2de76efd677bb436ae23e90d411c0e8353/appkit_auth-2.1.0.tar.gz", hash = "sha256:8a1ddd68c674d33dae1add08df5ab4a2c8a3bf8b815a65433e7a31d3478e61ba", size = 98101, upload-time = "2026-12-27T16:50:40.16Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/97/46ed0356ef7bee55505567954608fa4084bff0fba6d16eb8732bb37d41a7/appkit_auth-2.1.2.tar.gz", hash = "sha256:c9286dbae5e6cc70be9b3fdad4d01d561fe65351247d70d4ba4abba99168e3ad", size = 98240, upload-time = "2026-12-28T15:27:01.707Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/d3/b7f6229f8d04f4513cb351215aebbb0e50e52b7700435388b6395ef59117/appkit_auth-2.1.0-py3-none-any.whl", hash = "sha256:2c125cfee0f1e90b95f727c9b883df91e7082d7cd7f9913d7553e92c5b1aca39", size = 142520, upload-time = "2026-12-27T16:50:39.317Z" },
+    { url = "https://files.pythonhosted.org/packages/14/58/de7bd5993c90cb41f838b083f57dde266c4012d6d566723484a1e581b675/appkit_auth-2.1.2-py3-none-any.whl", hash = "sha256:015c27a918454c38910e641ae964610f01d368d0b4a9a7f0b8c66dddc6476826", size = 142630, upload-time = "2026-12-28T15:27:00.704Z" },
 ]
 
 [[package]]
@@ -175,7 +186,7 @@ wheels = [
 
 [[package]]
 name = "appkit-user"
-version = "2.1.0"
+version = "2.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appkit-auth" },
@@ -184,9 +195,9 @@ dependencies = [
     { name = "fastapi" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/36/a9/2e6f4cb03a5c61a23cf5d515857aaf2cbf8b4acc2d5534e619c9f8220996/appkit_user-2.1.0.tar.gz", hash = "sha256:30dcf655cc8748b2d90e1b0a9c01ccadf73d88300465fe8d3b111c750c7097f6", size = 50886, upload-time = "2026-12-27T16:50:42.417Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/33/dbc28e85fb3737dbe77d2cb71291b97f93c190c11166bd52d80ee3b9e95a/appkit_user-2.1.2.tar.gz", hash = "sha256:fe4bd63e575a93d5b1d33bcbaf0e58d50b0fc5abfb72e229ac9ee88a60206353", size = 51275, upload-time = "2026-12-28T15:27:03.787Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8d/7f/ef2bd934c886d98e44d89bb08f22ff0d8b538188e6175f28f35a1b9841a0/appkit_user-2.1.0-py3-none-any.whl", hash = "sha256:1f9eef3b0c381ad0ce34655913be116a1d409c1810f453310565c4880130d398", size = 68778, upload-time = "2026-12-27T16:50:41.45Z" },
+    { url = "https://files.pythonhosted.org/packages/32/64/70de5a437b892475d4696ffb8030db7f85082838071876b6477d9efdab27/appkit_user-2.1.2-py3-none-any.whl", hash = "sha256:a84b7507365977d071bde27ef25ee60f8ae6757ff708482776543896d74a49fa", size = 69051, upload-time = "2026-12-28T15:27:02.691Z" },
 ]
 
 [[package]]
@@ -300,7 +311,7 @@ wheels = [
 
 [[package]]
 name = "bump-my-version"
-version = "1.9.0"
+version = "1.9.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -313,9 +324,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/ec/18a85ca687d0830773903436f0f448d23dc86de5f3d520baa0f4c2a4f9f0/bump_my_version-1.9.0.tar.gz", hash = "sha256:7983f2da189fb6e84f1eabbda24f09b3bc506ebfdd927838712311f087e4df67", size = 1144906, upload-time = "2026-12-27T15:19:04.275Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/63/d4/3c6fe6d2a1b1b237226d99cad9ad71b844719e52092a42be2065807134be/bump_my_version-1.9.1.tar.gz", hash = "sha256:4e3f7bf6a5f740ea60a94307dd784f5197e4cc30c125ce5d92616d6dab1f0cc3", size = 1145440, upload-time = "2026-12-27T20:44:14.397Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/10/e76dabe621875049c81b2993050d7806a5b5ea48e5b91024b69c39c670e3/bump_my_version-1.9.0-py3-none-any.whl", hash = "sha256:ff0beb76b92c04a473fdb010e17529e61d970a8fb49e6cac7de26af914c15220", size = 76937, upload-time = "2026-12-27T15:19:03.196Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/b3/d3f7a6509727c5962623c9714ab44c10c34baee935e5f5c0f4ec4fc61f0a/bump_my_version-1.9.1-py3-none-any.whl", hash = "sha256:d48f20578d1a574656776fb93c3a1021636443dcb9327d052385b9e1842811d3", size = 76991, upload-time = "2026-12-27T20:44:12.959Z" },
 ]
 
 [[package]]
@@ -2193,6 +2204,25 @@ wheels = [
 ]
 
 [[package]]
+name = "playwright"
+version = "1.66.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "greenlet" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0f/a8/a59cea22dfb51f0d57fe3c346a01838787bf1ea4be2e7c7aa469e4cc5478/playwright-1.66.1.tar.gz", hash = "sha256:c9a5b33627171be1ad3c917b3712d6fa6d0a8bc18b43159c362da115ee79c231", size = 10316818, upload-time = "2026-12-18T15:23:22.429Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/95/68843e42572d0ff91cec511cde39a33c164abca3c74d25f7e6e1346c017d/playwright-1.66.1-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:eaa9ede6f1b3f2c8382717284e5380d0cca778bce853f2226f797a69fc48d1e1", size = 50556292, upload-time = "2026-12-18T15:22:54.444Z" },
+    { url = "https://files.pythonhosted.org/packages/83/95/b4dcab5f199128fe8fadd86e9c28bffdd4125f81a380d1e6da8a9f422980/playwright-1.66.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:b39d82771387f78de4e8af24663dfe2f521951c0438e2d99288e0a4d4c7585a3", size = 48985742, upload-time = "2026-12-18T15:22:58.442Z" },
+    { url = "https://files.pythonhosted.org/packages/72/57/2ae47f1c7b450c7adba8bb8211c60a191b3f37b32aa78f5c60692350ff81/playwright-1.66.1-py3-none-macosx_11_0_universal2.whl", hash = "sha256:2d92ed205953b6b32005e1a75a1dd73c3a29963ae319bd110e0222bf91c787a5", size = 50556292, upload-time = "2026-12-18T15:23:01.647Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/55/27d1c79fe0f0b9d4049fa74913ae5f27cf5ffddb71d2416b17f532aed987/playwright-1.66.1-py3-none-manylinux1_x86_64.whl", hash = "sha256:e7914239af3b60589b8f6c19ee6fb04a9d65ee094d1be30e7e839f5e71440aa7", size = 54767847, upload-time = "2026-12-18T15:23:05.302Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/32/e331728501b29e696e158c7c98b252c552acbd6080dc504da9f8412207a8/playwright-1.66.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:097918a80904f811c6a7c1f192b6e43c08a9dbd1aa9e9a1c47c0e281659ddc46", size = 53951834, upload-time = "2026-12-18T15:23:08.921Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/72/cbe01c48985b1a22719509b02fbda244f20b0c58412f8b5b63a08caf9c0c/playwright-1.66.1-py3-none-win32.whl", hash = "sha256:19f094b84d1fd6f111e388112013211113a30033a77805d5041663f476f78785", size = 42943587, upload-time = "2026-12-18T15:23:12.303Z" },
+    { url = "https://files.pythonhosted.org/packages/87/ce/8e0ad92509795caa7114e1111afeb4b50ed78d3fbf7481b83c38044663a3/playwright-1.66.1-py3-none-win_amd64.whl", hash = "sha256:da81808829484d9986f571d8cf85781d12e9d747e44a77c2bc2abd5ae13e31db", size = 42943590, upload-time = "2026-12-18T15:23:16.421Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/fb/2a3140b761b0705684b0d7132bd515acfd5ffc206ae0abc71a8ed34af6f3/playwright-1.66.1-py3-none-win_arm64.whl", hash = "sha256:5946c85d1bc1181fc87098c03314e75cb0db9039938f7b2bd10df3146f36ad8e", size = 38398343, upload-time = "2026-12-18T15:23:19.489Z" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2700,6 +2730,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pytest-playwright"
+version = "0.10.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "playwright" },
+    { name = "pytest" },
+    { name = "python-slugify" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/91/de/1c45f90a545771201ac11aead321ced92b66190da56f2138ee1ee78cee8a/pytest_playwright-0.10.0.tar.gz", hash = "sha256:47baf574dfb120bb53675d05c9784f8bf94e04c6dd7477dc56159ce732191952", size = 22634, upload-time = "2026-10-08T22:38:46.758Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/09/15/ab14dfdfd6756389e0a5467417863cf6fffa18ecfba0a68bfdc15dc5895a/pytest_playwright-0.10.0-py3-none-any.whl", hash = "sha256:8314d1af726e2c15531635902ece3ee47ed83f5a75c937a7eda8686d3dae6c0d", size = 22485, upload-time = "2026-10-08T22:38:49.089Z" },
+]
+
+[[package]]
 name = "python-dateutil"
 version = "4.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2779,6 +2823,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/52/a9/0c0db8d37b2b8a645666f7fd8accea4c6224e013c42b1d5c17c93590cd06/python_pptx-1.0.2.tar.gz", hash = "sha256:479a8af0eaf0f0d76b6f00b0887732874ad2e3188230315290cd1f9dd9cc7095", size = 10109297, upload-time = "2024-08-07T17:33:37.772Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d9/4f/00be2196329ebbff56ce564aa94efb0fbc828d00de250b1980de1a34ab49/python_pptx-1.0.2-py3-none-any.whl", hash = "sha256:160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba", size = 472788, upload-time = "2024-08-07T17:33:28.192Z" },
+]
+
+[[package]]
+name = "python-slugify"
+version = "9.2.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "text-unidecode" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1a/79/e372831f1d0f467731876d01ce3ed7caa4377cc63ade39104ad655e2c116/python_slugify-9.2.1.tar.gz", hash = "sha256:6fc4952279d6f757f4d1a3f4818a2a712d17aeaa38e5123a44bda56df81fe37c", size = 69991, upload-time = "2026-12-07T14:00:40.036Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/97/c1/0ccb7dcc3c1101c9b08fff8b82997010dc1a7356755092e7e5142079adfe/python_slugify-9.2.1-py3-none-any.whl", hash = "sha256:e8632a79ae1acda22ce0fc0d57e996dcd996fcb8fab6e4bfdf94c60ad7bfa0d8", size = 17558, upload-time = "2026-12-07T14:00:38.991Z" },
 ]
 
 [[package]]
@@ -3395,6 +3451,8 @@ dependencies = [
     { name = "reflex" },
     { name = "runewright-cli" },
     { name = "runewright-core" },
+    { name = "runewright-documents" },
+    { name = "runewright-projects" },
     { name = "runewright-ui" },
     { name = "runic-py" },
     { name = "sqlalchemy" },
@@ -3402,6 +3460,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "aiosqlite" },
     { name = "betterleaks" },
     { name = "bump-my-version" },
     { name = "git-cliff" },
@@ -3412,6 +3471,8 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-httpserver" },
+    { name = "pytest-playwright" },
+    { name = "python-pptx" },
     { name = "ruff" },
     { name = "ty" },
     { name = "types-pyyaml" },
@@ -3420,23 +3481,26 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
-    { name = "appkit-auth", specifier = ">=2.0.1" },
-    { name = "appkit-commons", extras = ["azure", "cli"], specifier = ">=2.0.1" },
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", extras = ["azure", "cli"], specifier = ">=2.1.0" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.0.1" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-cli", editable = "components/runewright-cli" },
     { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-documents", editable = "components/runewright-documents" },
+    { name = "runewright-projects", editable = "components/runewright-projects" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
-    { name = "runic-py", specifier = ">=0.10.0" },
+    { name = "runic-py", specifier = ">=0.11.0" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "betterleaks", specifier = "==2.0.3" },
-    { name = "bump-my-version", specifier = "==1.9.0" },
+    { name = "bump-my-version", specifier = "==1.9.1" },
     { name = "git-cliff", specifier = "==2.14.2" },
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "pymupdf", specifier = ">=2.3" },
@@ -3445,9 +3509,11 @@ dev = [
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-httpserver", specifier = "==1.2.1" },
+    { name = "pytest-playwright", specifier = "==0.10.0" },
+    { name = "python-pptx", specifier = "==1.0.2" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "ty", specifier = "==1.5.0" },
-    { name = "types-pyyaml", specifier = "==6.0.12.20261226" },
+    { name = "types-pyyaml", specifier = "==6.0.12.20261229" },
 ]
 
 [[package]]
@@ -3501,37 +3567,107 @@ requires-dist = [
     { name = "pypdfium2", specifier = ">=5.16.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "runic-py", extras = ["graphrag"], specifier = ">=0.9.1" },
+    { name = "runic-py", extras = ["graphrag"], specifier = ">=0.11.0" },
 ]
 provides-extras = ["pymupdf", "docling"]
+
+[[package]]
+name = "runewright-documents"
+version = "0.0.1"
+source = { editable = "components/runewright-documents" }
+dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "fastapi" },
+    { name = "pydantic" },
+    { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "runewright-projects" },
+    { name = "runewright-ui" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "fastapi", specifier = ">=0.140.0" },
+    { name = "pydantic", specifier = ">=2.13.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-projects", editable = "components/runewright-projects" },
+    { name = "runewright-ui", editable = "components/runewright-ui" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
+
+[[package]]
+name = "runewright-projects"
+version = "0.0.1"
+source = { editable = "components/runewright-projects" }
+dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "runewright-ui" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "runewright-ui", editable = "components/runewright-ui" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
 
 [[package]]
 name = "runewright-ui"
 version = "0.0.1"
 source = { editable = "components/runewright-ui" }
 dependencies = [
+    { name = "appkit-auth" },
+    { name = "appkit-commons" },
     { name = "appkit-mantine" },
+    { name = "appkit-user" },
     { name = "reflex" },
+    { name = "runewright-core" },
+    { name = "sqlalchemy" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "appkit-auth", specifier = ">=2.1.2" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.1.2" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "runewright-core", editable = "components/runewright-core" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
 [[package]]
 name = "runic-py"
-version = "0.10.0"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mako" },
     { name = "shellingham" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c1/83/5e7ca278abe34860f7b6c6d6370ed8bfe65f5351594e49d827ad1fe7f27b/runic_py-0.10.0.tar.gz", hash = "sha256:1c7ff3468e8ee542957196a3a03ad4df0f2323d1d330b6a1d41a0073c24f509d", size = 300528, upload-time = "2026-12-27T18:53:53.411Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/7c/2faf85c55fe96072007ebb0d47e3ec44b02cf45096f5c7a1bbabaa46d22f/runic_py-0.11.0.tar.gz", hash = "sha256:f2a10c0b95fe0c92a659bc0dbae5f9a3388878e5d3a3dd39f6e9f3296863a0dc", size = 303020, upload-time = "2026-12-29T15:16:01.852Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b4/50/f9fcf180066e784daf80f3c44563a76af221c0efde493701f9319d917fed/runic_py-0.10.0-py3-none-any.whl", hash = "sha256:8985902f06b970235710dcf8347e5c5700b129a04b8a26fa39ac3d9c3ddbac49", size = 386090, upload-time = "2026-12-27T18:53:52.086Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/80/aea4cc170f35336709224d6049cca9a6f431d99d72536ba215a8d8279877/runic_py-0.11.0-py3-none-any.whl", hash = "sha256:292d14bf7f411cdfcfa552f0f85089f3f22d5687ca0bcb9df022c9188867c1da", size = 388897, upload-time = "2026-12-29T15:16:00.388Z" },
 ]
 
 [package.optional-dependencies]
@@ -3791,6 +3927,15 @@ wheels = [
 ]
 
 [[package]]
+name = "text-unidecode"
+version = "1.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ab/e2/e9a00f0ccb71718418230718b3d900e71a5d16e701a3dae079a21e9cd8f8/text-unidecode-1.3.tar.gz", hash = "sha256:bad6603bb14d279193107714b288be206cac565dfa49aa5b105294dd5c4aab93", size = 76885, upload-time = "2019-08-30T21:36:45.405Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a6/a5/c0b6468d3824fe3fde30dbb5e1f687b291608f9473681bbf7dabbf5a87d7/text_unidecode-1.3-py2.py3-none-any.whl", hash = "sha256:1311f10e8b895935241623731c2ba64f4c455287888b18189350b67134a822e8", size = 78154, upload-time = "2019-08-30T21:37:03.543Z" },
+]
+
+[[package]]
 name = "tiktoken"
 version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4028,11 +4173,11 @@ wheels = [
 
 [[package]]
 name = "types-pyyaml"
-version = "6.0.12.20261226"
+version = "6.0.12.20261229"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ce/c7/6e1cda39a53d77b01199ff9d452847e16fe97783fa7ed6ab123803e482ff/types_pyyaml-6.0.12.20261226.tar.gz", hash = "sha256:bc72ae110960900c6538e9c1e734d8a79f322479984ed85a1dbd4e0198da20b1", size = 19596, upload-time = "2026-12-26T07:55:49.888Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8d/fa/8fc5e1e62199766c0f8adb36989f709061564b1b882ba3fe7153d46ac3ec/types_pyyaml-6.0.12.20261229.tar.gz", hash = "sha256:2b66296b12c4d482ef45177a6a3011bc6e2fb75b44cca14e772ceb39a669ffb4", size = 20001, upload-time = "2026-12-29T08:54:32.136Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e2/8c/26e67abaa05f50c0c69504cbc78450a9d0ac9421959c62bd2c2fcf206f5f/types_pyyaml-6.0.12.20261226-py3-none-any.whl", hash = "sha256:2d7464f60c2ebd63502e8498f3d5dd04c5eb36b22bf2610855ca9a73ed5809c3", size = 21583, upload-time = "2026-12-26T07:55:49.089Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/cd/a01a1b9e5fa0224127155b005f926c0742e4eb46b240fa1a38f0f831800c/types_pyyaml-6.0.12.20261229-py3-none-any.whl", hash = "sha256:2e12e227d5c8715aaa9347c150ea0605b04fbb86d136167cdd54341acc690a6f", size = 21604, upload-time = "2026-12-29T08:54:31.402Z" },
 ]
 
 [[package]]
