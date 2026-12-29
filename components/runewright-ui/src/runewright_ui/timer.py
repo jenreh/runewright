@@ -12,7 +12,7 @@ class _Timer(rx.Component):
     tag = "Timer"
 
     seconds: rx.Var[int]
-    on_tick: rx.EventHandler[rx.event.no_args_event_spec]  # ty: ignore[invalid-type-form]
+    on_tick: rx.EventHandler[rx.event.no_args_event_spec]
 
 
 def timer(*, seconds: int | rx.Var[int], on_tick: Any) -> rx.Component:

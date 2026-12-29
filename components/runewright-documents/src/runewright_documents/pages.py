@@ -31,11 +31,9 @@ def create_documents_page(
         route=route,
         title=text("documents.title"),
         template=frame,
-        # ty takes the event for a plain method.
-        on_load=[*on_load, PreviewState.load_page],  # ty: ignore[invalid-argument-type]
+        on_load=[*on_load, PreviewState.load_page],
     )
     def documents_page() -> rx.Component:
         return documents_page_content(max_bytes)
 
-    # ty sees the page, but the decorator returns the function that builds it.
-    return documents_page  # ty: ignore[invalid-explicit-return]
+    return documents_page

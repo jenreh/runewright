@@ -51,7 +51,7 @@ class _PageMap(rx.Component):
     page: rx.Var[int]
     label: rx.Var[str]
 
-    on_open: rx.EventHandler[_page_number]  # ty: ignore[invalid-type-form]
+    on_open: rx.EventHandler[_page_number]
 
 
 class _PageStrip(rx.Component):
@@ -64,7 +64,7 @@ class _PageStrip(rx.Component):
     label: rx.Var[str]
     page_label: rx.Var[str]
 
-    on_open: rx.EventHandler[_page_number]  # ty: ignore[invalid-type-form]
+    on_open: rx.EventHandler[_page_number]
 
 
 class _Preview(NoSSRComponent):
@@ -86,7 +86,7 @@ class _Preview(NoSSRComponent):
     opening: rx.Var[str]
     failed: rx.Var[str]
 
-    on_scroll_to: rx.EventHandler[_page_number]  # ty: ignore[invalid-type-form]
+    on_scroll_to: rx.EventHandler[_page_number]
 
 
 def page_map(**props: Any) -> rx.Component:

@@ -272,6 +272,38 @@ exclude = [
 [tool.ty.rules]
 import-not-found = "warn"
 
+# Reflex conveniences that ty cannot follow, relaxed in UI code only. On class
+# access ty sees a state var as `str`, `list`, ... instead of `rx.Var`, and it
+# does not know event handlers as `rx.EventHandler`. State and backend code stay
+# strict.
+[[tool.ty.overrides]]
+include = [
+    "app/components/**",
+    "app/pages/**",
+    "components/*/src/*/components/**",
+    "components/*/src/*/pages.py",
+    "components/runewright-ui/src/**",
+]
+
+[tool.ty.overrides.rules]
+# Var <-> plain value conversions, handlers passed as `on_load`
+invalid-argument-type = "ignore"
+# `.length()`, `.to_string()`, ... on state vars
+missing-attribute = "ignore"
+# `~State.flag`
+deprecated = "ignore"
+# page decorators are annotated as returning a component
+invalid-explicit-return = "ignore"
+# `rx.EventHandler[spec]`
+invalid-type-form = "ignore"
+
+# Tests build states with `State(_reflex_internal_init=True)`.
+[[tool.ty.overrides]]
+include = ["tests/**", "components/*/tests/**"]
+
+[tool.ty.overrides.rules]
+unknown-argument = "ignore"
+
 [tool.coverage.run]
 branch = true
 data_file = ".cache/coverage/.coverage"

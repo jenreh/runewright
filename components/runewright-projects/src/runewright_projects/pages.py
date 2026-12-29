@@ -29,11 +29,9 @@ def create_projects_page(
         route=route,
         title=text("projects.title"),
         template=partial(frame, right=invite_button()),
-        # ty takes the event for a plain method.
-        on_load=ProjectsState.load_projects,  # ty: ignore[invalid-argument-type]
+        on_load=ProjectsState.load_projects,
     )
     def projects_page() -> rx.Component:
         return projects_page_content()
 
-    # ty sees the page, but the decorator returns the function that builds it.
-    return projects_page  # ty: ignore[invalid-explicit-return]
+    return projects_page
