@@ -7,7 +7,7 @@ import re
 import unicodedata
 from collections.abc import Callable, Iterable
 
-from runic.rag.quotes import find_quote
+from runic.rag.quotes import SECTION_LABEL, find_quote
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology
@@ -32,6 +32,10 @@ def plain_name(name: str) -> str:
     return " ".join(re.sub(r"[\W_]+", " ", folded).split())
 
 
+def _words(*texts: str) -> set[str]:
+    return {word for text in texts for word in plain_name(text).split()}
+
+
 def _flat(text: str) -> str:
     return re.sub(r"[\W_]+", "", text).casefold()
 
@@ -54,10 +58,21 @@ class _Passage:
     def exact(self, quote: str) -> bool:
         return bool(_flat(quote)) and _flat(quote) in self.text
 
-    def with_its_words[T: (FoundThing, FoundRelation)](self, item: T) -> T:
-        """Return *item* with an almost exact quote replaced by the text."""
+    def with_its_words[T: (FoundThing, FoundRelation)](
+        self, item: T, *claims: str
+    ) -> T:
+        """Return *item* with an almost exact quote replaced by the text.
+
+        The quote stays as it is if a word that would be replaced is also in the
+        *claims*: "chlorite" is not proven by the word "chloride".
+        """
         quote = find_quote(item.quote, self.words)
-        return item if quote is None else item.model_copy(update={"quote": quote})
+        if quote is None:
+            return item
+        replaced = _words(item.quote.removeprefix(SECTION_LABEL)) - _words(quote)
+        if replaced & _words(*claims):
+            return item
+        return item.model_copy(update={"quote": quote})
 
     def full_name(self, name: str, type_name: str) -> str:
         """Return the name of the subject for its other names."""
@@ -154,7 +169,10 @@ def check_extraction(
 ) -> Reading:
     """Return what the graph gets from *record*, after the rules of *ontology*."""
     passage = _Passage(ontology, record, subject)
-    entities = [passage.with_its_words(t) for t in extraction.entities]
+    entities = [
+        passage.with_its_words(t, t.name, *t.attributes.values())
+        for t in extraction.entities
+    ]
     usable = [t for t in entities if passage.usable(t)]
     things = [
         ReadThing(name=passage.full_name(t.name, t.type), type=t.type)
@@ -175,7 +193,9 @@ def check_extraction(
         for name in passage.same:
             types.setdefault(name, [passage.main])
 
-    relations = [passage.with_its_words(r) for r in extraction.relations]
+    relations = [
+        passage.with_its_words(r, r.source, r.target) for r in extraction.relations
+    ]
     checked = [(r, passage.typed(r, types)) for r in relations]
     known = {t: {a.name for a in ontology.attributes_of(t)} for t in passage.types}
     lost = [
