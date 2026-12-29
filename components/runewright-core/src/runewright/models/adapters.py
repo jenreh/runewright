@@ -162,6 +162,8 @@ class StructuredModel:
             if local
             else output_type,
             retries=1,
+            # A missing key is then an error of the call below.
+            defer_model_check=True,
         )
         history = _history(text, earlier, local)
         for attempt in range(1, ATTEMPTS + 1):

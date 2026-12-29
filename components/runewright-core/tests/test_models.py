@@ -108,6 +108,14 @@ def test_a_refusal_of_the_service_is_one_readable_line(tmp_path) -> None:
     assert str(caught.value) == "m: HTTP 400: Your credit is too low."
 
 
+def test_a_missing_key_is_a_problem_of_the_model(monkeypatch, tmp_path) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    model = StructuredModel(*build_model("cloud"), CallStore(tmp_path))
+
+    with pytest.raises(ModelError, match="Set the `ANTHROPIC_API_KEY`"):
+        _ask(model)
+
+
 @pytest.mark.parametrize(("failures", "calls"), [(2, 3), (9, 3)])
 def test_a_request_without_an_answer_is_sent_three_times(
     tmp_path, failures, calls
