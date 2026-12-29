@@ -3492,7 +3492,7 @@ requires-dist = [
     { name = "runewright-documents", editable = "components/runewright-documents" },
     { name = "runewright-projects", editable = "components/runewright-projects" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
-    { name = "runic-py", editable = "../runic" },
+    { name = "runic-py", specifier = ">=0.11.0" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
@@ -3567,7 +3567,7 @@ requires-dist = [
     { name = "pypdfium2", specifier = ">=5.16.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "runic-py", extras = ["graphrag"], editable = "../runic" },
+    { name = "runic-py", extras = ["graphrag"], specifier = ">=0.11.0" },
 ]
 provides-extras = ["pymupdf", "docling"]
 
@@ -3658,12 +3658,16 @@ requires-dist = [
 
 [[package]]
 name = "runic-py"
-version = "0.10.0"
-source = { editable = "../runic" }
+version = "0.11.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mako" },
     { name = "shellingham" },
     { name = "typer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/43/7c/2faf85c55fe96072007ebb0d47e3ec44b02cf45096f5c7a1bbabaa46d22f/runic_py-0.11.0.tar.gz", hash = "sha256:f2a10c0b95fe0c92a659bc0dbae5f9a3388878e5d3a3dd39f6e9f3296863a0dc", size = 303020, upload-time = "2026-12-29T15:16:01.852Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8c/80/aea4cc170f35336709224d6049cca9a6f431d99d72536ba215a8d8279877/runic_py-0.11.0-py3-none-any.whl", hash = "sha256:292d14bf7f411cdfcfa552f0f85089f3f22d5687ca0bcb9df022c9188867c1da", size = 388897, upload-time = "2026-12-29T15:16:00.388Z" },
 ]
 
 [package.optional-dependencies]
@@ -3672,77 +3676,6 @@ graphrag = [
     { name = "pydantic-settings" },
     { name = "pypdfium2" },
     { name = "pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "boto3", marker = "extra == 'all'", specifier = ">=1.34,<2.0" },
-    { name = "boto3", marker = "extra == 'neptune-analytics'", specifier = ">=1.34,<2.0" },
-    { name = "botocore", marker = "extra == 'all'", specifier = ">=1.34,<2.0" },
-    { name = "botocore", marker = "extra == 'neptune'", specifier = ">=1.34,<2.0" },
-    { name = "falkordb", marker = "extra == 'all'", specifier = ">=1.8.2,<2.0.0" },
-    { name = "falkordb", marker = "extra == 'falkordb'", specifier = ">=1.8.2,<2.0.0" },
-    { name = "mako", specifier = ">=1.4.1,<2.0.0" },
-    { name = "neo4j", marker = "extra == 'all'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "neo4j", marker = "extra == 'arcadedb'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "neo4j", marker = "extra == 'memgraph'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "neo4j", marker = "extra == 'neo4j'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "neo4j", marker = "extra == 'neptune'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "neo4j", marker = "extra == 'relatedb'", specifier = ">=6.2.0,<7.0.0" },
-    { name = "openpyxl", marker = "extra == 'graphrag-tables'", specifier = ">=3.1" },
-    { name = "psycopg", marker = "extra == 'age'", specifier = ">=3.3.4,<4.0.0" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'age-binary'", specifier = ">=3.3.4,<4.0.0" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'all'", specifier = ">=3.3.4,<4.0.0" },
-    { name = "pydantic-ai-slim", marker = "extra == 'graphrag'", specifier = ">=2.84.0" },
-    { name = "pydantic-ai-slim", extras = ["anthropic"], marker = "extra == 'graphrag-anthropic'", specifier = ">=2.84.0" },
-    { name = "pydantic-ai-slim", extras = ["openai"], marker = "extra == 'graphrag-openai'", specifier = ">=2.84.0" },
-    { name = "pydantic-settings", marker = "extra == 'graphrag'", specifier = ">=2.16.4" },
-    { name = "pymupdf", marker = "extra == 'graphrag-pymupdf'", specifier = ">=2.3" },
-    { name = "pypdfium2", marker = "extra == 'graphrag'", specifier = ">=5.0.0,<6.0.0" },
-    { name = "pyyaml", marker = "extra == 'graphrag'", specifier = ">=6.0.2" },
-    { name = "runic-py", extras = ["graphrag"], marker = "extra == 'graphrag-local-embeddings'" },
-    { name = "runic-py", extras = ["graphrag"], marker = "extra == 'graphrag-openai'" },
-    { name = "runic-py", extras = ["graphrag-local-embeddings"], marker = "extra == 'graphrag-anthropic'" },
-    { name = "sentence-transformers", marker = "extra == 'graphrag-local-embeddings'", specifier = ">=5.0,<7.0" },
-    { name = "shellingham", specifier = ">=1.5.0,<2.0.0" },
-    { name = "transformers", marker = "extra == 'graphrag-local-embeddings'", specifier = ">=5.25.0" },
-    { name = "typer", specifier = ">=0.26.0,<0.31.0" },
-]
-provides-extras = ["falkordb", "neo4j", "memgraph", "arcadedb", "age", "age-binary", "all", "graphrag", "graphrag-openai", "graphrag-local-embeddings", "graphrag-anthropic", "graphrag-pymupdf", "graphrag-tables", "neptune", "neptune-analytics", "relatedb"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "aiohttp", specifier = "==3.14.5" },
-    { name = "anyio", specifier = "==4.16.0" },
-    { name = "boto3", specifier = "==1.45.8" },
-    { name = "bump-my-version", specifier = "==1.9.0" },
-    { name = "certifi", specifier = "==2026.11.20" },
-    { name = "deepeval", specifier = "==4.3.7" },
-    { name = "detect-secrets", specifier = "==1.5.0" },
-    { name = "falkordb", specifier = "==1.8.2" },
-    { name = "falkordblite", specifier = "==1.0.0" },
-    { name = "furo", specifier = "==2025.12.19" },
-    { name = "neo4j", specifier = "==6.4.1" },
-    { name = "openpyxl", specifier = "==3.1.5" },
-    { name = "pre-commit", specifier = "==4.7.0" },
-    { name = "psycopg", extras = ["binary"], specifier = "==3.3.11" },
-    { name = "pydantic-ai-slim", extras = ["anthropic", "openai"], specifier = "==2.84.0" },
-    { name = "pydantic-settings", specifier = "==2.16.4" },
-    { name = "pymupdf", specifier = "==2.3" },
-    { name = "pypdfium2", specifier = "==5.16.1" },
-    { name = "pypress-toolkit", specifier = "==1.1.1" },
-    { name = "pytest", specifier = "==9.2.0" },
-    { name = "pytest-asyncio", specifier = "==1.5.0" },
-    { name = "pytest-cov", specifier = "==7.1.0" },
-    { name = "pytest-httpserver", specifier = "==1.2.1" },
-    { name = "python-dotenv", specifier = "==1.2.5" },
-    { name = "ruff", specifier = "==0.17.8" },
-    { name = "setuptools", specifier = "==84.2.1" },
-    { name = "tiktoken", specifier = "==0.14.0" },
-    { name = "torch", marker = "sys_platform != 'linux'", specifier = "==2.16.0" },
-    { name = "torch", marker = "sys_platform == 'linux'", specifier = "==2.16.0", index = "https://download.pytorch.org/whl/cpu" },
-    { name = "ty", specifier = "==1.5.0" },
-    { name = "virtualenv", specifier = "==21.19.0" },
 ]
 
 [[package]]

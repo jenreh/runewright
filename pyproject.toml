@@ -23,7 +23,7 @@ dependencies = [
     "reflex>=0.12.1.post1",
     "sqlalchemy>=2.1.10",
     "alembic>=1.20.1",
-    "runic-py>=0.10.0",
+    "runic-py>=0.11.0",
     "runewright-documents",
     "runewright-projects",
     "runewright-ui",
@@ -84,9 +84,6 @@ runewright-projects = { workspace = true }
 runewright-ui = { workspace = true }
 runewright-core = { workspace = true }
 runewright-cli = { workspace = true }
-# The local checkout, while both are improved together. CI and Docker need a release
-# or a Git revision here.
-runic-py = { path = "../runic", editable = true }
 
 [tool.bumpversion]
 commit = false
