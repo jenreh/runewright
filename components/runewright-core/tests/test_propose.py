@@ -236,6 +236,34 @@ def test_a_frequent_pair_of_the_documents_without_a_relation_is_sent_back() -> N
     assert "Pump and Room: often related in the documents (STANDS_IN" in second
 
 
+def test_a_relation_that_joins_two_verbs_is_sent_back() -> None:
+    """INCLUDES_OR_EXCLUDES says nothing: a fact could mean either of them."""
+
+    class Joined(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if output_type.__name__ == "RelationsAnswer" and run == 0:
+                name = "LOCATED_IN_OR_OUTSIDE_OF"
+                relation = answer.relations[0].model_copy(update={"name": name})
+                path = answer.paths[0].model_copy(
+                    update={"path": ["Pump", name, "Room"]}
+                )
+                return answer.model_copy(
+                    update={"relations": [relation], "paths": [path]}
+                )
+            return answer
+
+    model = Joined()
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
+
+    second = [t for s, t in model.asked if s == "RelationsAnswer"][1]
+    assert "LOCATED_IN_OR_OUTSIDE_OF: the name joins two verbs" in second
+    assert [r.name for r in result.ontology.relations] == ["LOCATED_IN"]
+
+
 @pytest.mark.parametrize(
     ("answers", "many"),
     [

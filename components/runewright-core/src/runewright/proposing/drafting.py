@@ -1,5 +1,6 @@
 """Draft types, attributes and relations, and let code check each answer."""
 
+import re
 from collections import Counter
 from collections.abc import Set as AbstractSet
 from types import GenericAlias
@@ -68,7 +69,7 @@ class Weakness(NamedTuple):
 
 
 def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list[str]:
-    """Return which types and pairs a relation should connect, but does not."""
+    """Return missing pairs, and relations whose name does not say one thing."""
     known = pairs_of(ontology.relations)
     main = ontology.main
     apart = [
@@ -76,7 +77,16 @@ def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list
         for t in ontology.types
         if main and t.name != main and frozenset((t.name, main)) not in known
     ]
-    return [f"{t}: no relation connects it directly with {main}" for t in apart] + [
+    joined = [
+        f"{r.name}: the name joins two verbs. Name the one that matters for the "
+        "questions, or make two relations"
+        for r in ontology.relations
+        if re.search("_(AND|OR)_", r.name)
+    ]
+    return [
+        *joined,
+        *(f"{t}: no relation connects it directly with {main}" for t in apart),
+    ] + [
         f"{' and '.join(sorted(pair))}: often related in the documents "
         f"({', '.join(verbs[:6])}), but no relation has this pair. "
         "Add it to a relation that you have, if one fits"
