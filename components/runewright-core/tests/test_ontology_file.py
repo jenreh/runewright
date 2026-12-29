@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from runewright.ontology import OntologyError, load_ontology
+from runewright.ontology import OntologyError, dump_ontology, load_ontology
 
 FINISHED = ["pump-station", "sick-manuals", "majorel-policies", "stulz-climate"]
 
@@ -9,6 +9,16 @@ FINISHED = ["pump-station", "sick-manuals", "majorel-policies", "stulz-climate"]
 @pytest.mark.parametrize("name", FINISHED)
 def test_loads_the_example_files(name, examples) -> None:
     assert load_ontology(examples / f"{name}.ontology.yaml").types
+
+
+@pytest.mark.parametrize("name", FINISHED)
+def test_a_written_file_has_the_same_content(name, examples, tmp_path) -> None:
+    ontology = load_ontology(examples / f"{name}.ontology.yaml")
+    copy = tmp_path / "copy.yaml"
+
+    copy.write_text(dump_ontology(ontology), encoding="utf-8")
+
+    assert load_ontology(copy) == ontology
 
 
 def test_accepts_the_runic_format_name(data, write) -> None:

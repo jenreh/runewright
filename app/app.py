@@ -1,3 +1,7 @@
+import sys
+from hashlib import sha256
+from pathlib import Path
+
 import reflex as rx
 from appkit_commons.middleware import (
     ForceHTTPSMiddleware,
@@ -22,6 +26,9 @@ from runewright_documents.api import router as documents_router
 from runewright_documents.pages import create_documents_page
 from runewright_projects import ProjectService
 from runewright_projects.pages import create_projects_page
+from runewright_runs import RunService
+from runewright_runs.backend.connection import Models
+from runewright_runs.backend.program import keep_running
 from runewright_ui.design.theme import set_runewright_theme
 from starlette.types import ASGIApp
 
@@ -34,6 +41,7 @@ from app.pages.login import login_page  # noqa: F401
 from app.pages.profile import profile_page  # noqa: F401
 from app.pages.project_tabs import add_unbuilt_pages
 from app.pages.users import users_page  # noqa: F401
+from app.runs import ProjectDocuments
 from app.states.frame_state import FrameState
 from app.styles import base_stylesheets
 
@@ -59,14 +67,31 @@ add_unbuilt_pages()
 
 def _initialize_services() -> None:
     """Register the services in the order in which they need each other."""
-    settings = configure().app.documents
-    files = DocumentFiles(settings.folder, settings.max_bytes)
+    settings = configure().app
+    files = DocumentFiles(settings.documents.folder, settings.documents.max_bytes)
+    models = Models(settings.runs)
+
+    def delete_files(project_id: int) -> None:
+        files.delete_project(project_id)
+        models.delete_project(project_id)
+
     projects = ProjectService(
-        before_delete=files.delete_project,
+        before_delete=delete_files,
         count_documents=document_repo.count_by_project,
     )
-    service_registry().register(projects)
-    service_registry().register(DocumentService(files, max_files=settings.max_files))
+    runs = RunService(
+        ProjectDocuments(),
+        names=projects.names,
+        models=models.names,
+        cost_limit=settings.runs.cost_limit,
+    )
+    documents = DocumentService(
+        files,
+        max_files=settings.documents.max_files,
+        before_delete=runs.forget_document,
+    )
+    for service in (projects, runs, documents):
+        service_registry().register(service)
 
 
 _initialize_services()
@@ -86,10 +111,24 @@ set_runewright_theme()
 api = FastAPI()
 api.include_router(documents_router)
 
+# A browser keeps a tab icon per address, also one it saved for another app on the
+# same host and port. An address that follows the content makes it load this one.
+favicon = Path(__file__).parent.parent / "assets" / "favicon.ico"
+favicon_url = rx.config.get_config().prepend_frontend_path(
+    f"/favicon.ico?v={sha256(favicon.read_bytes()).hexdigest()[:8]}"
+)
+
 app = rx.App(
     stylesheets=base_stylesheets,
+    # The link also covers a frontend_path, where the browser's own guess of
+    # /favicon.ico misses the icon.
+    head_components=[rx.el.link(rel="icon", href=favicon_url)],
     # The session guard sits inside the scheme correction, so it already sees the
     # corrected scheme when it issues a redirect.
     api_transformer=[api, add_session_guard, add_https_middleware],
 )
 install_session_filter(app)
+if configure().app.runs.starts_worker:
+    app.register_lifespan_task(
+        keep_running, command=[sys.executable, "-m", "app.worker"]
+    )

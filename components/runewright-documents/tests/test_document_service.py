@@ -343,6 +343,24 @@ async def test_a_deleted_document_leaves_nothing(
     assert _kept(files) == []
 
 
+async def test_others_hear_of_a_deleted_document(
+    documents, slug, tmp_path, database
+) -> None:
+    """What they keep about it is deleted in the same step, or nothing is."""
+    id_ = await _add(documents, slug, pdf(tmp_path / "manual.pdf"))
+
+    async def fail(_: object, document_id: int) -> None:
+        assert document_id == id_
+        raise RuntimeError
+
+    documents._before_delete = fail
+    with pytest.raises(RuntimeError):
+        await documents.delete(EDITOR, slug, id_)
+
+    (document,) = await documents.all(READER, slug)
+    assert (await documents.file(READER, slug, document.id)).path.exists()
+
+
 async def test_the_file_comes_back_as_it_was(documents, slug, tmp_path) -> None:
     path = pdf(tmp_path / "manual.pdf")
     id_ = await _add(documents, slug, path)

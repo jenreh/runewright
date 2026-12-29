@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 from pydantic import TypeAdapter, ValidationError
 
+from runewright.ontology import dump_ontology
 from runewright.proposing.domain import (
     KnownSubject,
     Proposal,
@@ -47,7 +48,7 @@ def save_proposal(proposal: Proposal, ontology: Path) -> None:
     data = proposal.model_dump(mode="json", by_alias=True, exclude_none=True)
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        _dump(ontology, data["ontology"])
+        ontology.write_text(dump_ontology(proposal.ontology), encoding="utf-8")
         _dump(folder / SUBJECTS, data["subjects"])
         _dump(folder / TABLES, data["tables"])
         _dump(folder / SUPPORT, data["support"])

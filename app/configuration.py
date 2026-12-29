@@ -10,6 +10,7 @@ from appkit_commons.configuration.configuration import (
 from appkit_commons.registry import service_registry
 from appkit_user.configuration import AuthenticationConfiguration
 from runewright_documents.configuration import DocumentsConfig
+from runewright_runs.configuration import RunsConfig
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 class AppConfig(ApplicationConfig):
     authentication: AuthenticationConfiguration
     documents: DocumentsConfig = DocumentsConfig()
+    runs: RunsConfig = RunsConfig()
 
 
 def enable_passkeys(authentication: AuthenticationConfiguration) -> None:
