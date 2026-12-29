@@ -75,6 +75,7 @@ def remove_button(
     *,
     on_confirm: Any,
     language: Language = "en",
+    detail: str = "",
     **props: Any,
 ) -> rx.Component:
     """A button that removes something after a second click.
@@ -83,6 +84,7 @@ def remove_button(
         what: The thing that is removed. The question names it.
         on_confirm: Event for the second click.
         language: Language of the question.
+        detail: What else is gone then, below the question.
         **props: More props for the first button.
     """
     remove = text("action.remove", language)
@@ -91,6 +93,7 @@ def remove_button(
         mn.alert_dialog.trigger(trigger),
         mn.alert_dialog.content(
             mn.alert_dialog.title(text("remove.question", language, what=what)),
+            *([mn.alert_dialog.description(detail)] if detail else []),
             mn.alert_dialog.footer(
                 cancel_label=text("action.cancel", language),
                 action_label=remove,

@@ -1,5 +1,5 @@
 ---
-sources: [components/runewright-ui, components/runewright-documents, components/runewright-runs, assets/css, app/pages/design.py, app/components/frame.py]
+sources: [components/runewright-ui, components/runewright-documents, components/runewright-models, components/runewright-runs, assets/css, app/pages/design.py, app/components/frame.py]
 ---
 
 # Build a page with the design system

@@ -16,9 +16,10 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
-from read import MAX, language  # noqa: E402
+from read import MAX, language
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
@@ -102,7 +103,7 @@ def table_rows(t: ET.Element) -> list[list[str]]:
                 and len(row) < len(rows[-1])
             ):
                 cell = rows[-1][len(row)]
-            row += [cell] * int(span.get(W + "val") if span is not None else 1)
+            row += [cell] * int(span.attrib[W + "val"] if span is not None else 1)
         if any(row):
             rows.append(row)
     width = max(map(len, rows), default=0)
@@ -111,13 +112,13 @@ def table_rows(t: ET.Element) -> list[list[str]]:
     return [[r[j] for j in keep] for r in rows]
 
 
-def styles(z: zipfile.ZipFile) -> dict[str, tuple[str, int]]:
+def styles(z: zipfile.ZipFile) -> dict[str | None, tuple[str, int]]:
     """Style id to (kind, level). The ids depend on the language of Word, the names do not."""
     out = {}
     root = xml(z, "word/styles.xml")
     for s in root.iter(W + "style") if root is not None else []:
         name = s.find(W + "name")
-        name = (name.get(W + "val") if name is not None else "").lower()
+        name = (name.attrib[W + "val"] if name is not None else "").lower()
         if hit := re.match(r"(heading|toc) (\d)", name):
             out[s.get(W + "styleId")] = (hit.group(1), int(hit.group(2)))
         elif name == "title":
@@ -125,9 +126,9 @@ def styles(z: zipfile.ZipFile) -> dict[str, tuple[str, int]]:
     return out
 
 
-def items(body: ET.Element, kinds: dict) -> list[tuple[str, int, object]]:
+def items(body: ET.Element, kinds: dict) -> list[tuple[str, int, Any]]:
     """The document as a flat list of (kind, level, text or rows)."""
-    out: list[tuple[str, int, object]] = []
+    out: list[tuple[str, int, Any]] = []
 
     def walk(parent: ET.Element) -> None:
         for e in parent:
@@ -158,9 +159,9 @@ def items(body: ET.Element, kinds: dict) -> list[tuple[str, int, object]]:
     return out
 
 
-def joined(parts: list[tuple[str, int, object]]) -> list[tuple[str, int, object]]:
+def joined(parts: list[tuple[str, int, Any]]) -> list[tuple[str, int, Any]]:
     """Files that were converted from PDF split sentences. A line that goes on in lower case belongs to the line before."""
-    out: list[tuple[str, int, object]] = []
+    out: list[tuple[str, int, Any]] = []
     for kind, level, x in parts:
         last = out[-1] if out else None
         if (
@@ -198,7 +199,7 @@ CONTENTS = (
 )
 
 
-def words(parts: list[tuple[str, int, object]]) -> Counter:
+def words(parts: list[tuple[str, int, Any]]) -> Counter:
     """All words of the document. They show how a word is written if a line break has split it elsewhere."""
     texts = [
         x if isinstance(x, str) else " ".join(c for r in x for c in r)
@@ -236,12 +237,13 @@ def whole(text: str, known: Counter) -> str:
     return re.sub(r"(\w+)- (\w+)", glue, "".join(LIGATURES.get(c, c) for c in text))
 
 
-def slides(pdf: Path) -> list[tuple[str, int, object, int]]:
+def slides(pdf: Path) -> list[tuple[str, int, Any, int]]:
     """Boxes that lie side by side become the cells of a table row. Everything else is read from top to bottom."""
     import pymupdf
 
-    out: list[tuple[str, int, object, int]] = []
+    out: list[tuple[str, int, Any, int]] = []
     for page in pymupdf.open(pdf):
+        assert page.number is not None  # it is None only for a page without a file
         lines = [
             (
                 pymupdf.Rect(n["bbox"]),
@@ -413,6 +415,14 @@ class Records:
         self.block.append(("- " if kind == "list" else "") + x)
 
 
+def part(z: zipfile.ZipFile, name: str) -> ET.Element:
+    """A part of the file that has to be there."""
+    root = xml(z, name)
+    if root is None:
+        raise ValueError(f"{name} is missing or too large")
+    return root
+
+
 def size(e: ET.Element) -> int:
     return sum(len(t.text or "") for t in e.iter(W + "t"))
 
@@ -422,13 +432,20 @@ def content(
 ) -> tuple[list[tuple], list, bool, list[str], int]:
     """The parts of the document, their pages, whether most text is in boxes, the headers and footers, and the number of pictures."""
     with zipfile.ZipFile(path) as z:
-        body = xml(z, "word/document.xml").find(W + "body")
-        boxed = pdf and sum(map(size, boxes(body))) > 0.4 * (
-            size(body) - sum(map(size, body.iter(MC + "Fallback")))
+        body = part(z, "word/document.xml").find(W + "body")
+        assert body is not None
+        boxed = bool(
+            pdf
+            and sum(map(size, boxes(body)))
+            > 0.4 * (size(body) - sum(map(size, body.iter(MC + "Fallback"))))
         )
-        parts = slides(pdf) if boxed else joined(items(body, styles(z)))
-        places = [p[3] for p in parts] if boxed else [None] * len(parts)
-        parts = [p[:3] for p in parts]
+        if pdf and boxed:
+            placed = slides(pdf)
+            parts = [p[:3] for p in placed]
+            places = [p[3] for p in placed]
+        else:
+            parts = joined(items(body, styles(z)))
+            places = [None] * len(parts)
         known = words(parts)
         parts = [
             (
@@ -444,7 +461,7 @@ def content(
             " ".join(text_of(p).split())
             for n in z.namelist()
             if re.match(r"word/(header|footer)\d*\.xml", n)
-            for p in xml(z, n).iter(W + "p")
+            for p in part(z, n).iter(W + "p")
         ]
         pictures = sum("/media/" in n for n in z.namelist())
     return parts, places, boxed, margins, pictures

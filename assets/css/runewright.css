@@ -2152,6 +2152,14 @@ h2 {
     min-height: 44px;
 }
 
+.rw-new-run-settings :is(small, a) {
+    font-size: var(--rw-text-13-size);
+}
+
+.rw-new-run-settings small {
+    color: var(--rw-ink-muted);
+}
+
 .rw-new-run > footer > div {
     flex: 1 1 240px;
     min-width: 0;

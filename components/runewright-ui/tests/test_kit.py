@@ -1,12 +1,14 @@
 """The components follow the rules in section 8 of the design system."""
 
 import re
+from typing import cast
 
 import pytest
 import reflex as rx
 from runewright.base import DomainModel
 from runewright_ui import kit
 from runewright_ui.kit import FactState
+from runewright_ui.kit.people import Size
 from runewright_ui.texts import text
 
 
@@ -141,7 +143,8 @@ def test_a_state_label_says_who_did_it(state: FactState, words: str) -> None:
 
 
 def test_a_state_label_can_come_from_the_state() -> None:
-    label = str(kit.state_label(KitState.state, person=KitState.person, language="de"))
+    state = cast("rx.Var[str]", KitState.state)  # a var on class access
+    label = str(kit.state_label(state, person=KitState.person, language="de"))
 
     assert "Vom Modell gefunden" in label
     assert "Entwurf" in label
@@ -238,7 +241,7 @@ def test_a_person_always_has_the_same_color(user_id: int, color: int) -> None:
 
 
 @pytest.mark.parametrize("size", [24, 28, 30, 34])
-def test_a_person_has_one_of_four_sizes(size: int) -> None:
+def test_a_person_has_one_of_four_sizes(size: Size) -> None:
     circle = str(kit.person("Lena K.", 1, size=size))
 
     assert f"rw-person-{size}" in circle

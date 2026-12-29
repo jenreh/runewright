@@ -70,6 +70,11 @@ def test_each_action_has_a_button() -> None:
     assert in_dock == set(_OFFERED.findall(DOCK))
 
 
+def test_a_run_can_be_deleted_after_a_question() -> None:
+    assert text("run.delete_hint") in PAGE
+    assert "delete" in PAGE
+
+
 def test_the_text_of_a_document_is_never_html() -> None:
     for part in (PAGE, DOCK):
         assert "dangerouslySetInnerHTML" not in part

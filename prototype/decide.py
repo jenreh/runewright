@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import OntologyFile  # noqa: E402
+from compile_ontology import OntologyFile
 
 
 def apply(doc: dict, d: dict) -> None:

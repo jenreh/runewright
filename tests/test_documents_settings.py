@@ -1,9 +1,11 @@
 """The app connects the documents with their settings."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 from appkit_commons.registry import service_registry
+from fastapi import FastAPI
 from runewright_documents import DocumentService
 from runewright_documents.configuration import DocumentsConfig
 
@@ -50,6 +52,10 @@ def test_a_deleted_project_takes_its_files_along(
 
 
 def test_the_route_for_files_is_part_of_the_app() -> None:
-    paths = app.api_transformer[0].openapi()["paths"]
+    transformers = app.api_transformer
+    assert isinstance(transformers, Sequence)
+    api = transformers[0]
+    assert isinstance(api, FastAPI)
+    paths = api.openapi()["paths"]
 
     assert "/api/projects/{project_slug}/documents/{document_id}/file" in paths

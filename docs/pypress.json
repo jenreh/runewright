@@ -40,7 +40,8 @@
         "items": [
           { "text": "Configuration", "link": "/operations/configuration" },
           { "text": "Deployment", "link": "/operations/deployment" },
-          { "text": "Users and roles", "link": "/operations/users" }
+          { "text": "Users and roles", "link": "/operations/users" },
+          { "text": "Models", "link": "/operations/models" }
         ]
       },
       {

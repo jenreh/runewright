@@ -24,6 +24,9 @@ app starts. `appkit-auth init-db` prepares them before the administrator is
 created. `task db:upgrade` creates the tables of Runewright, e.g., for projects.
 Run it again after each update of the code.
 
+Before you can start an analysis, sign in as the administrator and
+[add a model](operations/models.md#add-a-model).
+
 If an existing database has an `alembic_version` entry for `appkit_user`,
 `appkit_user_1_18`, or `appkit_auth_2_0`, its project migration history must
 be reconciled before using project Alembic commands. Back up the database and

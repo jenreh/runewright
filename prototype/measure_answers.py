@@ -9,6 +9,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
 from compile_ontology import OntologyFile, load
@@ -101,7 +102,7 @@ if __name__ == "__main__":
         ],
         int(os.environ.get("WORKERS", "12")),
     )
-    out = [
+    out: list[dict[str, Any]] = [
         {
             "way": n,
             "text": c["text"],

@@ -10,6 +10,7 @@ import importlib
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -22,8 +23,8 @@ from runic.ogm.driver.falkordb import FalkorDBDriver
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
-import contentgraph as content  # noqa: E402
-import generate  # noqa: E402
+import contentgraph as content
+import generate
 
 work = Path(tempfile.mkdtemp())
 sys.path.insert(0, str(work))
@@ -66,7 +67,7 @@ class WordVectors:
         return self.embed_batch([text])[0]
 
 
-def found(entities: list[tuple], relations: list[tuple] = ()) -> dict:
+def found(entities: list[tuple], relations: Sequence[tuple] = ()) -> dict:
     return {
         "entities": [
             {"name": n, "type": t, "quote": q, "attributes": a}
@@ -301,6 +302,7 @@ check(
 
 with Session(driver) as s:
     pump = s.get(models.Equipment, "Equipment:p 101")
+    assert pump is not None
     check("typed attribute", pump.nominal_pressure, 16.0)
     check(
         "metadata of a thing",
@@ -339,6 +341,7 @@ with Session(driver) as s:
         ("This manual", "Check the l"),
     )
     d = s.get(models.ContentDocument, "d" + hashlib.sha256(b"a.pdf").hexdigest()[:12])
+    assert d is not None
     check(
         "metadata of the project is typed",
         (

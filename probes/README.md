@@ -3,7 +3,7 @@
 These scripts produced the numbers in section 3 of the [concept](../spec/runewright-concept.md). They were run on 25 and 26 December 2026 with runic 0.8.0, Haiku 5.5 and Python 3.14. All texts and tables are invented, except for `runic_retrieval.py`, which uses the stored records of the three document sets.
 
 | Script | Question | Model calls |
-|---|---|---|
+| --- | --- | --- |
 | `small_model.py` | How consistently does Haiku apply an ontology with four different prompts? | 120, about $0.07 |
 | `table_profile.py` | Can Haiku describe a large table from its column profiles? | 9, about $0.01 |
 | `runic_today.py` | What does runic do with a designed ontology today? | none |
@@ -17,7 +17,7 @@ These scripts produced the numbers in section 3 of the [concept](../spec/runewri
 Results of `small_model.py`, for three runs per prompt:
 
 | Prompt | Same type, of 35 | Nodes for 10 things | Relation names | Relations, allowed |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Names only | 34, 33, 34 | 11, 12, 11 | 24, 23, 21 | 38, 36, 33, no list |
 | Definitions and closed relations | 33, 33, 33 | 11, 11, 11 | 6, 6, 6 | 22 of 24, 22 of 23, 20 of 22 |
 | Overlapping types merged | 35, 35, 35 | 10, 10, 10 | 6, 6, 6 | 22 of 22, 24 of 24, 22 of 22 |
@@ -26,7 +26,7 @@ Results of `small_model.py`, for three runs per prompt:
 Results of `runic_extraction.py`, for three runs. The texts and the ontology are those of the last row above:
 
 | Same type, of 35 | Relation names | Relations, allowed | Exact quotes | Gaps in the graph |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 35, 35, 35 | 6, 6, 6 | 22 of 22, 21 of 21, 21 of 21 | all | none |
 
 ## Search in runic 0.8.0
@@ -44,7 +44,7 @@ cd prototype
 These are the results. A question counts as found if the returned passages contain the expected answer.
 
 | Search, 30 passages | SICK, of 67 | Majorel, of 64 | STULZ, of 50 | All, of 181 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Present full text search of runic | 1 | 0 | 0 | 1 |
 | Passages of the found things, present order | 34 | 32 | 31 | 97 |
 | Passages of the found things, sorted by fit | 39 | 46 | 33 | 118 |

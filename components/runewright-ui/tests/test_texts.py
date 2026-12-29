@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from runewright_ui.texts import LANGUAGES, TEXTS, text
+from runewright_ui.texts import LANGUAGES, TEXTS, Language, text
 
 
 def test_both_languages_have_the_same_keys() -> None:
@@ -19,7 +19,9 @@ def test_both_languages_have_the_same_gaps(key: str) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_no_text_is_empty_or_ends_with_an_exclamation_mark(language: str) -> None:
+def test_no_text_is_empty_or_ends_with_an_exclamation_mark(
+    language: Language,
+) -> None:
     for key, value in TEXTS[language].items():
         assert value.strip(), key
         assert "!" not in value, key

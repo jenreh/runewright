@@ -3,13 +3,14 @@ from datetime import date
 
 import pytest
 from runewright.correcting import CorrectionError, new_entry, parse_fact
+from runewright.correcting.domain import Action
 from runewright.ontology import Ontology
 
 DAY = date(2026, 12, 27)
 STANDS = "Machine:P-1 -LOCATED_IN-> Room:hall 7"
 
 
-def _new(data, action: str, *facts: str, log=(), **more):
+def _new(data, action: Action, *facts: str, log=(), **more):
     ontology = Ontology.model_validate(data)
     parsed = [parse_fact(f, ontology) for f in facts]
     return new_entry(list(log), ontology, action, parsed, day=DAY, by="user-1", **more)

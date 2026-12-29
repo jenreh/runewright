@@ -3,14 +3,13 @@
 import pytest
 import reflex as rx
 from reflex.istate.data import ReflexURL, RouterData
-from runewright_runs.backend.models import NewRun, RunKind, RunStatus
+from runewright_runs.backend.models import RunStatus
 from runewright_runs.state.control_state import ControlState
 from runewright_runs.state.new_run_state import NewRunState
 from runewright_runs.state.runs_state import RunsState
 
 from tests.support.projects import EDITOR, READER, STRANGER, run
-
-TYPES = NewRun(kind=RunKind.TYPES, documents=[1, 2])
+from tests.support.runs import HAIKU, OWN, TYPES
 
 
 def _open(root: rx.State, path: str) -> None:
@@ -170,6 +169,30 @@ async def test_a_person_pauses_resumes_and_ends_a_run(control, runs, slug) -> No
     assert "has changed in the meantime" in str(await run(control, "pause"))
 
 
+async def test_a_person_deletes_an_earlier_run(control, runs, slug) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    await runs.end(EDITOR, slug, run_id)
+    await run(control.parent_state, "refresh")
+
+    assert not await run(control, "delete", run_id)
+
+    assert control.history == []
+    assert "does not exist" in str(await run(control, "delete", run_id))
+
+
+async def test_deleting_the_run_of_the_address_leaves_it(
+    root, control, runs, slug
+) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    await runs.end(EDITOR, slug, run_id)
+    _open(root, f"/p/{slug}/runs/{run_id}")
+    await run(control.parent_state, "refresh")
+
+    (event,) = await run(control, "delete", run_id)
+
+    assert f"/p/{slug}/runs" in str(event)
+
+
 async def test_a_reader_cannot_stop_a_run(control, runs, slug, signed_in) -> None:
     run_id = await runs.start(EDITOR, slug, TYPES)
     signed_in.user_id = READER
@@ -253,6 +276,41 @@ async def test_with_a_version_the_documents_are_read(
 
     run_ = (await runs.look(EDITOR, slug)).run
     assert (run_.kind, run_.documents, run_.passes) == ("read", [1], 2)
+
+
+async def test_a_person_chooses_the_model(
+    root, dialog, runs, projects, new_project
+) -> None:
+    cloud = await projects.create(
+        EDITOR, new_project("Cloud", profile="cloud", customer_agreed=True)
+    )
+    _open(root, f"/p/{cloud}/runs")
+    await run(dialog.parent_state, "refresh")
+    await run(dialog, "open_dialog")
+    assert (dialog.model, dialog.offer.receiver) == (
+        HAIKU.spec.key,
+        "The documents are sent to Anthropic.",
+    )
+    assert dialog.offer.cost.startswith("About $")
+
+    await run(dialog, "choose_model", OWN.spec.key)
+    assert dialog.offer.receiver == "The documents stay on your own computers."
+    assert dialog.offer.cost == "This model costs nothing."
+    await run(dialog, "start", {})
+
+    assert (await runs.look(EDITOR, cloud)).run.model == "Own Gemma"
+
+
+async def test_a_model_that_is_gone_meanwhile_is_refused(dialog, models) -> None:
+    await run(dialog.parent_state, "refresh")
+    await run(dialog, "open_dialog")
+    [own] = await models.offered("local")
+    await models.switch(own.id, is_active=False)
+    await models.save(OWN.model_copy(update={"model": "qwen3:8b"}))
+
+    assert not await run(dialog, "start", {})
+
+    assert dialog.error.startswith("This model is no longer offered")
 
 
 async def test_all_documents_or_none(dialog) -> None:

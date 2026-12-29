@@ -15,13 +15,13 @@ from runewright_runs.backend.models import (
     Wish,
 )
 from runewright_runs.backend.overview import (
+    Page,
     dock,
     history,
     limits,
     page,
     steps,
 )
-from runewright_runs.backend.words import model_label
 
 NOW = datetime(2026, 12, 28, 12, tzinfo=UTC)
 
@@ -44,7 +44,7 @@ def _run(**values: object) -> Run:
             "status": RunStatus.RUNNING,
             "started_by": "Lena K.",
             "created": NOW - timedelta(minutes=4),
-            "model": "anthropic:claude-haiku-5-5",
+            "model": "Haiku 5.5",
             "version": "0.2.0",
             "documents": [1],
             "done": 40,
@@ -78,27 +78,18 @@ def _seen(last: Run | None = None, /, **values: object) -> Snapshot:
     return Snapshot.model_validate(known | values)
 
 
-# ── Model ──────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(
-    ("name", "label"),
-    [
-        ("anthropic:claude-haiku-5-5", "Haiku 5.5"),
-        ("anthropic:claude-sonnet-5", "Sonnet 5"),
-        ("gemma3:12b@http://127.0.0.1:8000/v1", "gemma3:12b"),
-        ("openai:gpt-6", "gpt-6"),
-    ],
-)
-def test_a_model_has_a_short_name(name, label) -> None:
-    assert model_label(name) == label
-
-
 # ── Page ───────────────────────────────────────────────────────────────────
 
 
+def _page(seen: Snapshot, now: datetime) -> Page:
+    """Return the page about a run that is open, so there is one."""
+    shown = page(seen, now)
+    assert shown is not None
+    return shown
+
+
 def test_a_run_says_who_started_it_and_how_long_it_takes() -> None:
-    shown = page(_seen(_run()), NOW)
+    shown = _page(_seen(_run()), NOW)
 
     assert shown.title == "Testing version 0.2.0"
     assert shown.about == (
@@ -110,25 +101,25 @@ def test_a_run_says_who_started_it_and_how_long_it_takes() -> None:
 
 
 def test_a_new_run_guesses_nothing() -> None:
-    assert "to go" not in page(_seen(_run(done=2)), NOW).about
+    assert "to go" not in _page(_seen(_run(done=2)), NOW).about
 
 
 def test_the_last_passages_need_less_than_a_minute() -> None:
-    about = page(_seen(_run(done=55)), NOW).about
+    about = _page(_seen(_run(done=55)), NOW).about
 
     assert "Less than a minute and $0.02 to go." in about
 
 
 def test_the_time_of_a_draft_is_only_known_for_its_passages() -> None:
     run = _run(kind=RunKind.TYPES, version="")
-    shown = page(_seen(run), NOW)
+    shown = _page(_seen(run), NOW)
 
     assert shown.title == "Looking for new types"
     assert "About 2 minutes and $0.10 for the other passages." in shown.about
 
 
 def test_a_finished_run_says_what_it_needed() -> None:
-    shown = page(_seen(_drafted()), NOW)
+    shown = _page(_seen(_drafted()), NOW)
 
     assert shown.title == "Version 0.2.0 is drafted"
     assert "It took 4 minutes and cost $0.20." in shown.about
@@ -140,7 +131,10 @@ def test_a_finished_run_says_what_it_needed() -> None:
     ("values", "actions"),
     [
         ({}, "pause end limit"),
-        ({"wish": Wish.PAUSE}, "limit"),
+        ({"wish": Wish.PAUSE}, "end limit"),
+        ({"wish": Wish.END}, "end limit"),
+        ({"is_left_alone": True}, "end"),
+        ({"is_left_alone": True, "wish": Wish.PAUSE}, "end"),
         ({"status": RunStatus.WAITING}, "pause end limit"),
         ({"status": RunStatus.PAUSED}, "resume end limit"),
         ({"status": RunStatus.STOPPED, "reason": StopReason.LIMIT}, "end raise"),
@@ -160,18 +154,18 @@ def test_a_finished_run_says_what_it_needed() -> None:
 def test_the_page_offers_what_fits_the_state(values, actions) -> None:
     run = _run(**values)
 
-    assert page(_seen(run), NOW).actions == actions.split()
-    assert page(_seen(run, can_edit=False), NOW).actions == []
+    assert _page(_seen(run), NOW).actions == actions.split()
+    assert _page(_seen(run, can_edit=False), NOW).actions == []
 
 
 def test_a_draft_can_be_downloaded_by_everybody() -> None:
-    assert page(_seen(_drafted()), NOW).actions == ["new", "download"]
-    assert page(_seen(_drafted(), can_edit=False), NOW).actions == ["download"]
+    assert _page(_seen(_drafted()), NOW).actions == ["new", "download"]
+    assert _page(_seen(_drafted(), can_edit=False), NOW).actions == ["download"]
 
 
 def test_an_old_run_does_not_hide_the_one_that_works() -> None:
     """A person looks at an earlier run while another one works."""
-    shown = page(_seen(_run(), run=_drafted()), NOW)
+    shown = _page(_seen(_run(), run=_drafted()), NOW)
 
     assert shown.actions == ["download"]
 
@@ -186,7 +180,7 @@ def test_an_old_run_does_not_hide_the_one_that_works() -> None:
     ],
 )
 def test_a_stopped_run_says_why(values, notice) -> None:
-    shown = page(_seen(_run(status=RunStatus.STOPPED, **values)), NOW)
+    shown = _page(_seen(_run(status=RunStatus.STOPPED, **values)), NOW)
 
     assert shown.notice.startswith(notice)
     assert values.get("problem", "") in shown.hint
@@ -195,27 +189,40 @@ def test_a_stopped_run_says_why(values, notice) -> None:
 def test_a_run_without_a_worker_says_so() -> None:
     run = _run(status=RunStatus.WAITING, is_left_alone=True)
 
-    assert page(_seen(run), NOW).notice == "No worker takes this run"
+    assert _page(_seen(run), NOW).notice == "No worker takes this run"
     assert dock(_seen(run), NOW).title == "No worker takes this run"
+
+
+@pytest.mark.parametrize(
+    "values", [{"is_left_alone": True}, {"wish": Wish.PAUSE}], ids=["alone", "wish"]
+)
+def test_the_dock_can_end_a_run_that_hangs(values) -> None:
+    assert dock(_seen(_run(**values)), NOW).actions == ["keep", "open"]
+
+
+def test_only_a_run_that_is_over_can_be_deleted() -> None:
+    active, over = history([_run(), _drafted()], NOW)
+
+    assert (active.is_deletable, over.is_deletable) == (False, True)
 
 
 def test_a_relation_that_is_left_out_is_marked() -> None:
     glimpse = Glimpse(document="M", document_id=1, relation="A in B", refused="pair")
-    shown = page(_seen(_run(glimpse=glimpse)), NOW)
+    shown = _page(_seen(_run(glimpse=glimpse)), NOW)
     assert (shown.is_refused, shown.relation_state) == (
         True,
         "Not an allowed relation, left out",
     )
 
     allowed = glimpse.model_copy(update={"refused": ""})
-    shown = page(_seen(_run(glimpse=allowed)), NOW)
+    shown = _page(_seen(_run(glimpse=allowed)), NOW)
     assert (shown.is_refused, shown.relation_state) == (
         False,
         "Allowed relation, saved",
     )
 
     # Before there is an ontology, nothing is allowed or not.
-    shown = page(_seen(_run(glimpse=allowed, kind=RunKind.TYPES)), NOW)
+    shown = _page(_seen(_run(glimpse=allowed, kind=RunKind.TYPES)), NOW)
     assert shown.relation_state == "Relation, saved"
 
 

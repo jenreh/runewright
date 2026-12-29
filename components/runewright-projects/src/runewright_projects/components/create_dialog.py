@@ -1,18 +1,12 @@
 """The dialog for a new project."""
 
-from typing import Final
-
 import appkit_mantine as mn
 import reflex as rx
-from runewright.models import DEFAULT_MODEL
 from runewright_ui import kit
 from runewright_ui.texts import LANGUAGES, text
 
 from runewright_projects.backend.models import ENOUGH_QUESTIONS
 from runewright_projects.state.new_project_state import NewProjectState
-
-_PROVIDER: Final = DEFAULT_MODEL.partition(":")[0].capitalize()
-"""Receives the documents of a project with the cloud profile."""
 
 
 def _profile_choice() -> rx.Component:
@@ -21,7 +15,7 @@ def _profile_choice() -> rx.Component:
         (
             "cloud",
             text("projects.profile.cloud"),
-            text("projects.profile.cloud_hint", provider=_PROVIDER),
+            text("projects.profile.cloud_hint"),
         ),
         label=text("projects.profile"),
         default_value="local",
@@ -68,7 +62,7 @@ def create_dialog() -> rx.Component:
                     NewProjectState.profile == "cloud",
                     mn.checkbox(
                         name="customer_agreed",
-                        label=text("projects.agreement", provider=_PROVIDER),
+                        label=text("projects.agreement"),
                         error=NewProjectState.customer_agreed_error,
                     ),
                 ),

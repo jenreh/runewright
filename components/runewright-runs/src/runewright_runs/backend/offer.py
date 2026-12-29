@@ -3,11 +3,12 @@
 from collections.abc import Sequence
 
 from runewright.base import DomainModel
+from runewright_models import LanguageModel
 from runewright_ui.texts import text
 
 from runewright_runs.backend.estimate import Estimate, estimate
 from runewright_runs.backend.models import NewRun, Options, Refusal, RunKind, Source
-from runewright_runs.backend.words import counted, dollars, model_label
+from runewright_runs.backend.words import counted, dollars
 
 
 class DocumentChoice(DomainModel):
@@ -22,13 +23,23 @@ class DocumentChoice(DomainModel):
     is_chosen: bool = False
 
 
+class ModelChoice(DomainModel):
+    """A model in the dialog, as the field of Mantine wants it."""
+
+    value: str
+    label: str
+
+
 class Offer(DomainModel):
     """The dialog for the choices that a person has made so far."""
 
     documents: list[DocumentChoice] = []
     has_all: bool = False
     version: str = ""
-    model: str = ""
+    models: list[ModelChoice] = []
+    receiver: str = ""
+    """Who gets the text of the documents."""
+
     summary: str = ""
     cost: str = ""
     refusal: str = ""
@@ -55,10 +66,28 @@ def _state(source: Source, kind: RunKind) -> str:
     return text("start.document_tables" if source.tables else "start.document_empty")
 
 
-def _refusal(options: Options, kind: RunKind, chosen: Sequence[int]) -> str:
+def _choice(model: LanguageModel) -> ModelChoice:
+    # Two models can have the same name, but then other people get the text.
+    place = model.receiver or text("start.own_computer")
+    return ModelChoice(value=model.key, label=f"{model.title} · {place}")
+
+
+def _receiver(model: LanguageModel) -> str:
+    if model.receiver:
+        return text("start.goes_to", receiver=model.receiver)
+    return text("start.stays")
+
+
+def _refusal(
+    options: Options,
+    kind: RunKind,
+    chosen: Sequence[int],
+    model: LanguageModel | None,
+) -> str:
     reasons = {
         Refusal.ALREADY_RUNS: options.is_busy,
-        Refusal.NO_MODEL: not options.model,
+        Refusal.NO_MODEL: not options.models,
+        Refusal.MODEL_GONE: model is None,
         Refusal.NO_VERSION: kind == RunKind.READ and not options.version,
         Refusal.NO_DOCUMENTS: not chosen,
     }
@@ -73,12 +102,17 @@ def _cost(options: Options, costs: Estimate) -> str:
     return text("start.cost", dollars=amount, limit=dollars(options.cost_limit))
 
 
-def offer(options: Options, kind: RunKind, chosen: Sequence[int], passes: int) -> Offer:
+def offer(
+    options: Options, kind: RunKind, chosen: Sequence[int], *, passes: int, model: str
+) -> Offer:
     """Return the dialog. Documents that cannot be read are never chosen."""
     possible = readable(options, kind)
     chosen = [id_ for id_ in possible if id_ in chosen]
-    new = NewRun(kind=kind, documents=chosen, passes=passes) if chosen else None
-    costs = estimate(options, new) if new else Estimate()
+    costs = Estimate()
+    if chosen:
+        new = NewRun(kind=kind, documents=chosen, passes=passes, model=model)
+        costs = estimate(options, new)
+    asked = options.find_model(model)
     is_known = kind == RunKind.TYPES or options.version
     return Offer(
         documents=[
@@ -101,16 +135,13 @@ def offer(options: Options, kind: RunKind, chosen: Sequence[int], passes: int) -
             if options.version
             else text("start.no_version")
         ),
-        model=(
-            text("start.model_value", model=model_label(options.model))
-            if options.model
-            else text("start.no_model")
-        ),
+        models=[_choice(each) for each in options.models],
+        receiver=_receiver(asked) if asked else "",
         summary=text(
             "start.sum",
             passages=counted("run.passages_count", costs.passages),
             documents=counted("start.documents_count", costs.documents),
         ),
-        cost=_cost(options, costs) if is_known and options.model else "",
-        refusal=_refusal(options, kind, chosen),
+        cost=_cost(options, costs) if is_known and asked else "",
+        refusal=_refusal(options, kind, chosen, asked),
     )

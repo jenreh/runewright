@@ -5,7 +5,7 @@ The package has the worker, the process dock, the page Runs and the dialog "New 
 
 | Folder | Content |
 |---|---|
-| `configuration.py` | Which models read, how much a run may cost, and where the answers are kept. |
+| `configuration.py` | How much a run may cost, which computers are your own, and where the answers are kept. |
 | `backend/` | Tables, the `RunService` for the pages, and the worker. It works without Reflex. |
 | `state/` | What the pages hold while they are open. |
 | `components/` | The parts of the page, the dialogs and the dock. |

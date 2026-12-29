@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+from typing import NoReturn, override
 
 import pytest
 from pydantic import BaseModel
@@ -11,10 +12,13 @@ from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.usage import RequestUsage
 from runewright.models import (
     CallStore,
     ModelError,
+    Price,
     StructuredModel,
     build_model,
     price_of,
@@ -80,6 +84,12 @@ def test_the_local_profile_needs_a_model_and_an_address() -> None:
         build_model("local", "gemma")
 
 
+def test_the_local_profile_refuses_the_cloud_of_ollama() -> None:
+    """The server on this computer passes these models on to ollama.com."""
+    with pytest.raises(ModelError, match="runs in the cloud"):
+        build_model("local", "gemma4:cloud", "http://localhost:11434/v1")
+
+
 @pytest.mark.parametrize(
     ("url", "extra"),
     [
@@ -91,12 +101,13 @@ def test_the_local_profile_needs_a_model_and_an_address() -> None:
 def test_a_local_model_is_built_for_an_allowed_address(url, extra) -> None:
     model, name = build_model("local", "gemma", url, extra)
 
+    assert not isinstance(model, str)
     assert model.model_name == "gemma"
     assert name == f"gemma@{url}"
 
 
 def test_a_refusal_of_the_service_is_one_readable_line(tmp_path) -> None:
-    def refuse(messages, info) -> None:
+    def refuse(messages, info) -> NoReturn:
         body = {"error": {"message": "Your credit is too low."}, "request_id": "r1"}
         raise ModelHTTPError(400, "m", body)
 
@@ -205,6 +216,18 @@ def test_an_earlier_answer_is_not_paid_again(tmp_path) -> None:
     assert costs == [ONE_CALL]
 
 
+def test_a_price_of_your_own_replaces_the_list_price(tmp_path) -> None:
+    costs: list[Decimal] = []
+    price = Price(input=Decimal(100), output=Decimal(500))
+    model = StructuredModel(
+        _paid("pump"), "m", CallStore(tmp_path), on_cost=costs.append, price=price
+    )
+
+    _ask(model)
+
+    assert costs == [Decimal("0.2")]
+
+
 @pytest.fixture
 def local_server() -> Iterator[tuple[str, list]]:
     """A server on this machine that keeps the requests and always answers "pump"."""
@@ -216,14 +239,25 @@ def local_server() -> Iterator[tuple[str, list]]:
             seen.append((dict(self.headers), json.loads(body)))
             message = {"role": "assistant", "content": '{"word": "pump"}'}
             choice = {"index": 0, "finish_reason": "stop", "message": message}
-            answer = {"id": "1", "object": "chat.completion", "created": 0}
-            answer |= {"model": "gemma", "choices": [choice]}
+            answer: dict[str, object] = {
+                "id": "1",
+                "object": "chat.completion",
+                "created": 0,
+                "model": "gemma",
+                "choices": [choice],
+            }
+            answer["usage"] = {
+                "prompt_tokens": 1_000,
+                "completion_tokens": 200,
+                "total_tokens": 1_200,
+            }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(answer).encode())
 
-        def log_message(self, *_args) -> None:
+        @override
+        def log_message(self, format: str, *args: object) -> None:
             pass
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
@@ -250,6 +284,43 @@ def test_a_local_server_is_made_to_keep_to_the_schema(local_server, tmp_path) ->
     assert "reasoning_effort" not in body
     # Requests wait for each other, and waiting counts.
     assert headers["x-stainless-read-timeout"] == "1800"
+
+
+@pytest.mark.parametrize(
+    ("price", "expected"),
+    [(None, []), (Price(input=Decimal(1), output=Decimal(5)), [Decimal("0.002")])],
+)
+def test_an_own_model_only_costs_what_you_have_set(
+    local_server, tmp_path, price, expected
+) -> None:
+    costs: list[Decimal] = []
+    url, _ = local_server
+    # The name of a hosted model must not bring its list price.
+    chosen = build_model("local", "gpt-5-mini", url)
+    model = StructuredModel(
+        *chosen, CallStore(tmp_path), on_cost=costs.append, price=price
+    )
+
+    _ask(model)
+
+    assert costs == expected
+
+
+def test_a_hosted_service_is_not_treated_like_an_own_server(
+    local_server, tmp_path
+) -> None:
+    """It takes a tool call, and an answer that takes half an hour never comes."""
+    url, seen = local_server
+    provider = OpenAICompatibleProvider("compatible", base_url=url, api_key="none")
+    model = StructuredModel(
+        OpenAIChatModel("gemma", provider=provider), "m", CallStore(tmp_path)
+    )
+
+    _ask(model)
+
+    headers, body = seen[0]
+    assert "tools" in body
+    assert headers["x-stainless-read-timeout"] == "120"
 
 
 def test_a_local_model_sees_its_earlier_answer(local_server, tmp_path) -> None:

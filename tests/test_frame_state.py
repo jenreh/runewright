@@ -34,6 +34,7 @@ async def state(signed_in, slug) -> FrameState:
 
 async def _go(state: FrameState, path: str) -> None:
     root = state.parent_state
+    assert root is not None
     root.router = RouterData(url=ReflexURL(f"http://localhost:8080{path}"))
     await run(state, "refresh")
 

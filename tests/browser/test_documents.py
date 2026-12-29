@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Locator, Page, Position, Route, expect
 
 from tests.browser.steps import open_project, upload
 from tests.support.documents import PUMP, manual, one_of_each, pdf, powerpoint
@@ -310,8 +310,8 @@ def test_a_click_anywhere_in_a_row_opens_the_document(
     size = manual_.bounding_box()
     assert size
 
-    between = {"x": size["width"] * 0.6, "y": size["height"] / 2}
-    for place in (between, {"x": 6, "y": 6}):
+    between = Position(x=size["width"] * 0.6, y=size["height"] / 2)
+    for place in (between, Position(x=6, y=6)):
         manual_.click(position=place)
         expect(heading).to_have_text("manual.pdf")
         photo.click(position=place)

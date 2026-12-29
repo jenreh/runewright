@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from appkit_commons.database.base_repository import BaseRepository
-from sqlalchemy import Select, and_, delete, func, null, or_, select, update
+from sqlalchemy import Select, and_, delete, null, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runewright_runs.backend.entities import RunEntity, RunReadingEntity
@@ -76,14 +76,14 @@ class RunRepository(BaseRepository[RunEntity, AsyncSession]):
             .limit(1)
         )
 
-    async def count_drafts(self, session: AsyncSession, project_id: int) -> int:
-        """Return how many versions were drafted."""
-        query = select(func.count()).where(
-            RunEntity.project_id == project_id,
-            RunEntity.kind == RunKind.TYPES,
-            RunEntity.status == RunStatus.FINISHED,
+    async def find_versions(
+        self, session: AsyncSession, project_id: int
+    ) -> Sequence[str]:
+        """Return the versions that the runs have drafted or read with."""
+        query = select(RunEntity.version).where(
+            RunEntity.project_id == project_id, RunEntity.version != ""
         )
-        return await session.scalar(query) or 0
+        return (await session.scalars(query)).all()
 
     # ── For workers ─────────────────────────────────────────────────────
 

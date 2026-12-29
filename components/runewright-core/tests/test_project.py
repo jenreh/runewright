@@ -6,6 +6,7 @@ def test_creates_a_project_with_its_profile(tmp_path) -> None:
     folder = create_project(tmp_path, "pump-station", "local", ["de"])
 
     project = load_project(folder)
+    assert project is not None
     assert (project.name, project.profile, project.languages) == (
         "pump-station",
         "local",
@@ -19,7 +20,9 @@ def test_a_cloud_project_needs_the_agreement_of_the_customer(tmp_path) -> None:
         create_project(tmp_path, "p", "cloud", ["en"])
 
     folder = create_project(tmp_path, "p", "cloud", ["en"], customer_agreed=True)
-    assert load_project(folder).customer_agreed
+    agreed = load_project(folder)
+    assert agreed is not None
+    assert agreed.customer_agreed
 
 
 @pytest.mark.parametrize("name", ["../x", "A b", ""])

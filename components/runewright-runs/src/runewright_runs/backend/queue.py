@@ -74,6 +74,7 @@ class RunQueue:
                 project=project.slug,
                 kind=RunKind(run.kind),
                 profile=project.profile,
+                model=run.model,
                 languages=project.languages,
                 questions=[*project.questions, *filter(None, asked)],
                 documents=run.documents,
@@ -167,8 +168,10 @@ class RunQueue:
     async def add_draft(self, run_id: int, worker: str, proposal: Proposal) -> None:
         """Store the new version of the ontology."""
         async with self._hold(run_id, worker) as (session, run):
-            number = await run_repo.count_drafts(session, run.project_id) + 1
-            run.version = f"0.{number}.0"
+            # Not their count: a deleted run must not give its number to a new one.
+            versions = await run_repo.find_versions(session, run.project_id)
+            number = max((int(each.split(".")[1]) for each in versions), default=0)
+            run.version = f"0.{number + 1}.0"
             ontology = proposal.ontology.model_copy(update={"version": run.version})
             run.ontology = ontology.model_dump(mode="json", by_alias=True)
             run.subjects = {

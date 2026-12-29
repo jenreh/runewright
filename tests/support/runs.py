@@ -10,7 +10,9 @@ from typing import Any
 
 from pydantic import BaseModel
 from runewright.evidence import Evidence
-from runewright_runs.backend.models import Source
+from runewright.models import Price
+from runewright_models import LanguageModel, ModelEntry
+from runewright_runs.backend.models import NewRun, RunKind, Source
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.support.proposing import _answer
@@ -46,6 +48,32 @@ ONTOLOGY: dict[str, Any] = {
         }
     ],
 }
+
+OWN = ModelEntry(
+    title="Own Gemma",
+    provider="ollama",
+    model="gemma3:12b",
+    address="http://localhost:11434/v1",
+)
+"""A model that also gets the documents of a local project."""
+
+HAIKU = ModelEntry(provider="anthropic", model="claude-haiku-5-5")
+GATEWAY = ModelEntry(
+    title="Gateway",
+    provider="compatible",
+    model="gemma-3-12b-it",
+    address="https://models.example.com/v1",
+    price=Price(input=Decimal(1), output=Decimal(5)),
+)
+
+SHOWN_HAIKU = LanguageModel(
+    id=1, spec=HAIKU.spec, title="Haiku 5.5", receiver="Anthropic"
+)
+SHOWN_OWN = LanguageModel(id=2, spec=OWN.spec, title="Own Gemma")
+"""The same models, as the service shows them."""
+
+TYPES = NewRun(kind=RunKind.TYPES, documents=[1, 2], model=OWN.spec.key)
+READ = TYPES.model_copy(update={"kind": RunKind.READ})
 
 _NAME = re.compile(r"\b[PR]-\d+\b")
 
@@ -159,14 +187,25 @@ class Documents:
         ]
         self.listed.append(Source(id=3, name="plan.png", pages=1))
 
-    async def find(self, _: AsyncSession, __: int) -> Sequence[Source]:
+    async def find(
+        self,
+        session: AsyncSession,  # noqa: ARG002
+        project_id: int,  # noqa: ARG002
+    ) -> Sequence[Source]:
         return self.listed
 
-    async def count_characters(self, _: AsyncSession, __: int) -> dict[int, int]:
+    async def count_characters(
+        self,
+        session: AsyncSession,  # noqa: ARG002
+        project_id: int,  # noqa: ARG002
+    ) -> dict[int, int]:
         return {each.id: 30 * each.passages for each in self.listed}
 
     async def evidence(
-        self, _: AsyncSession, __: int, documents: Sequence[int]
+        self,
+        session: AsyncSession,  # noqa: ARG002
+        project_id: int,  # noqa: ARG002
+        documents: Sequence[int],
     ) -> Sequence[Evidence]:
         names = {each.name for each in self.listed if each.id in documents}
         return [record for record in self.records if record.document_id in names]

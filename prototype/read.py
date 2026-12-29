@@ -197,7 +197,7 @@ def language(text: str, home: str = "de") -> str:
     if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", text):
         return "ja"
     score = {k: sum(w in v for w in words) for k, v in STOP.items()}
-    best = max(score, key=score.get)
+    best = max(score, key=score.__getitem__)
     if best == home or (score[home] >= 3 and score[home] * 2 > score[best]):
         return home if score[home] >= 2 else "?"
     return best if score[best] >= 4 and score[best] > 2 * score[home] else "?"
@@ -217,7 +217,7 @@ def upright(page: pymupdf.Page) -> pymupdf.Page:
             turn[tuple(round(v) for v in line["dir"])] += sum(
                 len(s["text"].strip()) for s in line["spans"]
             )
-    way = max(turn, key=turn.get) if turn else (1, 0)
+    way = max(turn, key=turn.__getitem__) if turn else (1, 0)
     if (
         way not in ((0, -1), (0, 1)) or page.rotation
     ):  # a page with a rotation mark is already shown upright

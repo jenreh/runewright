@@ -25,6 +25,7 @@ dependencies = [
     "alembic>=1.20.1",
     "runic-py>=0.10.0",
     "runewright-documents",
+    "runewright-models",
     "runewright-projects",
     "runewright-ui",
     "runewright-core",
@@ -37,6 +38,7 @@ dev = [
     "aiosqlite==0.22.1",
     "betterleaks==2.0.3",
     "bump-my-version==1.9.1",
+    "falkordblite==1.0.0",
     "git-cliff==2.14.2",
     "pre-commit==4.7.0",
     "pymupdf==2.3",
@@ -47,7 +49,9 @@ dev = [
     "pytest-playwright==0.10.0",
     "pytest==9.2.0",
     "python-pptx==1.0.2",
+    "reflex-ty",
     "ruff==0.17.8",
+    "runewright-core[docling]",
     "ty==1.5.0",
     "types-PyYAML==6.0.12.20261226",
 ]
@@ -83,12 +87,15 @@ members = ["components/*"]
 runewright-cli = { workspace = true }
 runewright-core = { workspace = true }
 runewright-documents = { workspace = true }
+runewright-models = { workspace = true }
 runewright-projects = { workspace = true }
 runewright-runs = { workspace = true }
 runewright-ui = { workspace = true }
 # The local checkout, while both are improved together. CI and Docker need a release
 # or a Git revision here.
 runic-py = { path = "../runic", editable = true }
+# A local checkout too: the ty plugin for `tyx`. It has no release yet.
+reflex-ty = { path = "../reflex-ty" }
 
 [tool.bumpversion]
 commit = false
@@ -131,6 +138,9 @@ extend-exclude = [
     ".vscode",
     "build",
     "dist",
+    ".web",
+    ".states",
+    "**/__pycache__",
     "docs",
 ]
 
@@ -253,6 +263,8 @@ pythonpath = ["."]
 # Type checking with `ty` (Astral). Run via `task typecheck` (uv run ty check).
 [tool.ty.environment]
 python-version = "3.14"
+# Some probes import scripts of the prototype through sys.path.
+extra-paths = ["prototype"]
 
 [tool.ty.src]
 exclude = [
@@ -265,12 +277,21 @@ exclude = [
     "alembic/versions",
     "build",
     "dist",
+    # runic writes the generated packages, and they must not be edited.
+    "examples/generated",
+    # Research code. The product gets new code.
+    "prototype",
 ]
 
 # Treat unresolved third-party imports as errors-off-by-default like mypy's
 # ignore_missing_imports; ty resolves imports from the project venv instead.
 [tool.ty.rules]
 import-not-found = "warn"
+
+# probes/runic_today.py takes these fakes from a runic checkout when it runs. They are
+# no package, and the name `tests` is already the folder of this repository.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["tests.runic.**"]
 
 # Reflex conveniences that ty cannot follow, relaxed in UI code only. On class
 # access ty sees a state var as `str`, `list`, ... instead of `rx.Var`, and it

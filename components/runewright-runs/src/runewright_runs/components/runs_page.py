@@ -213,6 +213,20 @@ def _notes() -> rx.Component:
 # ── All runs ─────────────────────────────────────────────────────────────
 
 
+def _delete(run: Any) -> rx.Component:
+    """The button that deletes a `HistoryRow`."""
+    can_edit: Any = RunsState.can_edit
+    return rx.cond(
+        can_edit & run.is_deletable,
+        kit.remove_button(
+            run.title,
+            on_confirm=ControlState.delete(run.id),
+            detail=text("run.delete_hint"),
+            size="compact-sm",
+        ),
+    )
+
+
 def _earlier_run(run: Any) -> rx.Component:
     """A `HistoryRow`."""
     return mn.table.tr(
@@ -224,6 +238,7 @@ def _earlier_run(run: Any) -> rx.Component:
         mn.table.td(run.found),
         mn.table.td(run.cost, class_name="rw-number"),
         mn.table.td(run.state),
+        mn.table.td(_delete(run)),
         custom_attrs={"aria-current": rx.cond(run.id == _PAGE.id, "true", "false")},
     )
 
@@ -242,7 +257,8 @@ def _history() -> rx.Component:
                             ),
                         )
                         for name in columns
-                    )
+                    ),
+                    mn.table.th(),
                 )
             ),
             mn.table.tbody(rx.foreach(RunsState.history, _earlier_run)),

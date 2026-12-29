@@ -2,9 +2,9 @@
 
 import pytest
 from runewright_runs.backend.models import Options, RunKind, Source
-from runewright_runs.backend.offer import offer, readable
+from runewright_runs.backend.offer import Offer, offer, readable
 
-from tests.support.runs import ONTOLOGY
+from tests.support.runs import HAIKU, ONTOLOGY, OWN, SHOWN_HAIKU, SHOWN_OWN
 
 DOCUMENTS = [
     Source(id=1, name="manual.pdf", passages=1),
@@ -19,7 +19,7 @@ def _options(**values: object) -> Options:
         "sources": DOCUMENTS,
         "characters": {1: 2_000},
         "questions": [],
-        "model": "anthropic:claude-haiku-5-5",
+        "models": [SHOWN_HAIKU, SHOWN_OWN],
         "version": "0.1.0",
         "ontology": ONTOLOGY,
         "cost_limit": 5,
@@ -27,8 +27,14 @@ def _options(**values: object) -> Options:
     return Options.model_validate(known | values)
 
 
+def _offer(
+    options: Options, kind: RunKind, chosen: list[int], model: str = HAIKU.spec.key
+) -> Offer:
+    return offer(options, kind, chosen, passes=1, model=model)
+
+
 def test_each_document_says_what_a_run_can_read() -> None:
-    shown = offer(_options(), RunKind.READ, [1, 2, 4], passes=1)
+    shown = _offer(_options(), RunKind.READ, [1, 2, 4])
 
     assert [(d.name, d.state, d.size) for d in shown.documents] == [
         ("manual.pdf", "", "1 passage"),
@@ -43,7 +49,7 @@ def test_each_document_says_what_a_run_can_read() -> None:
 
 
 def test_a_draft_also_offers_tables() -> None:
-    shown = offer(_options(), RunKind.TYPES, [1, 2], passes=1)
+    shown = _offer(_options(), RunKind.TYPES, [1, 2])
 
     assert shown.documents[1].size == "2 passages"
     assert shown.summary == "3 passages in 2 documents"
@@ -52,8 +58,8 @@ def test_a_draft_also_offers_tables() -> None:
 def test_all_documents_that_can_be_read() -> None:
     assert readable(_options(), RunKind.READ) == [1]
     assert readable(_options(), RunKind.TYPES) == [1, 2]
-    assert offer(_options(), RunKind.READ, [1], passes=1).has_all
-    assert not offer(_options(), RunKind.TYPES, [1], passes=1).has_all
+    assert _offer(_options(), RunKind.READ, [1]).has_all
+    assert not _offer(_options(), RunKind.TYPES, [1]).has_all
 
 
 @pytest.mark.parametrize(
@@ -61,33 +67,41 @@ def test_all_documents_that_can_be_read() -> None:
     [
         ({}, [1], ""),
         ({"is_busy": True}, [1], "Another run is still active"),
-        ({"model": ""}, [1], "No model is set"),
+        ({"models": []}, [1], "No model is set up"),
+        ({"models": [SHOWN_OWN]}, [1], "This model is no longer offered"),
         ({"version": "", "ontology": None}, [1], "There is no version"),
         ({}, [], "Choose at least one document"),
         ({}, [3], "Choose at least one document"),
     ],
 )
 def test_the_dialog_says_why_a_run_cannot_start(values, chosen, start) -> None:
-    refusal = offer(_options(**values), RunKind.READ, chosen, passes=1).refusal
+    refusal = _offer(_options(**values), RunKind.READ, chosen).refusal
 
     assert refusal.startswith(start)
     assert bool(refusal) == bool(start)
 
 
-def test_the_model_and_the_version_have_names() -> None:
-    shown = offer(_options(), RunKind.READ, [1], passes=1)
-    assert (shown.model, shown.version) == (
-        "Haiku 5.5, set for this project",
-        "Version 0.1.0",
-    )
+def test_the_version_has_a_name() -> None:
+    assert _offer(_options(), RunKind.READ, [1]).version == "Version 0.1.0"
 
-    new = offer(_options(version="", ontology=None, model=""), RunKind.TYPES, [1], 1)
-    assert (new.model, new.version) == ("Not set", "No version yet")
+    new = _options(version="", ontology=None)
+    assert _offer(new, RunKind.TYPES, [1]).version == "No version yet"
 
 
-def test_a_model_of_your_own_costs_nothing() -> None:
-    local = _options(model="gemma3:12b@http://127.0.0.1:8000/v1")
+def test_each_model_says_who_gets_the_documents() -> None:
+    hosted = _offer(_options(), RunKind.READ, [1])
+    own = _offer(_options(), RunKind.READ, [1], OWN.spec.key)
 
-    assert offer(local, RunKind.READ, [1], passes=1).cost == (
-        "The model runs on your own computer and costs nothing."
-    )
+    assert [each.label for each in hosted.models] == [
+        "Haiku 5.5 · Anthropic",
+        "Own Gemma · own computer",
+    ]
+    assert hosted.receiver == "The documents are sent to Anthropic."
+    assert own.receiver == "The documents stay on your own computers."
+    assert own.cost == "This model costs nothing."
+
+
+def test_without_a_model_nothing_is_said_about_its_cost() -> None:
+    shown = _offer(_options(models=[]), RunKind.READ, [1], "")
+
+    assert (shown.models, shown.receiver, shown.cost) == ([], "", "")

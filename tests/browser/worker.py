@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from decimal import Decimal
 
 from pydantic import BaseModel
+from runewright_runs.backend.models import Job
 
 from tests.support.runs import StandIn
 
@@ -31,8 +32,10 @@ class SlowStandIn(StandIn):
 
 
 class StandInModels:
-    def connect(
-        self, _: str, __: int, on_cost: Callable[[Decimal], None]
+    async def connect(
+        self,
+        job: Job,  # noqa: ARG002
+        on_cost: Callable[[Decimal], None],
     ) -> SlowStandIn:
         return SlowStandIn(on_cost)
 

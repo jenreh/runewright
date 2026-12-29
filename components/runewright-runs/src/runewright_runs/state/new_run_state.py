@@ -29,6 +29,7 @@ class NewRunState(RunsState):
     is_open: bool = False
     kind: str = RunKind.TYPES.value
     passes: str = "1"
+    model: str = ""
     error: str = ""
 
     _options: Options | None = None
@@ -39,7 +40,13 @@ class NewRunState(RunsState):
         """The documents, the cost, and why the run cannot start."""
         if self._options is None:
             return Offer()
-        return offer(self._options, RunKind(self.kind), self._chosen, int(self.passes))
+        return offer(
+            self._options,
+            RunKind(self.kind),
+            self._chosen,
+            passes=int(self.passes),
+            model=self.model,
+        )
 
     @rx.event
     @is_authenticated
@@ -55,6 +62,7 @@ class NewRunState(RunsState):
         self._options, self.error, self.passes = options, "", "1"
         self.kind = (RunKind.READ if options.version else RunKind.TYPES).value
         self._chosen = [source.id for source in options.sources]
+        self.model = options.model
         self.is_open = True
         return None
 
@@ -72,6 +80,11 @@ class NewRunState(RunsState):
     def choose_passes(self, passes: str) -> None:
         """Choose how often each passage is read."""
         self.passes = "2" if passes == "2" else "1"
+
+    @rx.event
+    def choose_model(self, model: str) -> None:
+        """Choose the model that reads the documents."""
+        self.model = model
 
     @rx.event
     def toggle(self, document_id: int) -> None:
@@ -100,6 +113,7 @@ class NewRunState(RunsState):
         new = NewRun(
             kind=RunKind(self.kind),
             documents=chosen,
+            model=self.model,
             passes=int(self.passes) if self.kind == RunKind.READ else 1,
             goal=str(form.get("goal", "")).strip()[:LONGEST_GOAL],
         )

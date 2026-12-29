@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from consolidate import line, load_kinds
-from llm import ask_all, obj, one_of
+from llm import ask_every, obj, one_of
 
 cands = [
     json.loads(x)
@@ -42,7 +42,7 @@ jobs = [
     for a, b in pl
     for x, y in ((a, b), (b, a))
 ]
-R = ask_all(jobs, 16)
+R = ask_every(jobs, 16)
 flip = {"a_is_a_kind_of_b": "b_is_a_kind_of_a", "b_is_a_kind_of_a": "a_is_a_kind_of_b"}
 par = {k: k for k in top}
 

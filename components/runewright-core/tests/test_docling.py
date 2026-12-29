@@ -161,7 +161,10 @@ def test_a_heading_before_the_first_bookmark_holds_no_chapter() -> None:
 
     blocks = document_blocks(document, flat_headings=True, outline={("safety", 1): 2})
 
-    assert blocks[0].level > blocks[1].level
+    first, second = blocks[:2]
+    assert isinstance(first, Heading)
+    assert isinstance(second, Heading)
+    assert first.level > second.level
 
 
 def test_finds_a_bookmarked_heading_that_docling_split_or_read_as_text() -> None:

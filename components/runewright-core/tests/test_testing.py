@@ -1,7 +1,9 @@
 import asyncio
+from collections.abc import Sequence
 
 import pytest
 import yaml
+from pydantic import BaseModel
 from runewright.evidence import load_evidence
 from runewright.models import CallStore, StructuredModel
 from runewright.ontology import load_ontology
@@ -54,9 +56,14 @@ class TakesTurns:
         self.answer = answer
         self.second_fails = second_fails
 
-    async def ask(  # noqa: PLR0917 - the signature of the model
-        self, instructions, text, output_type, run, earlier=()
-    ) -> object:
+    async def ask[T: BaseModel](  # noqa: PLR0917 - the signature of the model
+        self,
+        instructions: str,
+        text: str,
+        output_type: type[T],
+        run: int,
+        earlier: Sequence[tuple[BaseModel, str]] = (),
+    ) -> T | None:
         if earlier and self.second_fails:
             return None
         machine, room = self.answer["entities"]
@@ -229,6 +236,7 @@ def test_a_single_passage_can_be_read(test_files, fake) -> None:
 
     reading, has_failed = asyncio.run(reader.read(record, Subject(name="d1")))
 
+    assert reading is not None
     assert {t.name for t in reading.things} == {"P-1", "R-2"}
     assert len(reading.relations) == 1
     assert not has_failed
@@ -241,6 +249,7 @@ def test_the_limits_can_be_measured_without_marks(test_files, fake) -> None:
     reader = PassageReader(checked, TakesTurns(fake.answers["P-1"]), readings=2)
     reading, _ = asyncio.run(reader.read(record, Subject(name="d1")))
 
+    assert reading is not None
     values = {m.code: m.value for m in measure(checked, [reading])}
 
     assert values["allowed_relations"] == 1

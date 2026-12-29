@@ -1,6 +1,6 @@
 ---
 type: building-blocks
-sources: [app, components/runewright-ui, components/runewright-projects, components/runewright-documents, components/runewright-runs, components/runewright-core, components/runewright-cli, prototype, probes, examples, configuration, alembic]
+sources: [app, components/runewright-ui, components/runewright-projects, components/runewright-documents, components/runewright-models, components/runewright-runs, components/runewright-core, components/runewright-cli, prototype, probes, examples, configuration, alembic]
 ---
 
 # Building blocks
@@ -27,17 +27,18 @@ The repository has three parts. The package `runewright-core` is the product wit
 | `components/runewright-ui` | Design system, general components, and texts in English and German |
 | `components/runewright-projects` | Projects, their members and roles, and the page with all projects |
 | `components/runewright-documents` | Documents of a project: upload, reading, list and preview, and the route `GET /api/projects/{slug}/documents/{id}/file` |
+| `components/runewright-models` | The models that a run can use: their services, keys and prices, and the page [Models](../operations/models.md) for administrators |
 | `components/runewright-runs` | Runs of a project: the table of runs, the worker, costs, the process dock, the page Runs and the dialog "New analysis" |
 | `configuration/` | Settings for each [profile](../operations/configuration.md#profiles) |
-| `alembic/` | Database migrations of the project, for the tables `projects`, `project_members`, `documents`, `document_records`, `runs` and `run_readings` |
+| `alembic/` | Database migrations of the project, for the tables `projects`, `project_members`, `documents`, `document_records`, `language_models`, `runs` and `run_readings` |
 
 The uploaded files and the answers of the models are not in the database. They are in the folders of the settings [`app.documents.folder` and `app.runs.folder`](../operations/configuration.md#settings-that-you-may-want-to-change).
 
 ### How a run works
 
-1. A person starts a run in the dialog "New analysis". `RunService` checks the role and writes a row into the table `runs`.
+1. A person chooses a model in the dialog "New analysis" and starts the run. `RunService` checks the role and whether the project can use the model, and writes a row into the table `runs`.
 2. The worker takes the row and reports every second that it still works on it. If it does not report for 30 seconds, another worker continues with this run.
-3. The worker asks the model of the project about each passage. It stores every answer, what it has found, and the cost.
+3. The worker asks `ModelService` for the model of the run with its key. It then asks the model about each passage. It stores every answer, what it has found, and the cost.
 4. The page and the process dock read the row every two seconds.
 
 A pause, an end and a new cost limit are written into the same row, and the worker reads them with its next report. The worker does not need the web server for this, so a run continues when the browser is closed. It pays nothing twice, because the answers are stored in files.

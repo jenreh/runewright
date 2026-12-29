@@ -9,6 +9,7 @@ from pydantic import Field
 from runewright.base import DomainModel
 from runewright.evidence import Evidence
 from runewright.testing import Measure
+from runewright_models import LanguageModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 LONGEST_GOAL: Final = 2000
@@ -63,6 +64,7 @@ class Refusal(StrEnum):
     NO_DOCUMENTS = "no_documents"
     NO_VERSION = "no_version"
     NO_MODEL = "no_model"
+    MODEL_GONE = "model_gone"
     LIMIT_TOO_LOW = "limit_too_low"
     TOO_LATE = "too_late"
 
@@ -88,6 +90,9 @@ class NewRun(DomainModel):
 
     kind: RunKind
     documents: list[int] = Field(min_length=1)
+    model: str
+    """The key of a ``LanguageModel``."""
+
     passes: int = Field(default=1, ge=1, le=2)
     goal: str = Field(default="", max_length=LONGEST_GOAL)
     """What the ontology has to answer besides the project questions, one per line."""
@@ -174,6 +179,8 @@ class Run(DomainModel):
     created: datetime
     ended_at: datetime | None = None
     model: str
+    """What the model is called."""
+
     version: str = ""
     goal: str = ""
     passes: int = 1
@@ -216,6 +223,7 @@ class Job(DomainModel):
     project: str
     kind: RunKind
     profile: str
+    model: str
     languages: list[str]
     questions: list[str]
     documents: list[int]
@@ -252,8 +260,11 @@ class Options(DomainModel):
     """The length of all passages for each document."""
 
     questions: list[str]
-    model: str
-    """Empty if nobody has set a model for the profile of the project."""
+    models: list[LanguageModel]
+    """The ones that the project can use."""
+
+    model: str = ""
+    """The one that the last run had, or the first one."""
 
     version: str = ""
     """The version with which documents can be read, or nothing."""
@@ -263,6 +274,10 @@ class Options(DomainModel):
     """Whether another run is still active."""
 
     cost_limit: float
+
+    def find_model(self, key: str) -> LanguageModel | None:
+        """Return the model with this key, if the project can use it."""
+        return next((each for each in self.models if each.key == key), None)
 
 
 class Step(DomainModel):

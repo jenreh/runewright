@@ -1,44 +1,40 @@
-"""The models of the projects, and the folders with their answers."""
+"""The model of a run, and the folders with the answers of each project."""
 
 import shutil
 from collections.abc import Callable
 from decimal import Decimal
 
-from runewright.models import CallStore, StructuredModel, build_model
+from runewright.models import CallStore, StructuredModel, connect
+from runewright_models import ModelService
 
+from runewright_runs.backend.models import Job
 from runewright_runs.configuration import RunsConfig
 
 
 class Models:
-    """The model for each profile of a project."""
+    """Connects a run with the model that a person has chosen for it."""
 
-    def __init__(self, settings: RunsConfig) -> None:
-        """Read the settings. A local address must be allowed."""
+    def __init__(self, models: ModelService, settings: RunsConfig) -> None:
+        """Take the models of the app, and keep the answers where the settings say."""
+        self._models = models
         self._folder = settings.folder
-        self._models = {"cloud": build_model("cloud", settings.cloud_model)}
-        if settings.local_model:
-            self._models["local"] = build_model(
-                "local",
-                settings.local_model,
-                settings.local_url,
-                settings.local_hosts,
-            )
+        self._local_hosts = settings.local_hosts
 
-    @property
-    def names(self) -> dict[str, str]:
-        """The name of the model for each profile. An empty one is not set."""
-        return {"local": ""} | {key: name for key, (_, name) in self._models.items()}
-
-    def connect(
-        self,
-        profile: str,
-        project_id: int,
-        on_cost: Callable[[Decimal], None] = lambda _: None,
+    async def connect(
+        self, job: Job, on_cost: Callable[[Decimal], None] = lambda _: None
     ) -> StructuredModel:
-        """Return the model of a project. It says what each answer costs."""
-        model, name = self._models[profile]
-        store = CallStore(self._folder / str(project_id))
-        return StructuredModel(model, name, store, on_cost=on_cost)
+        """Return the model of a run. It says what each answer costs.
+
+        Raise ``ModelError`` if the project cannot use it, or cannot use it any more.
+        """
+        spec = await self._models.find(job.model, job.profile)
+        return StructuredModel(
+            connect(spec, self._local_hosts),
+            spec.key,
+            CallStore(self._folder / str(job.project_id)),
+            on_cost=on_cost,
+            price=spec.price,
+        )
 
     def delete_project(self, project_id: int) -> None:
         """Delete all answers of a project."""

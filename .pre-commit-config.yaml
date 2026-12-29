@@ -32,6 +32,8 @@ repos:
         args: ["--fix=lf"]
       - id: name-tests-test
         args: ["--pytest-test-first"]
+        # Helper modules of the tests, not tests themselves.
+        exclude: '^tests/(support/.*|browser/(accounts|worker))\.py$'
   # Every rev is a commit SHA, so a moved tag cannot change the hook code. Dependabot
   # proposes updates after a cooldown; do not run `pre-commit autoupdate` blindly.
   # Keep the betterleaks version the same as in the CI job and in pyproject.toml.

@@ -6,10 +6,13 @@ import re
 from collections import deque
 from keyword import iskeyword
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+if TYPE_CHECKING:
+    from runic.rag.models import Entity
 
 NAME, REL = (
     re.compile(r"^[A-Z][A-Za-z0-9]{1,47}$"),
@@ -146,7 +149,8 @@ class OntologyFile(Strict):
             assert not (taken := {a.name for a in t.attributes} & RESERVED), (
                 f"{t.name} uses attribute names that runic already has: {sorted(taken)}"
             )
-            assert t.pattern is None or re.compile(t.pattern)
+            if t.pattern is not None:
+                re.compile(t.pattern)  # raises if the pattern is wrong
             assert t.within is None or (t.within in types and t.within != t.name), (
                 f"{t.name} is identified within the unknown type {t.within}"
             )
@@ -224,7 +228,7 @@ class OntologyFile(Strict):
             [*out, "", "These are attributes, never entities: " + ", ".join(attrs)]
         )
 
-    def schema(self) -> dict:
+    def answer_schema(self) -> dict:
         def obj(p: dict) -> dict:
             return {
                 "type": "object",
@@ -262,7 +266,7 @@ class OntologyFile(Strict):
             }
         )
 
-    def runic_classes(self) -> list[type]:
+    def runic_classes(self) -> list[type[Entity]]:
         from runic.rag.models import Entity
 
         py = {"text": str, "number": float, "date": str, "yes_no": bool}

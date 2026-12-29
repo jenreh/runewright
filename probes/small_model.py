@@ -134,7 +134,7 @@ CASES = {
     "3 plus Equipment and Assembly merged": described(True),
     "4 compiled example file": (
         FILE_PROMPT,
-        FILE.schema(),
+        FILE.answer_schema(),
         {r.name: set(r.pairs) for r in FILE.relations},
     ),
 }

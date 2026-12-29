@@ -1,16 +1,17 @@
 """Workers take runs from the table, and nothing is paid twice."""
 
 import asyncio
+from collections.abc import Sequence
 from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel
 from runewright.models import ModelError
+from runewright_runs.backend.connection import Models
 from runewright_runs.backend.control import Control, Gate, HaltedError
+from runewright_runs.backend.jobs import Jobs
 from runewright_runs.backend.models import (
-    NewRun,
-    RunKind,
     RunLostError,
     RunStatus,
     StopReason,
@@ -18,12 +19,10 @@ from runewright_runs.backend.models import (
 from runewright_runs.backend.queue import GIVEN_UP_AFTER
 from runewright_runs.backend.repository import reading_repo, run_repo
 from runewright_runs.backend.worker import RunWorker
+from runewright_runs.configuration import RunsConfig
 
 from tests.support.projects import EDITOR, OWNER, READER
-from tests.support.runs import PRICE, StandIn
-
-TYPES = NewRun(kind=RunKind.TYPES, documents=[1, 2])
-READ = NewRun(kind=RunKind.READ, documents=[1, 2])
+from tests.support.runs import PRICE, READ, TYPES, StandIn
 
 
 @pytest.fixture
@@ -57,6 +56,7 @@ async def test_the_slower_of_two_workers_gets_nothing(
     before = clock() - GIVEN_UP_AFTER
     async with database() as session:
         seen_by_both = await run_repo.find_next(session, before)
+        assert seen_by_both is not None
 
         claims = [
             await run_repo.claim(
@@ -188,7 +188,7 @@ async def test_a_run_reads_each_passage_and_measures(drafted, runs, worker) -> N
 
 
 async def test_only_the_chosen_documents_are_read(drafted, runs, worker) -> None:
-    await runs.start(EDITOR, drafted, NewRun(kind=RunKind.READ, documents=[2]))
+    await runs.start(EDITOR, drafted, READ.model_copy(update={"documents": [2]}))
 
     await worker().work()
 
@@ -412,6 +412,22 @@ async def test_a_model_that_refuses_stops_the_run(drafted, runs, worker, model) 
     assert run.problem == "stand-in: HTTP 400: Your credit is too low."
 
 
+async def test_a_model_that_is_gone_stops_the_run(  # noqa: PLR0917
+    drafted, runs, queue, documents, models, tmp_path
+) -> None:
+    """An administrator can take it away while the run waits."""
+    await runs.start(EDITOR, drafted, READ)
+    for each in await models.all():
+        await models.delete(each.id)
+
+    jobs = Jobs(queue, documents, Models(models, RunsConfig(folder=tmp_path)))
+    await RunWorker(queue, jobs, "one").work()
+
+    run = await _last(runs, drafted)
+    assert (run.status, run.reason) == (RunStatus.STOPPED, StopReason.MODEL)
+    assert run.problem.startswith("gemma3:12b is no longer offered.")
+
+
 async def test_an_error_of_our_own_stops_the_run_and_quotes_nothing(
     drafted, runs, worker, model, caplog
 ) -> None:
@@ -435,9 +451,17 @@ async def test_the_open_calls_end_before_a_draft_stops() -> None:
     class Slow(StandIn):
         ended = 0
 
-        async def ask(self, *_: object) -> None:
+        async def ask[T: BaseModel](  # noqa: PLR0917 - the signature of a model
+            self,
+            instructions: str,
+            text: str,
+            output_type: type[T],
+            run: int,
+            earlier: Sequence[tuple[BaseModel, str]] = (),
+        ) -> T | None:
             await asyncio.sleep(0.01)
             self.ended += 1
+            return None
 
     control, slow = Control(0, 1), Slow()
     gate = Gate(slow, control)
@@ -491,6 +515,24 @@ async def test_a_deleted_project_leaves_no_answers(  # noqa: PLR0917
     await worker().work()
 
     assert forgotten == [1]
+
+
+async def test_ending_at_once_frees_a_worker_that_waits_for_the_model(
+    drafted, runs, worker, model
+) -> None:
+    """A model on an own computer can need half an hour for one answer."""
+    run_id = await runs.start(EDITOR, drafted, READ)
+
+    async def never_answers(*_: object) -> None:
+        await runs.end(EDITOR, drafted, run_id)
+        await runs.end(EDITOR, drafted, run_id)
+        await asyncio.Event().wait()
+
+    model.ask = never_answers
+    async with asyncio.timeout(5):
+        assert await worker(report_seconds=0.01).work()
+
+    assert (await _last(runs, drafted)).status == RunStatus.ENDED
 
 
 async def test_a_run_that_is_deleted_ends_the_work(

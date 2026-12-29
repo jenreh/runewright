@@ -17,10 +17,10 @@ from runic.ogm import Repository, Session  # noqa: E402
 from runic.ogm.driver.falkordb import FalkorDBDriver  # noqa: E402
 from runic.rag.adapters import ParagraphChunker, TwoStageResolver  # noqa: E402
 from runic.rag.config import RagSettings  # noqa: E402
+from runic.rag.domain import Chunk, Extraction  # noqa: E402
 from runic.rag.domain import ExtractedEntity as E  # noqa: E402
 from runic.rag.domain import ExtractedRelation as R  # noqa: E402
-from runic.rag.domain import Extraction  # noqa: E402
-from runic.rag.models import Chunk, Entity  # noqa: E402
+from runic.rag.models import Entity  # noqa: E402
 from runic.rag.ontology import Ontology  # noqa: E402
 from runic.rag.services.ingestion import IngestionService  # noqa: E402
 from runic.rag.store import GraphStore  # noqa: E402

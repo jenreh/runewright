@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 546" width="760" height="546" role="img" aria-labelledby="title desc">
   <title id="title">Building blocks of Runewright</title>
-  <desc id="desc">The web app consists of the folder app, the program app.worker that it starts, one package for each feature, which are runewright-projects, runewright-documents and runewright-runs today, the package runewright-ui and the library appkit-user. The data is in PostgreSQL. The web app calls runewright-core to read documents and to draft and test an ontology. It does not use runic yet. The research part has the scripts in prototype and probes. They read the ontology files in examples and load graphs with runic. The package runewright-core, with the command line in runewright-cli, is the product without a user interface.</desc>
+  <desc id="desc">The web app consists of the folder app, the program app.worker that it starts, one package for each feature, which are runewright-projects, runewright-documents, runewright-models and runewright-runs today, the package runewright-ui and the library appkit-user. The data is in PostgreSQL. The web app calls runewright-core to read documents and to draft and test an ontology. It does not use runic yet. The research part has the scripts in prototype and probes. They read the ontology files in examples and load graphs with runic. The package runewright-core, with the command line in runewright-cli, is the product without a user interface.</desc>
   <style>
     .bg { fill: url(#paper); stroke: #e3e6ee; }
     .zone { fill: #ffffff; fill-opacity: .55; stroke: #d5d9e4; stroke-dasharray: 2 4; }
@@ -78,7 +78,7 @@
   <path class="line" d="M128 116 V158" marker-end="url(#tip)"/>
   <path class="line" d="M376 116 V158" marker-end="url(#tip)"/>
   <rect class="box" x="40" y="158" width="424" height="56" rx="9" filter="url(#lift)"/>
-  <text x="252" y="182" class="title" text-anchor="middle">runewright-projects, -documents, -runs</text>
+  <text x="252" y="182" class="title" text-anchor="middle">runewright-projects, -documents, -models, -runs</text>
   <text x="252" y="201" text-anchor="middle">one package for each feature</text>
   <path class="line" d="M140 214 V256" marker-end="url(#tip)"/>
   <path class="line" d="M364 214 V256" marker-end="url(#tip)"/>

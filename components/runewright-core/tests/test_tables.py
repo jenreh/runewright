@@ -15,6 +15,7 @@ def test_tables_with_the_same_header_are_joined() -> None:
     )
 
     assert [type(b).__name__ for b in blocks] == ["Table", "Paragraph", "Table"]
+    assert isinstance(blocks[0], Table)
     assert blocks[0].rows == [header, ["P-1", "R-1"], ["P-2", "R-2"]]
 
 

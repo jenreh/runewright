@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import yaml
-from llm import SPENT, TEXT, ask, obj
+from llm import SPENT, TEXT, ask_sure, obj
 from project import LANGUAGE, read
 
 PROFILE = """You prepare the analysis of a set of documents of one customer. You see the questions of the project and the beginning of each document. Describe what kind of documents these are. English prompts will use your words, so write every answer in English. Only alias and the invented table title are in the main language of the documents. Keep each answer short.
@@ -50,7 +50,7 @@ if __name__ == "__main__":
         + "\n\nQuestions:\n"
         + "\n".join("- " + q["text"] for q in project["questions"])
     )
-    out = ask(
+    out = ask_sure(
         PROFILE,
         obj(**dict.fromkeys(KEYS, TEXT)),
         text

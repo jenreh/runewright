@@ -6,14 +6,15 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Collection
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import OntologyFile, load  # noqa: E402
-from consolidate import norm  # noqa: E402
-from llm import SPENT, TEXT, ask_all, many, obj, one_of  # noqa: E402
-from project import fill, read, settings, spoken  # noqa: E402
-from propose import flat, held_out  # noqa: E402
+from compile_ontology import OntologyFile, load
+from consolidate import norm
+from llm import SPENT, TEXT, ask_all, ask_every, many, obj, one_of
+from project import fill, read, settings, spoken
+from propose import flat, held_out
 
 SUBJECT = """You see the repeated page headers and footers and the beginning of a {document}. Answer with the {subject} that the {short} describes.
 name: the shortest exact {subject} name. aliases: other names, abbreviations and general words that this {short} uses for the same {subject}, e.g. '{alias}'."""
@@ -103,7 +104,7 @@ def many_things(records: list[dict]) -> set[str]:
     return {d for d, names in seen.items() if len(names) > 5}
 
 
-def turned(e: dict, several: set[str]) -> list[list[str]] | None:
+def turned(e: dict, several: Collection[str]) -> list[list[str]] | None:
     """The rows of a table with one model in each column, or None. A table with one model in each row is turned first. The first two cells of a row are the property and its unit."""
     if e["document"] not in several:
         return None
@@ -144,7 +145,7 @@ def turned(e: dict, several: set[str]) -> list[list[str]] | None:
     return rows
 
 
-def only_numbers(e: dict, several: set[str]) -> bool:
+def only_numbers(e: dict, several: Collection[str]) -> bool:
     """A field of numbers, e.g. the capacity for every pair of temperatures. It stays a passage for the text search and is not read into the graph."""
     if (
         e["kind"] != "table"
@@ -177,7 +178,7 @@ def subjects(records: list[dict], project: dict) -> dict[str, dict]:
     found = dict(
         zip(
             docs,
-            ask_all(
+            ask_every(
                 [
                     (
                         fill(SUBJECT, project),
@@ -219,7 +220,7 @@ def jobs_for(
     run: int,
     project: dict,
     *,
-    several: set[str] = frozenset(),
+    several: Collection[str] = frozenset(),
 ) -> list[tuple]:
     out = []
     one = next(line for line in PROSE.splitlines() if "describes the" in line)
@@ -277,7 +278,7 @@ def jobs_for(
                         project,
                         **words,
                     ),
-                    o.schema(),
+                    o.answer_schema(),
                     head + e["text"],
                     run,
                 )
@@ -534,7 +535,9 @@ def read_fixed_names(
     whole: tuple[str, str],
 ) -> None:
     """Code finds names with a fixed form, e.g. norm numbers inside a value. They belong to the value in this row, else to the whole table."""
-    for t in (t for t in o.usable() if t.pattern):
+    for t in o.usable():
+        if not t.pattern:
+            continue
         for i, r in enumerate(rows):
             quote = " | ".join(x for x in r if x)
             bearer = made[i] if i in made and allowed(o, made[i][1], t.name) else whole
@@ -650,7 +653,7 @@ def read_tables(
                         continue
                     name = f"{rows[0][first]} {name}"
                 if (
-                    r[first] in twice and r[second]
+                    second is not None and r[first] in twice and r[second]
                 ):  # the name alone is not unique, e.g. one LED with several states
                     name = f"{name}: {r[second]}"
                 name = found.thing(
@@ -692,7 +695,7 @@ def read_tables(
                             rows[0][j][:80] if i and c["use"] == holder else ""
                         )  # an amount needs its column header, else nobody knows what it stands for
                         part = (
-                            found.thing(f"{head}: {r[j]}", holder, quote, value=r[j])
+                            found.thing(f"{head}: {r[j]}", c["use"], quote, value=r[j])
                             if head
                             else found.thing(r[j], c["use"], quote)
                         )
@@ -716,14 +719,18 @@ def vote(maps: list[dict | None]) -> dict | None:
 
     def key(m: dict) -> str:
         return json.dumps(
-            [m["layout"], m["row_type"], [c["use"] for c in m["columns"]]]
+            [
+                m["layout"],
+                m["row_type"],
+                [c["use"] for c in m["columns"]],
+            ]
         )
 
-    maps = [m for m in maps if m]
-    count = Counter(key(m) for m in maps)
+    read_well = [m for m in maps if m]
+    count = Counter(key(m) for m in read_well)
     return (
-        max(maps, key=lambda m: (count[key(m)], m["layout"] != "skip"))
-        if maps
+        max(read_well, key=lambda m: (count[key(m)], m["layout"] != "skip"))
+        if read_well
         else None
     )
 

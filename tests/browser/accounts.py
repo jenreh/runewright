@@ -1,4 +1,4 @@
-"""Create the accounts for the browser tests in an empty database.
+"""Create the accounts and a model for the browser tests in an empty database.
 
 The tests start this in its own process, which has the settings of the test app.
 """
@@ -8,8 +8,13 @@ import sys
 
 from appkit_auth.users import UserCreate
 from appkit_auth.wiring import get_user_service
+from runewright_models import ModelService
+
+from tests.support.runs import OWN
 
 from app import configuration  # noqa: F401
+
+ADMINISTRATOR = "Ada"
 
 
 async def create(password: str, *names: str) -> None:
@@ -20,8 +25,10 @@ async def create(password: str, *names: str) -> None:
                 email=f"{name.lower()}@example.test",
                 password=password,
                 is_verified=True,
+                is_admin=name == ADMINISTRATOR,
             )
         )
+    await ModelService().save(OWN)
 
 
 if __name__ == "__main__":

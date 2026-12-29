@@ -31,7 +31,7 @@ def test_every_page_links_the_favicon() -> None:
     assert any('rel:"icon"' in link and f'href:"{href}"' in link for link in links)
 
 
-@pytest.mark.parametrize("route", ["/design", "/profile"])
+@pytest.mark.parametrize("route", ["/design", "/profile", "/admin/models"])
 def test_a_page_needs_a_session(route: str) -> None:
     assert not is_public_route(route)
 

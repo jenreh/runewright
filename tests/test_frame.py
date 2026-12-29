@@ -3,14 +3,15 @@
 import re
 
 import pytest
+import reflex as rx
 from runewright_ui.texts import text
 
 from app.components.frame import app_frame, project_frame, unbuilt_view
 from app.navigation import Tab
 
 PLAIN = str(app_frame("the content"))
-PROJECT = str(project_frame(Tab.ONTOLOGY)("the content"))
-SHARE = str(project_frame(Tab.SHARE)("the content"))
+PROJECT = str(project_frame(Tab.ONTOLOGY)(rx.text("the content")))
+SHARE = str(project_frame(Tab.SHARE)(rx.text("the content")))
 TABS = [tab for tab in Tab if tab is not Tab.SHARE]
 
 
@@ -18,8 +19,10 @@ TABS = [tab for tab in Tab if tab is not Tab.SHARE]
 def test_every_frame_has_the_way_home_and_the_account(frame: str) -> None:
     assert "the content" in frame
     assert text("frame.home") in frame
-    for part in ('"/projects"', '"/profile"', '"/admin/users"', "toggleColorMode"):
+    for part in ('"/projects"', '"/profile"', "toggleColorMode"):
         assert part in frame
+    assert '"/admin/users"' in frame
+    assert '"/admin/models"' in frame
     assert "login_state.logout" in frame
 
 
@@ -63,7 +66,7 @@ def test_an_open_page_says_again_and_again_that_the_person_is_here() -> None:
     assert PROJECT.count("frame_state.refresh") == 1
     assert "frame_state.refresh" not in PLAIN
 
-    libraries = project_frame(Tab.ONTOLOGY)("")._get_all_imports()
+    libraries = project_frame(Tab.ONTOLOGY)(rx.fragment())._get_all_imports()
     assert any(library.endswith("timer.js") for library in libraries)
 
 
@@ -75,7 +78,7 @@ def test_the_dock_is_only_in_a_project() -> None:
 
 def test_the_page_runs_only_needs_the_dock_for_another_run() -> None:
     """The page has all buttons itself, see the board of this page."""
-    runs = str(project_frame(Tab.RUNS)("the content"))
+    runs = str(project_frame(Tab.RUNS)(rx.text("the content")))
 
     assert "shows_other_run" in runs
     assert "shows_other_run" not in PROJECT

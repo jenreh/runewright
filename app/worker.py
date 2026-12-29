@@ -12,6 +12,7 @@ from typing import Final
 from uuid import uuid4
 
 from appkit_commons.configuration.logging import init_logging
+from runewright_models import ModelService
 from runewright_runs.backend.connection import Models
 from runewright_runs.backend.jobs import Connection, Jobs
 from runewright_runs.backend.queue import RunQueue
@@ -44,7 +45,7 @@ async def main(models: Connection | None = None) -> None:
     jobs = Jobs(
         queue,
         ProjectDocuments(),
-        models or Models(settings),
+        models or Models(ModelService(local_hosts=settings.local_hosts), settings),
         at_once=settings.passages_at_once,
     )
     worker = RunWorker(queue, jobs, f"{os.getpid()}-{uuid4().hex[:8]}")

@@ -7,6 +7,7 @@ from typing import Final
 
 from appkit_commons.database.session import get_asyncdb_session
 from runewright.ontology import Ontology
+from runewright_models import LanguageModel, ModelService, model_label
 from runewright_projects import Role, Sessions, require_role
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,7 +53,7 @@ class RunService:
         sources: Sources,
         *,
         names: Names,
-        models: Mapping[str, str],
+        models: ModelService,
         cost_limit: float,
         session: Sessions = get_asyncdb_session,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -62,15 +63,14 @@ class RunService:
         Args:
             sources: The documents of the projects.
             names: Returns the names of people for their ids.
-            models: The name of the model for each profile. An empty name means that
-                nobody has set one.
+            models: The models that an administrator has set up.
             cost_limit: The limit of a new run in dollars.
             session: Opens a session of the database.
             clock: Returns the time.
         """
         self._sources = sources
         self._names = names
-        self._models = dict(models)
+        self._models = models
         self._cost_limit = cost_limit
         self._session = session
         self._clock = clock
@@ -107,16 +107,21 @@ class RunService:
 
     async def options(self, user_id: int, slug: str) -> Options:
         """Return what a person can choose for a new run. Only for editors."""
+        models = await self._offered(user_id, slug)
+        keys = [each.key for each in models]
         async with self._session() as session:
             project, _ = await require_role(session, user_id, slug, Role.EDITOR)
             drafted = await run_repo.find_last_drafted(session, project.id)
+            last = await run_repo.find_by_project(session, project.id, 1)
+            used = [run.model for run in last if run.model in keys]
             return Options(
                 sources=list(await self._sources.find(session, project.id)),
                 characters=dict(
                     await self._sources.count_characters(session, project.id)
                 ),
                 questions=project.questions,
-                model=self._models[project.profile],
+                models=models,
+                model=next(iter([*used, *keys]), ""),
                 version=drafted.version if drafted else "",
                 ontology=drafted.ontology if drafted else None,
                 is_busy=await run_repo.find_active(session, project.id) is not None,
@@ -136,13 +141,15 @@ class RunService:
 
     async def start(self, user_id: int, slug: str, new: NewRun) -> int:
         """Write a run into the table for the workers. Only for editors."""
+        models = await self._offered(user_id, slug)
         async with self._session() as session:
             project, _ = await require_role(session, user_id, slug, Role.EDITOR)
             if await run_repo.find_active(session, project.id):
                 raise RunRefusedError(Refusal.ALREADY_RUNS)
-            model = self._models[project.profile]
-            if not model:
+            if not models:
                 raise RunRefusedError(Refusal.NO_MODEL)
+            if new.model not in {each.key for each in models}:
+                raise RunRefusedError(Refusal.MODEL_GONE)
             documents = [
                 each.id
                 for each in await self._sources.find(session, project.id)
@@ -157,7 +164,7 @@ class RunService:
                 documents=documents,
                 passes=new.passes,
                 goal=new.goal,
-                model=model,
+                model=new.model,
                 cost_limit=self._cost_limit,
             )
             if new.kind == RunKind.READ:
@@ -195,15 +202,30 @@ class RunService:
             self._let_wait(run)
 
     async def end(self, user_id: int, slug: str, run_id: int) -> None:
-        """Stop a run for good and keep what it has found. Only for editors."""
+        """Stop a run for good and keep what it has found. Only for editors.
+
+        A worker ends its run after the open passages. The run ends at once if it has
+        no worker any more, or if it waits for these passages already.
+        """
         async with self._session() as session:
             run = await _change(session, user_id, slug, run_id)
             run.halted_by = user_id
-            if run.status == RunStatus.RUNNING:
+            is_held = run.status == RunStatus.RUNNING
+            if is_held and not (run.wish or self._is_left_alone(run)):
                 run.wish = Wish.END
                 return
             run.status, run.ended_at = RunStatus.ENDED, self._clock()
+            run.worker = run.wish = ""
             await measure_run(session, run)
+
+    async def delete(self, user_id: int, slug: str, run_id: int) -> None:
+        """Delete a run that has ended, with all that it found. Only for editors."""
+        async with self._session() as session:
+            project, _ = await require_role(session, user_id, slug, Role.EDITOR)
+            run = await _find(session, project.id, run_id, lock=True)
+            if run.ended_at is None:
+                raise RunRefusedError(Refusal.TOO_LATE)
+            await run_repo.delete_by_id(session, run.id)
 
     async def set_limit(
         self, user_id: int, slug: str, run_id: int, cost_limit: float
@@ -225,21 +247,28 @@ class RunService:
         await reading_repo.delete_by_document(session, document_id)
         await run_repo.forget_document(session, document_id)
 
+    async def _offered(self, user_id: int, slug: str) -> list[LanguageModel]:
+        """Return the models that the project can use. Only for editors."""
+        async with self._session() as session:
+            project, _ = await require_role(session, user_id, slug, Role.EDITOR)
+        return await self._models.offered(project.profile)
+
     def _let_wait(self, run: RunEntity) -> None:
         run.status, run.halted_by = RunStatus.WAITING, None
         run.reason, run.problem, run.seen_at = "", "", self._clock()
 
+    def _is_left_alone(self, run: RunEntity) -> bool:
+        """Whether no worker has taken or reported a run for a while."""
+        since = _with_zone(run.seen_at or run.created)
+        is_working = run.status in {RunStatus.WAITING, RunStatus.RUNNING}
+        return is_working and self._clock() - since > _LEFT_ALONE_AFTER
+
     async def _show(self, rows: Iterable[RunEntity]) -> list[Run]:
-        now = self._clock()
         rows = list(rows)
         names = await self._names(
             {id_ for row in rows for id_ in (row.started_by, row.halted_by) if id_}
         )
-
-        def is_left_alone(row: RunEntity) -> bool:
-            since = _with_zone(row.seen_at or row.created)
-            is_working = row.status in {RunStatus.WAITING, RunStatus.RUNNING}
-            return is_working and now - since > _LEFT_ALONE_AFTER
+        titles = await self._models.titles() if rows else {}
 
         def shown(row: RunEntity) -> Run:
             values = row.to_dict() | {
@@ -247,7 +276,8 @@ class RunService:
                 "ended_at": _with_zone(row.ended_at) if row.ended_at else None,
                 "started_by": names.get(row.started_by, ""),
                 "halted_by": names.get(row.halted_by or 0, ""),
-                "is_left_alone": is_left_alone(row),
+                "is_left_alone": self._is_left_alone(row),
+                "model": titles.get(row.model) or model_label(row.model),
             }
             return Run.model_validate(values)
 

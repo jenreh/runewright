@@ -8,14 +8,15 @@ import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import RESERVED, OntologyFile  # noqa: E402
-from consolidate import ASSIGN, PLAN, PLAN_SCHEMA, line, load_kinds, norm, score  # noqa: E402
-from llm import SPENT, TEXT, ask, ask_all, many, obj, one_of  # noqa: E402
-from project import fill, settings  # noqa: E402
+from compile_ontology import RESERVED, OntologyFile
+from consolidate import ASSIGN, PLAN, PLAN_SCHEMA, line, load_kinds, norm, score
+from llm import SPENT, TEXT, ask_all, ask_sure, many, obj, one_of
+from project import fill, settings
 
 FIX = (
     PLAN
@@ -315,7 +316,7 @@ if __name__ == "__main__":
         ),
     )
 
-    types = []
+    types: list[dict[str, Any]] = []
     for i, (t, a) in enumerate(zip(plan["types"], attrs, strict=False), 1):
         props = {
             x["name"]: x
@@ -373,8 +374,8 @@ if __name__ == "__main__":
     for attempt in range(
         4
     ):  # code checks the answer and returns the error text to the model
-        out = ask(RELS, schema, base + error, attempt)
-        rels = [
+        out = ask_sure(RELS, schema, base + error, attempt)
+        rels: list[dict[str, Any]] = [
             {
                 "id": f"r{i:02}",
                 "name": r["name"],

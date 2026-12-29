@@ -1,0 +1,33 @@
+# Type checking with the reflex-ty plugin:
+#   uvx --from ty-extended==0.92.0 tyx check --config-file tyx.toml \
+#     --ty .venv.mac/bin/ty --python .venv.mac app components/*/src
+# Separate from [tool.ty] in pyproject.toml for two reasons: ty-extended crashes
+# on [[tool.ty.overrides]] once a plugin is on, and plain ty rejects [plugins].
+
+[environment]
+python-version = "3.14"
+# Without the source folders, the plugin does not see that a state inherits from
+# a state in another module.
+root = [
+    "components/runewright-cli/src",
+    "components/runewright-core/src",
+    "components/runewright-documents/src",
+    "components/runewright-models/src",
+    "components/runewright-projects/src",
+    "components/runewright-runs/src",
+    "components/runewright-ui/src",
+    ".",
+]
+
+[src]
+exclude = [".venv.*", ".web", ".states", "**/__pycache__", "alembic/versions"]
+
+[rules]
+import-not-found = "warn"
+
+[analysis]
+allowed-unresolved-imports = ["docling.**", "docling_core.**"]
+
+[plugins]
+enabled = true
+auto-discover = true

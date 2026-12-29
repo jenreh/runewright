@@ -4,6 +4,9 @@ from typing import Any, Final
 
 import appkit_mantine as mn
 import reflex as rx
+from appkit_user.authentication.components.components import requires_admin
+from reflex_components_core.react_router import link
+from runewright_models import MODELS_PAGE
 from runewright_ui import kit
 from runewright_ui.texts import text
 
@@ -70,6 +73,30 @@ def _documents() -> rx.Component:
     )
 
 
+def _model() -> rx.Component:
+    """The models that the project can use, and who gets the text."""
+    return rx.cond(
+        _OFFER.models,
+        _section(
+            text("start.model"),
+            mn.select(
+                data=_OFFER.models,
+                value=NewRunState.model,
+                on_change=NewRunState.choose_model,
+                allow_deselect=False,
+                w=320,
+                custom_attrs={"aria-label": text("start.model")},
+            ),
+            rx.el.small(_OFFER.receiver),
+        ),
+        _section(
+            text("start.model"),
+            rx.el.p(text("start.no_models")),
+            requires_admin(link(text("start.add_model"), to=MODELS_PAGE)),
+        ),
+    )
+
+
 def _settings() -> rx.Component:
     passes = [
         {"value": "1", "label": text("start.pass.one")},
@@ -91,7 +118,7 @@ def _settings() -> rx.Component:
                 ),
             ),
         ),
-        _section(text("start.model"), rx.el.p(_OFFER.model)),
+        _model(),
         class_name="rw-new-run-settings",
     )
 

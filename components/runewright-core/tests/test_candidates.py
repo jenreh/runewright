@@ -7,8 +7,10 @@ from runewright.proposing.candidates import (
 )
 from runewright.proposing.domain import (
     Column,
+    Layout,
     Link,
     PassageAnswer,
+    Role,
     TableMapping,
     Thing,
 )
@@ -56,13 +58,13 @@ def test_kinds_are_counted_by_documents() -> None:
     assert kinds["pump"].examples[0] == "P-1"
 
 
-def _mapping(layout: str, *columns: Column, kind: str = "pump") -> TableMapping:
+def _mapping(layout: Layout, *columns: Column, kind: str = "pump") -> TableMapping:
     return TableMapping(
         record="t1", document="d1", layout=layout, kind=kind, columns=list(columns)
     )
 
 
-def _column(label: str, role: str, target_kind: str = "") -> Column:
+def _column(label: str, role: Role, target_kind: str = "") -> Column:
     return Column(
         label=label,
         name=label.lower().replace(" ", "_"),

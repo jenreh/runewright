@@ -54,17 +54,21 @@ def parsed(run: Path) -> list[content.ParsedDocument]:
             for line in (run / "evidence.jsonl").read_text().splitlines()
         )
     }
-    return [
-        content.ParsedDocument(
-            source=s,
-            title=s,
-            language=max(parts)[1]
-            if len({p[0] for p in parts}) == len(parts)
-            else parts[0][1],
-            blocks=sorted((b for p in parts for b in p[2]), key=lambda b: order[b.key]),
+    documents = []
+    for s, parts in by_source.items():
+        # On its own line, so ty does not take the type of the key from the field.
+        blocks = sorted((b for p in parts for b in p[2]), key=lambda b: order[b.key])
+        documents.append(
+            content.ParsedDocument(
+                source=s,
+                title=s,
+                language=max(parts)[1]
+                if len({p[0] for p in parts}) == len(parts)
+                else parts[0][1],
+                blocks=blocks,
+            )
         )
-        for s, parts in by_source.items()
-    ]
+    return documents
 
 
 def build(run: Path, ontology: Path) -> tuple[ModuleType, ModuleType, Any, list]:

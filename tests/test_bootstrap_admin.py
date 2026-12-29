@@ -57,6 +57,7 @@ async def test_bootstrap_uses_local_values_for_missing_secrets(
     monkeypatch.setattr(bootstrap_admin, "get_asyncdb_session", open_session)
 
     assert await bootstrap_admin.bootstrap_admin()
+    assert session.admin is not None
     assert session.admin.email == (
         "local@example.test"
         if missing in ("run-admin-email", "both")

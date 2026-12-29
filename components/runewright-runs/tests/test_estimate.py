@@ -1,10 +1,11 @@
 """What a new run costs, before it starts."""
 
 import pytest
+from runewright_models import LanguageModel
 from runewright_runs.backend.estimate import estimate
 from runewright_runs.backend.models import NewRun, Options, RunKind, Source
 
-from tests.support.runs import ONTOLOGY
+from tests.support.runs import GATEWAY, HAIKU, ONTOLOGY, OWN, SHOWN_HAIKU, SHOWN_OWN
 
 DOCUMENTS = [
     Source(id=1, name="manual.pdf", passages=60, tables=4),
@@ -13,12 +14,15 @@ DOCUMENTS = [
 ]
 
 
+SHOWN_GATEWAY = LanguageModel(id=3, spec=GATEWAY.spec, title="Gateway")
+
+
 def _options(**values: object) -> Options:
     known = {
         "sources": DOCUMENTS,
         "characters": {1: 64_000, 2: 4_000},
         "questions": [],
-        "model": "anthropic:claude-haiku-5-5",
+        "models": [SHOWN_HAIKU, SHOWN_OWN, SHOWN_GATEWAY],
         "version": "0.1.0",
         "ontology": ONTOLOGY,
         "cost_limit": 5,
@@ -27,7 +31,8 @@ def _options(**values: object) -> Options:
 
 
 def _new(kind: RunKind = RunKind.READ, **values: object) -> NewRun:
-    return NewRun.model_validate({"kind": kind, "documents": [1, 2]} | values)
+    known = {"kind": kind, "documents": [1, 2], "model": HAIKU.spec.key}
+    return NewRun.model_validate(known | values)
 
 
 def test_only_the_chosen_documents_count() -> None:
@@ -82,6 +87,14 @@ def test_a_draft_also_pays_for_the_types() -> None:
     assert both.cost > table.cost
 
 
-@pytest.mark.parametrize("model", ["", "gemma3:12b@http://127.0.0.1:8000/v1"])
-def test_a_model_of_your_own_is_free(model) -> None:
-    assert estimate(_options(model=model), _new()).cost == 0
+def test_a_model_of_your_own_is_free() -> None:
+    assert estimate(_options(), _new(model=OWN.spec.key)).cost == 0
+
+
+def test_a_price_that_was_set_counts() -> None:
+    """The gateway takes ten times the list price of Haiku, for both kinds of runs."""
+    for kind in RunKind:
+        listed = estimate(_options(), _new(kind)).cost
+        ours = estimate(_options(), _new(kind, model=GATEWAY.spec.key)).cost
+
+        assert ours == pytest.approx(10 * listed)

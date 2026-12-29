@@ -24,6 +24,8 @@ from fastapi import FastAPI
 from runewright_documents import DocumentFiles, DocumentService, document_repo
 from runewright_documents.api import router as documents_router
 from runewright_documents.pages import create_documents_page
+from runewright_models import ModelService
+from runewright_models.pages import create_models_page
 from runewright_projects import ProjectService
 from runewright_projects.pages import create_projects_page
 from runewright_runs import RunService
@@ -57,6 +59,7 @@ authenticated_page(
     on_load=rx.redirect("/projects"),  # ty: ignore[invalid-argument-type]
 )(rx.fragment)
 create_projects_page(app_frame)
+create_models_page(app_frame)
 create_documents_page(
     project_frame(Tab.DOCUMENTS),
     on_load=LOADS,
@@ -70,11 +73,12 @@ def _initialize_services() -> None:
     """Register the services in the order in which they need each other."""
     settings = configure().app
     files = DocumentFiles(settings.documents.folder, settings.documents.max_bytes)
-    models = Models(settings.runs)
+    models = ModelService(local_hosts=settings.runs.local_hosts)
+    answers = Models(models, settings.runs)
 
     def delete_files(project_id: int) -> None:
         files.delete_project(project_id)
-        models.delete_project(project_id)
+        answers.delete_project(project_id)
 
     projects = ProjectService(
         before_delete=delete_files,
@@ -83,7 +87,7 @@ def _initialize_services() -> None:
     runs = RunService(
         ProjectDocuments(),
         names=projects.names,
-        models=models.names,
+        models=models,
         cost_limit=settings.runs.cost_limit,
     )
     documents = DocumentService(
@@ -91,7 +95,7 @@ def _initialize_services() -> None:
         max_files=settings.documents.max_files,
         before_delete=runs.forget_document,
     )
-    for service in (projects, runs, documents):
+    for service in (projects, models, runs, documents):
         service_registry().register(service)
 
 

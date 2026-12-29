@@ -12,11 +12,10 @@ from runewright_runs.backend.models import (
     RunStatus,
     Source,
 )
+from runewright_runs.backend.repository import reading_repo
 
 from tests.support.projects import EDITOR, OWNER, READER, STRANGER
-
-TYPES = NewRun(kind=RunKind.TYPES, documents=[1, 2])
-READ = NewRun(kind=RunKind.READ, documents=[1, 2])
+from tests.support.runs import HAIKU, OWN, READ, TYPES
 
 
 async def test_an_editor_starts_a_run_and_everybody_sees_it(runs, slug) -> None:
@@ -106,28 +105,85 @@ async def test_reading_needs_a_version(runs, slug) -> None:
 async def test_a_run_needs_a_document_with_text(runs, slug) -> None:
     """Document 3 is a picture, and document 9 belongs to nobody here."""
     for id_ in (3, 9):
-        new = NewRun(kind=RunKind.TYPES, documents=[id_])
+        new = TYPES.model_copy(update={"documents": [id_]})
         assert await _refusal(runs.start(EDITOR, slug, new)) == Refusal.NO_DOCUMENTS
 
 
 async def test_no_model_reads_the_rows_of_a_table(runs, slug, documents) -> None:
     """A draft looks at the columns of a table, but a reading would have nothing."""
     documents.listed.append(Source(id=4, name="parts.csv", tables=1))
-    new = NewRun(kind=RunKind.READ, documents=[4])
+    new = READ.model_copy(update={"documents": [4]})
 
     assert await _refusal(runs.start(EDITOR, slug, new)) == Refusal.NO_DOCUMENTS
     await runs.start(EDITOR, slug, new.model_copy(update={"kind": RunKind.TYPES}))
 
 
-async def test_a_run_needs_a_model(runs, slug, monkeypatch) -> None:
-    monkeypatch.setitem(runs._models, "local", "")  # noqa: SLF001
+# ── The model ─────────────────────────────────────────────────────────────
 
+
+async def test_a_run_keeps_the_model_that_was_chosen(
+    runs, projects, new_project, queue
+) -> None:
+    cloud = await projects.create(
+        EDITOR, new_project("Cloud", profile="cloud", customer_agreed=True)
+    )
+    offered = (await runs.options(EDITOR, cloud)).models
+    assert [each.title for each in offered] == ["Haiku 5.5", "Own Gemma"]
+
+    await runs.start(EDITOR, cloud, TYPES.model_copy(update={"model": HAIKU.spec.key}))
+
+    assert (await runs.look(EDITOR, cloud)).run.model == "Haiku 5.5"
+    job = await queue.take("one")
+    assert (job.model, job.profile) == (HAIKU.spec.key, "cloud")
+
+
+async def test_a_local_project_only_gets_models_of_its_own(runs, slug) -> None:
+    offered = (await runs.options(EDITOR, slug)).models
+    assert [each.title for each in offered] == ["Own Gemma"]
+
+    # Somebody can send another choice than the dialog has.
+    new = TYPES.model_copy(update={"model": HAIKU.spec.key})
+    assert await _refusal(runs.start(EDITOR, slug, new)) == Refusal.MODEL_GONE
+
+
+async def test_a_run_needs_a_model(runs, slug, models) -> None:
+    for each in await models.all():
+        await models.delete(each.id)
+
+    assert (await runs.options(EDITOR, slug)).model == ""
     assert await _refusal(runs.start(EDITOR, slug, TYPES)) == Refusal.NO_MODEL
+
+
+async def test_the_dialog_begins_with_the_last_model(
+    runs, models, projects, new_project
+) -> None:
+    cloud = await projects.create(
+        EDITOR, new_project("Cloud", profile="cloud", customer_agreed=True)
+    )
+    assert (await runs.options(EDITOR, cloud)).model == HAIKU.spec.key
+
+    run_id = await runs.start(EDITOR, cloud, TYPES)
+    await runs.end(EDITOR, cloud, run_id)
+    assert (await runs.options(EDITOR, cloud)).model == OWN.spec.key
+
+    [own] = [each for each in await models.all() if not each.receiver]
+    await models.switch(own.id, is_active=False)
+    assert (await runs.options(EDITOR, cloud)).model == HAIKU.spec.key
+
+
+async def test_a_run_still_names_a_model_that_was_deleted(runs, slug, models) -> None:
+    await runs.start(EDITOR, slug, TYPES)
+    assert (await runs.look(READER, slug)).run.model == "Own Gemma"
+
+    for each in await models.all():
+        await models.delete(each.id)
+
+    assert (await runs.look(READER, slug)).run.model == "gemma3:12b"
 
 
 def test_more_than_two_passes_are_refused() -> None:
     with pytest.raises(ValidationError):
-        NewRun(kind=RunKind.READ, documents=[1], passes=3)
+        NewRun(kind=RunKind.READ, documents=[1], model="any", passes=3)
 
 
 async def test_a_waiting_run_is_paused_at_once(runs, slug, worker) -> None:
@@ -182,6 +238,98 @@ async def test_stopping_keeps_and_measures_what_was_read(runs, slug, worker) -> 
     await runs.start(EDITOR, slug, READ)
 
 
+@pytest.fixture
+async def taken(runs, slug, queue, clock) -> int:
+    """A run that a worker has just taken."""
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    # The table writes its own time, so the clock of the test starts later.
+    clock.time = (await runs.look(READER, slug)).run.created
+    await queue.take("one")
+    return run_id
+
+
+async def test_a_run_with_a_worker_stops_after_the_open_passages(
+    runs, slug, taken
+) -> None:
+    await runs.end(EDITOR, slug, taken)
+
+    run = (await runs.look(READER, slug)).run
+    assert (run.status, run.wish) == (RunStatus.RUNNING, "end")
+
+
+async def test_a_run_of_a_stopped_worker_ends_at_once(runs, slug, taken, clock) -> None:
+    clock.forward(60)
+
+    await runs.end(EDITOR, slug, taken)
+
+    run = (await runs.look(READER, slug)).run
+    assert (run.status, run.wish, bool(run.ended_at)) == (RunStatus.ENDED, "", True)
+    await runs.start(EDITOR, slug, TYPES)
+
+
+@pytest.mark.parametrize("change", ["pause", "end"])
+async def test_a_run_that_waits_for_its_passages_can_be_ended_at_once(
+    runs, slug, taken, change
+) -> None:
+    await getattr(runs, change)(EDITOR, slug, taken)
+
+    await runs.end(EDITOR, slug, taken)
+
+    run = (await runs.look(READER, slug)).run
+    assert (run.status, run.wish) == (RunStatus.ENDED, "")
+
+
+async def test_an_old_run_is_deleted_with_what_it_found(
+    runs, slug, worker, database
+) -> None:
+    await runs.start(EDITOR, slug, TYPES)
+    await worker().work()
+    run_id = await runs.start(EDITOR, slug, READ)
+    await worker().work()
+
+    await runs.delete(EDITOR, slug, run_id)
+
+    assert [run.kind for run in await runs.earlier(READER, slug)] == ["types"]
+    async with database() as session:
+        assert not await reading_repo.find_by_run(session, run_id)
+
+
+async def test_an_active_run_is_not_deleted(runs, slug) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+
+    assert await _refusal(runs.delete(EDITOR, slug, run_id)) == Refusal.TOO_LATE
+
+
+async def test_only_an_editor_deletes_a_run_of_the_project(
+    runs, slug, projects, new_project
+) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    await runs.end(EDITOR, slug, run_id)
+    other = await projects.create(EDITOR, new_project("Another one"))
+
+    with pytest.raises(ProjectNotFoundError):
+        await runs.delete(READER, slug, run_id)
+    with pytest.raises(RunNotFoundError):
+        await runs.delete(EDITOR, other, run_id)
+
+    assert await runs.earlier(READER, slug)
+
+
+async def test_a_deleted_draft_does_not_give_its_number_away(
+    runs, slug, worker
+) -> None:
+    first = await runs.start(EDITOR, slug, TYPES)
+    await worker().work()
+    await runs.start(EDITOR, slug, TYPES)
+    await worker().work()
+
+    await runs.delete(EDITOR, slug, first)
+    await runs.start(EDITOR, slug, TYPES)
+    await worker().work()
+
+    assert (await runs.look(READER, slug)).run.version == "0.3.0"
+
+
 async def test_the_last_finished_run_is_the_one_to_compare(runs, slug, worker) -> None:
     await runs.start(EDITOR, slug, TYPES)
     await worker().work()
@@ -205,7 +353,7 @@ async def test_the_options_of_a_new_run(runs, slug, worker) -> None:
         "list.pdf",
         "plan.png",
     ]
-    assert (options.model, options.version) == ("stand-in", "")
+    assert (options.model, options.version) == (OWN.spec.key, "")
 
     await runs.start(EDITOR, slug, TYPES)
     await worker().work()
@@ -241,8 +389,6 @@ async def test_a_run_that_nobody_takes_is_noticed(runs, slug, clock, queue) -> N
 async def test_a_deleted_document_takes_its_readings_along(
     runs, slug, worker, database
 ) -> None:
-    from runewright_runs.backend.repository import reading_repo  # noqa: PLC0415
-
     await runs.start(EDITOR, slug, TYPES)
     await worker().work()
     run_id = await runs.start(EDITOR, slug, READ)

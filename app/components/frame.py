@@ -8,6 +8,7 @@ import reflex as rx
 from appkit_user.authentication.components.components import requires_admin
 from appkit_user.authentication.states import LoginState, UserSession
 from reflex_components_core.react_router import link
+from runewright_models import MODELS_PAGE
 from runewright_projects import Project, Role
 from runewright_runs.components.dock import project_dock
 from runewright_runs.state.runs_state import RunsState
@@ -196,7 +197,12 @@ def _account() -> rx.Component:
                     text("frame.users"),
                     left_section=rx.icon("users", size=16),
                     on_click=rx.redirect("/admin/users"),
-                )
+                ),
+                mn.menu.item(
+                    text("frame.models"),
+                    left_section=rx.icon("cpu", size=16),
+                    on_click=rx.redirect(MODELS_PAGE),
+                ),
             ),
             mn.menu.item(
                 text("colormode.toggle"),

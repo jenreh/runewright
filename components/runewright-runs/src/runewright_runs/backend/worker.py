@@ -86,13 +86,18 @@ class RunWorker:
             return job.seconds + time.monotonic() - started
 
         is_done = asyncio.Event()
-        reports = asyncio.create_task(self._report(job, control, seconds, is_done))
+        work = asyncio.create_task(self._carry_out(job, control))
+        reports = asyncio.create_task(
+            self._report(job, control, seconds, is_done, work)
+        )
         try:
-            end = await self._carry_out(job, control)
+            await asyncio.wait([work])
         finally:
+            work.cancel()  # Only does something if the worker itself is cancelled.
             self._control = None
             is_done.set()
             await reports
+        end = End() if work.cancelled() else work.result()
         try:
             await self._queue.close(
                 job.id,
@@ -133,6 +138,7 @@ class RunWorker:
         control: Control,
         seconds: Callable[[], float],
         is_done: asyncio.Event,
+        work: asyncio.Task[End],
     ) -> None:
         """Say that the worker is still there, and take over what a person wants."""
         while not await _is_set_within(is_done, self._report_seconds):
@@ -142,6 +148,8 @@ class RunWorker:
                 )
             except RunLostError:
                 control.stop(Halt.LOST)
+                # No answer can be stored any more, so none is worth the wait.
+                work.cancel()
                 return
             except Exception as error:  # noqa: BLE001 - the next report can work again
                 logger.warning("Run %d: no report: %s", job.id, _where(error))

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from runewright.reading import read_documents
+from runewright.reading import PdfLibrary, read_documents
 
 from tests.support.drawings import _grid, _page, floor_plan, mechanical
 
@@ -15,7 +15,7 @@ def library(request: pytest.FixtureRequest) -> str:
     return request.param
 
 
-def _records(path: Path, library: str, **more) -> dict[str, list]:
+def _records(path: Path, library: PdfLibrary, **more) -> dict[str, list]:
     found: dict[str, list] = {}
     for record in read_documents([path], pdf_library=library, **more).records:
         found.setdefault(record.kind, []).append(record)
@@ -23,7 +23,7 @@ def _records(path: Path, library: str, **more) -> dict[str, list]:
 
 
 def test_the_title_block_is_read_into_fixed_fields(
-    tmp_path: Path, library: str
+    tmp_path: Path, library: PdfLibrary
 ) -> None:
     found = _records(mechanical(tmp_path / "pump.pdf"), library)
 
@@ -41,7 +41,7 @@ def test_the_title_block_is_read_into_fixed_fields(
 
 @pytest.mark.parametrize("bottom_up", [False, True])
 def test_a_parts_list_is_a_table_of_the_assembly(
-    tmp_path: Path, library: str, bottom_up: bool
+    tmp_path: Path, library: PdfLibrary, bottom_up: bool
 ) -> None:
     found = _records(mechanical(tmp_path / "pump.pdf", bottom_up=bottom_up), library)
 
@@ -54,7 +54,7 @@ def test_a_parts_list_is_a_table_of_the_assembly(
 
 
 def test_the_rest_of_a_drawing_is_a_note_and_no_prose(
-    tmp_path: Path, library: str
+    tmp_path: Path, library: PdfLibrary
 ) -> None:
     found = _records(mechanical(tmp_path / "pump.pdf"), library)
 
@@ -78,7 +78,7 @@ def _sideways(path: Path, turn: int) -> Path:
 
 @pytest.mark.parametrize("turn", [90, 270])
 def test_a_rotated_sheet_is_read_as_it_is_shown(
-    tmp_path: Path, library: str, turn: int
+    tmp_path: Path, library: PdfLibrary, turn: int
 ) -> None:
     found = _records(_sideways(tmp_path / "pump.pdf", turn), library)
 
@@ -86,7 +86,9 @@ def test_a_rotated_sheet_is_read_as_it_is_shown(
     assert sorted(found["parts_list"][0].data["rows"])[0][:2] == ["1", "Impeller IW-3"]
 
 
-def test_room_labels_give_the_rooms_of_a_storey(tmp_path: Path, library: str) -> None:
+def test_room_labels_give_the_rooms_of_a_storey(
+    tmp_path: Path, library: PdfLibrary
+) -> None:
     found = _records(floor_plan(tmp_path / "plan.pdf"), library)
 
     [rooms] = found["room_label"]
@@ -98,21 +100,23 @@ def test_room_labels_give_the_rooms_of_a_storey(tmp_path: Path, library: str) ->
     assert "3000" in found["note"][0].text
 
 
-def test_a_project_can_give_its_own_room_pattern(tmp_path: Path, library: str) -> None:
+def test_a_project_can_give_its_own_room_pattern(
+    tmp_path: Path, library: PdfLibrary
+) -> None:
     plan = floor_plan(tmp_path / "plan.pdf")
     found = _records(plan, library, room_pattern=r"R-1\d\d")
 
     assert [r[0] for r in found["room_label"][0].data["rows"]] == ["R-105"]
 
 
-def _checked(library: str, path: Path, *others: Path) -> tuple[str, dict]:
+def _checked(library: PdfLibrary, path: Path, *others: Path) -> tuple[str, dict]:
     records = read_documents([path, *others], pdf_library=library).records
     [block] = [r for r in records if r.kind == "title_block"]
     return block.checked, block.data["fields"]
 
 
 def test_a_value_without_a_second_source_stays_open(
-    tmp_path: Path, library: str
+    tmp_path: Path, library: PdfLibrary
 ) -> None:
     state, fields = _checked(library, mechanical(tmp_path / "pump.pdf"))
 
@@ -120,7 +124,7 @@ def test_a_value_without_a_second_source_stays_open(
     assert fields["drawing_number"]["state"] == "open"
 
 
-def test_the_file_name_is_a_second_source(tmp_path: Path, library: str) -> None:
+def test_the_file_name_is_a_second_source(tmp_path: Path, library: PdfLibrary) -> None:
     state, fields = _checked(library, mechanical(tmp_path / "M-1001_rev_C.pdf"))
 
     assert fields["drawing_number"]["state"] == "confirmed"
@@ -133,7 +137,7 @@ def test_the_file_name_is_a_second_source(tmp_path: Path, library: str) -> None:
     assert state == "conflict"
 
 
-def test_a_drawing_list_is_a_second_source(tmp_path: Path, library: str) -> None:
+def test_a_drawing_list_is_a_second_source(tmp_path: Path, library: PdfLibrary) -> None:
     listed = tmp_path / "drawing-list.csv"
     listed.write_text(
         "Drawing No;Revision;Title;Scale\nM-1001;B;Pump unit;1:5\n", encoding="utf-8"
@@ -165,7 +169,7 @@ def _ruled(path: Path) -> Path:
 
 
 def test_a_ruled_title_block_has_labels_above_the_values(
-    tmp_path: Path, library: str
+    tmp_path: Path, library: PdfLibrary
 ) -> None:
     found = _records(_ruled(tmp_path / "casing.pdf"), library)
 
@@ -191,7 +195,9 @@ def test_pymupdf_is_not_needed_by_default(
     assert "parts_list" in {r.kind for r in records}
 
 
-def test_a_list_inside_a_drawing_frame_is_found(tmp_path: Path, library: str) -> None:
+def test_a_list_inside_a_drawing_frame_is_found(
+    tmp_path: Path, library: PdfLibrary
+) -> None:
     document = pymupdf.open()
     page = _page(document)
     page.draw_rect((20, 20, 788, 575))

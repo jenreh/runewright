@@ -5,6 +5,7 @@ from typing import Final
 from runewright.base import DomainModel
 from runewright.models import price_of
 from runewright.ontology import Ontology
+from runewright_models import LanguageModel
 
 from runewright_runs.backend.models import NewRun, Options, RunKind
 
@@ -28,16 +29,22 @@ class Estimate(DomainModel):
     passages: int = 0
     documents: int = 0
     cost: float = 0
-    """In dollars. A model on the own computer costs nothing."""
+    """In dollars. A model on the own computer costs nothing without a price."""
 
 
-def _cost_of_reading(options: Options, new: NewRun, passage: int) -> float:
+def _cost(model: LanguageModel, prompt: int, answer: int) -> float:
+    return float(price_of(model.key, prompt, answer, model.spec.price))
+
+
+def _cost_of_reading(
+    model: LanguageModel, ontology: Ontology, passes: int, passage: int
+) -> float:
     """Return what one passage costs. A second pass also gets the first answer."""
-    card = Ontology.model_validate(options.ontology).card()
+    card = ontology.card()
     prompt = passage + round((_READ_TASK + len(card)) / _CHARACTERS_PER_TOKEN)
     return sum(
-        float(price_of(options.model, prompt + earlier * _READ_ANSWER, _READ_ANSWER))
-        for earlier in range(new.passes)
+        _cost(model, prompt + earlier * _READ_ANSWER, _READ_ANSWER)
+        for earlier in range(passes)
     )
 
 
@@ -56,12 +63,12 @@ def estimate(options: Options, new: NewRun) -> Estimate:
         return Estimate()
     characters = sum(options.characters.get(source.id, 0) for source in chosen)
     passage = round(characters / passages / _CHARACTERS_PER_TOKEN)
+    model = options.find_model(new.model)
     cost = 0.0
-    if new.kind == RunKind.TYPES:
-        each = price_of(options.model, passage + _NOTICE_TASK, _NOTICE_ANSWER)
-        cost = float(
-            passages * each + price_of(options.model, _DRAFT_TEXT, _DRAFT_ANSWER)
-        )
-    elif options.ontology:
-        cost = passages * _cost_of_reading(options, new, passage)
+    if model and new.kind == RunKind.TYPES:
+        each = _cost(model, passage + _NOTICE_TASK, _NOTICE_ANSWER)
+        cost = passages * each + _cost(model, _DRAFT_TEXT, _DRAFT_ANSWER)
+    elif model and options.ontology:
+        ontology = Ontology.model_validate(options.ontology)
+        cost = passages * _cost_of_reading(model, ontology, new.passes, passage)
     return Estimate(passages=passages, documents=len(chosen), cost=cost)

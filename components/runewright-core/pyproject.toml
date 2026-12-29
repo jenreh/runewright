@@ -9,6 +9,7 @@ authors = [{ name = "Jens Rehpöhler" }]
 
 dependencies = [
     "defusedxml>=0.7.1",
+    "google-auth[requests]>=2.63.7",
     "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "pydantic-ai-slim[anthropic,openai]>=2.84.0",

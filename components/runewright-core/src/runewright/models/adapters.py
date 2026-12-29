@@ -9,6 +9,7 @@ from collections.abc import Callable, Collection, Sequence
 from decimal import Decimal
 from typing import Any
 
+from google.auth.exceptions import GoogleAuthError
 from pydantic import BaseModel, ValidationError
 from pydantic_ai import Agent, capture_run_messages
 from pydantic_ai.exceptions import (
@@ -27,17 +28,17 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model
-from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.output import NativeOutput
-from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.usage import RequestUsage
 
 from runewright.models.domain import (
     DEFAULT_MODEL,
     ModelError,
+    Price,
     Profile,
-    check_local_address,
+    check_local_model,
 )
+from runewright.models.providers import LocalModel, local_model, price_name
 from runewright.models.repositories import CallStore
 
 TIMEOUT = 120  # seconds, an answer of a small model takes less than one minute
@@ -60,27 +61,52 @@ def build_model(
         return name, name
     if not model or not base_url:
         raise ModelError("the local profile needs --model and --base-url")
-    check_local_address(base_url, allowed_hosts)
-    # A local server asks for no key, but the client wants one.
-    provider = OpenAICompatibleProvider("local", base_url=base_url, api_key="local")
-    return OpenAIChatModel(model, provider=provider), f"{model}@{base_url}"
+    check_local_model(model, base_url, allowed_hosts)
+    return local_model(model, base_url), f"{model}@{base_url}"
 
 
-def price_of(name: str, input_tokens: int, output_tokens: int) -> Decimal:
-    """Return the list price in dollars. A model without one, e.g., a local one, is 0."""
-    provider, _, model = name.partition(":")
+def price_of(
+    name: str, input_tokens: int, output_tokens: int, price: Price | None = None
+) -> Decimal:
+    """Return what a call costs in dollars.
+
+    Without a *price*, the list price counts. A model that has none, e.g., a local one,
+    costs nothing.
+    """
     usage = RequestUsage(input_tokens=input_tokens, output_tokens=output_tokens)
-    answer = ModelResponse(
-        parts=[], usage=usage, model_name=model or name, provider_name=provider
+    return _cost(name, usage, price) or Decimal(0)
+
+
+def list_price(name: str) -> Price | None:
+    """Return the list price of a model for short requests, or ``None``."""
+    # A long request can cost more for each token, so this asks for a short one.
+    reading = _cost(name, RequestUsage(input_tokens=1_000))
+    writing = _cost(name, RequestUsage(output_tokens=1_000))
+    if reading is None or writing is None:
+        return None
+    return Price(input=reading * 1_000, output=writing * 1_000)
+
+
+def _cost(name: str, usage: RequestUsage, price: Price | None = None) -> Decimal | None:
+    if price:
+        return price.of(usage.input_tokens, usage.output_tokens)
+    service, model, address = price_name(name)
+    return _listed(
+        ModelResponse(
+            parts=[],
+            usage=usage,
+            model_name=model,
+            provider_name=service,
+            provider_url=address,
+        )
     )
-    return _price(answer)
 
 
-def _price(answer: ModelResponse) -> Decimal:
+def _listed(answer: ModelResponse) -> Decimal | None:
     try:
         return answer.cost().total_price
     except LookupError, ValueError:  # no list price, or an answer from the store
-        return Decimal(0)
+        return None
 
 
 def _refusal(exc: ModelHTTPError) -> str:
@@ -125,10 +151,16 @@ class StructuredModel:
         store: CallStore,
         *,
         on_cost: Callable[[Decimal], None] = lambda _: None,
+        price: Price | None = None,
     ) -> None:
-        """Connect the model. *on_cost* gets the price of each call in dollars."""
+        """Connect the model.
+
+        *on_cost* gets the price of each call in dollars. It comes from *price*, or
+        from the list prices.
+        """
         self.name = name
         self._on_cost = on_cost
+        self._price = price
         self._model = model
         self._store = store
 
@@ -155,7 +187,7 @@ class StructuredModel:
             except ValidationError:
                 pass  # a damaged file is asked again
         # A local server checks its answer against a schema, but not a tool call.
-        local = isinstance(self._model, OpenAIChatModel)
+        local = isinstance(self._model, LocalModel)
         agent = Agent(
             self._model,
             output_type=NativeOutput(output_type, template=SCHEMA)
@@ -185,17 +217,21 @@ class StructuredModel:
             except ModelAPIError as exc:  # no connection, or no answer in time
                 if attempt == ATTEMPTS:
                     raise ModelError(f"{self.name}: {exc}") from exc
-            except UserError as exc:
+            except (UserError, GoogleAuthError) as exc:
                 raise ModelError(f"{self.name}: {exc}") from exc
             finally:
                 # An answer that does not fit the schema is paid too.
-                if not local:
-                    self._pay(messages[len(history) :])
+                self._pay(messages[len(history) :])
         self._store.put(key, result.output.model_dump_json())
         return result.output
 
     def _pay(self, messages: Sequence[ModelMessage]) -> None:
-        if cost := sum(
-            (_price(m) for m in messages if isinstance(m, ModelResponse)), Decimal(0)
-        ):
+        answers = [each for each in messages if isinstance(each, ModelResponse)]
+        if cost := sum(map(self._cost_of, answers), Decimal(0)):
             self._on_cost(cost)
+
+    def _cost_of(self, answer: ModelResponse) -> Decimal:
+        # An answer from a cloud names the maker of the model, whose prices do not
+        # count there. So the own name comes first.
+        cost = _cost(self.name, answer.usage, self._price)
+        return cost or _listed(answer) or Decimal(0)

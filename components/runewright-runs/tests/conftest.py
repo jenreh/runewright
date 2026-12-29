@@ -7,9 +7,11 @@ from typing import Any
 
 import pytest
 from appkit_commons.registry import service_registry
+from runewright_models import ModelService
 from runewright_projects import Sessions
 from runewright_runs import RunService
 from runewright_runs.backend.jobs import Jobs
+from runewright_runs.backend.models import Job
 from runewright_runs.backend.queue import RunQueue
 from runewright_runs.backend.worker import RunWorker
 from sqlalchemy import event
@@ -25,7 +27,7 @@ from tests.support.projects import (  # noqa: F401
     slug,
     users,
 )
-from tests.support.runs import Documents, StandIn
+from tests.support.runs import HAIKU, OWN, Documents, StandIn
 
 
 @pytest.fixture
@@ -62,8 +64,18 @@ def model() -> StandIn:
 
 
 @pytest.fixture
-def runs(
+async def models(database: Sessions) -> ModelService:
+    """One model on this computer and one of a provider."""
+    service = ModelService(session=database)
+    for entry in (OWN, HAIKU):
+        await service.save(entry)
+    return service
+
+
+@pytest.fixture
+def runs(  # noqa: PLR0917
     database: Sessions,
+    models: ModelService,
     documents: Documents,
     projects,  # noqa: ANN001, F811
     clock: Clock,  # noqa: F811
@@ -72,7 +84,7 @@ def runs(
     service = RunService(
         documents,
         names=projects.names,
-        models={"cloud": "anthropic:claude-haiku-5-5", "local": "stand-in"},
+        models=models,
         cost_limit=5,
         session=database,
         clock=clock,
@@ -101,8 +113,10 @@ def worker(
 
     def _worker(name: str = "one", *, at_once: int = 1, **options: float) -> RunWorker:
         class Models:
-            def connect(
-                self, _: str, __: int, on_cost: Callable[[Decimal], None]
+            async def connect(
+                self,
+                job: Job,  # noqa: ARG002
+                on_cost: Callable[[Decimal], None],
             ) -> StandIn:
                 model.on_cost = on_cost
                 return model

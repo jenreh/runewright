@@ -87,18 +87,21 @@ class Chunk(RunicChunk, labels=["Chunk"], primary_label="Chunk"):
     section_path: str = ""
     page: int | None = Field(default=None, index=True)
     language: str | None = None
-    embedding_model: str = ""
+    embedding_model: str = ""  # ty: ignore[incompatible-mutable-override]
     text_hash: str = ""
-    following: Chunk | None = Relation(
+    following: Chunk | None = Relation(  # ty: ignore[incompatible-mutable-override]
         relationship="NEXT_CHUNK", direction="OUTGOING", target="Chunk"
     )
-    previous: Chunk | None = Relation(
+    previous: Chunk | None = Relation(  # ty: ignore[incompatible-mutable-override]
         relationship="NEXT_CHUNK", direction="INCOMING", target="Chunk"
     )
 
 
 class Thing(RunicEntity, labels=["Entity"], primary_label="Entity"):
-    """Metadata of every thing. In runic, these fields move into the class Entity itself."""
+    """Metadata of every thing. In runic, these fields move into the class Entity itself.
+
+    Some narrow the type of the field in runic on purpose, which ty would refuse.
+    """
 
     aliases: list[str] | None = None
     alias_text: str | None = Field(default=None, index_type="FULLTEXT")
@@ -107,11 +110,11 @@ class Thing(RunicEntity, labels=["Entity"], primary_label="Entity"):
     )  # model, table, pattern or person
     model: str | None = None
     confidence: float | None = None
-    review: str = Field(default="open", index=True)  # open, confirmed or rejected
+    review: str = Field(default="open", index=True)  # ty: ignore[incompatible-mutable-override]  # open, confirmed or rejected
     ontology_version: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
-    passages: list[Chunk] = Relation(
+    passages: list[Chunk] = Relation(  # ty: ignore[incompatible-attribute-override]
         relationship="MENTIONS",
         direction="INCOMING",
         target="Chunk",
@@ -849,7 +852,7 @@ class HybridSearch:
             for name, f in (("words", self.words), ("meaning", self.meaning))
             if way in (name, "both")
         ]
-        points: Counter = Counter()
+        points: defaultdict[str, float] = defaultdict(float)
         for found in lists:
             for i, c in enumerate(found):
                 points[c] += 1 / (61 + i)

@@ -14,7 +14,7 @@ You need Docker and a file `.env.docker`. It must contain `POSTGRES_PASSWORD`, `
 task docker:test
 ```
 
-This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports. Three volumes keep the data: `runewright-postgres19-data` has the database, `runewright-documents` has the uploaded files, and `runewright-runs` has the answers of the models. A run with a cloud model also needs `ANTHROPIC_API_KEY` in `.env.docker`.
+This builds the image and starts the app and a database. The app has the address `http://localhost:8080`, and the database has the port 5433. Other computers cannot reach these ports. Three volumes keep the data: `runewright-postgres19-data` has the database, `runewright-documents` has the uploaded files, and `runewright-runs` has the answers of the models. An administrator adds the [models](models.md) after the first start. If a model has no key of its own, `.env.docker` also needs the variable for its service, e.g., `ANTHROPIC_API_KEY`.
 
 ## What happens at the start
 

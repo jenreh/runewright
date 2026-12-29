@@ -1,18 +1,11 @@
 """The profile page shows the account and its passkeys."""
 
-from collections.abc import Iterator
-
-import reflex as rx
 from reflex_base.registry import RegistrationContext
+
+from tests.support.components import first_event, walk
 
 from app.app import app  # noqa: F401
 from app.pages.profile import profile_view
-
-
-def _components(component: rx.Component) -> Iterator[rx.Component]:
-    yield component
-    for child in component.children:
-        yield from _components(child)
 
 
 def test_the_profile_page_is_registered() -> None:
@@ -26,8 +19,8 @@ def test_the_profile_has_a_title_and_manages_passkeys() -> None:
 
     view = profile_view()
     loaded = [
-        c.event_triggers["on_mount"].events[0].handler
-        for c in _components(view)
+        first_event(c, "on_mount").handler
+        for c in walk(view)
         if "on_mount" in c.event_triggers
     ]
 

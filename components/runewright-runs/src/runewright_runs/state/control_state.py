@@ -1,4 +1,4 @@
-"""What an editor does with a run: pause it, let it go on, end it, set its limit."""
+"""What an editor does with a run: pause it, go on, end it, set its limit, delete it."""
 
 import logging
 from collections.abc import Awaitable
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 class ControlState(RunsState):
-    """The buttons for the active run. A project has at most one."""
+    """The buttons for the runs. A project has at most one active run."""
 
     is_limit_open: bool = False
     limit: float = 0
@@ -48,6 +48,16 @@ class ControlState(RunsState):
     async def end(self) -> EventSpec | None:
         """End the run and keep what it has found."""
         return await self._change(self._service.end)
+
+    @rx.event
+    @is_authenticated
+    async def delete(self, run_id: int) -> EventSpec | None:
+        """Delete an earlier run."""
+        error = await reason_of(self._service.delete(self.user_id, self.slug, run_id))
+        if not error and self.router.url.path.endswith(f"/runs/{run_id}"):
+            return rx.redirect(f"/p/{self.slug}/runs")
+        await self._load()
+        return rx.toast.error(error) if error else None
 
     @rx.event
     def ask_for_limit(self) -> None:

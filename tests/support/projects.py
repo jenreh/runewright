@@ -1,6 +1,6 @@
 """Projects in an empty database in memory, with four invented people."""
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from inspect import isasyncgen, isawaitable
@@ -12,6 +12,7 @@ from appkit_auth.users import User, UserNotFoundError
 from appkit_commons.database.entities import Base
 from appkit_commons.registry import service_registry
 from appkit_user.authentication import decorators
+from reflex.event import EventSpec
 from runewright_projects import NewProject, ProjectService, Role, Sessions
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -65,19 +66,19 @@ def clock() -> Clock:
 
 
 @asynccontextmanager
-async def open_database(engine: AsyncEngine) -> AsyncIterator[Sessions]:
+async def open_database(engine: AsyncEngine) -> AsyncGenerator[Sessions]:
     """Create the tables of all packages that a test imports."""
     ours = [
         table
         for name, table in Base.metadata.tables.items()
-        if name.startswith(("project", "document", "run"))
+        if name.startswith(("project", "document", "run", "language_model"))
     ]
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all, tables=ours)
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
     @asynccontextmanager
-    async def session() -> AsyncIterator[AsyncSession]:
+    async def session() -> AsyncGenerator[AsyncSession]:
         async with factory.begin() as opened:
             yield opened
 
@@ -154,6 +155,7 @@ async def run(state: rx.State, name: str, *args: object) -> list[object]:
     result = type(state).event_handlers[name].fn(state, *args)
     if isasyncgen(result):
         return [event async for event in result if event is not None]
-    if isawaitable(result):
+    # An event that is sent back can be awaited too, but only inside of the app.
+    if isawaitable(result) and not isinstance(result, EventSpec):
         result = await result
     return [] if result is None else [result]

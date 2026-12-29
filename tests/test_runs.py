@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from appkit_commons.registry import service_registry
 from runewright_documents import DocumentEntity, DocumentService, RecordEntity
+from runewright_models import ModelService
 from runewright_projects import ProjectService
 from runewright_runs import RunService
 
@@ -110,11 +111,38 @@ def test_the_app_registers_the_service_for_runs() -> None:
     assert isinstance(service_registry().get(RunService), RunService)
 
 
+def test_the_app_registers_the_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The page and the worker have to allow the same computers."""
+    registered = service_registry()._instances
+    for service in (ProjectService, DocumentService, RunService, ModelService):
+        monkeypatch.setitem(registered, service, registered[service])
+    monkeypatch.setattr(configure().app.runs, "local_hosts", ["models.internal"])
+
+    _initialize_services()
+
+    assert registered[ModelService]._local_hosts == ("models.internal",)
+    assert registered[RunService]._models is registered[ModelService]
+
+
+async def test_the_worker_asks_the_models_of_the_table(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    given = []
+
+    async def nothing(self) -> None:  # noqa: ANN001
+        given.append(self._jobs._models)
+
+    monkeypatch.setattr(worker.RunWorker, "run", nothing)
+    await worker.main()
+
+    assert isinstance(given[0]._models, ModelService)
+
+
 def test_a_deleted_project_takes_the_stored_answers_along(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     registered = service_registry()._instances
-    for service in (ProjectService, DocumentService, RunService):
+    for service in (ProjectService, DocumentService, RunService, ModelService):
         monkeypatch.setitem(registered, service, registered[service])
     monkeypatch.setattr(configure().app.runs, "folder", tmp_path)
     monkeypatch.setattr(configure().app.documents, "folder", tmp_path / "documents")

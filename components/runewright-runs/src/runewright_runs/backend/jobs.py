@@ -18,11 +18,9 @@ from runewright_runs.backend.queue import RunQueue
 
 
 class Connection(Protocol):
-    """The models of the projects."""
+    """The models of the runs."""
 
-    def connect(
-        self, profile: str, project_id: int, on_cost: Callable[[Decimal], None]
-    ) -> Model: ...
+    async def connect(self, job: Job, on_cost: Callable[[Decimal], None]) -> Model: ...
 
     def delete_project(self, project_id: int) -> None: ...
 
@@ -45,7 +43,11 @@ class Jobs:
 
     async def carry_out(self, job: Job, worker: str, control: Control) -> None:
         """Do the work of a run. Raise ``HaltedError`` if it has to stop before."""
-        model = self._models.connect(job.profile, job.project_id, control.pay)
+        try:
+            model = await self._models.connect(job, control.pay)
+        except ModelError as error:
+            control.fail(str(error))
+            raise HaltedError from error
         sources, records = await self._queue.load(job, self._sources)
         work = _WORK[job.kind](self._queue, job, worker, control)
         await work.do(model, sources, records, self._at_once)

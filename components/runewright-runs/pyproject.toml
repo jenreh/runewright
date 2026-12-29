@@ -16,6 +16,7 @@ dependencies = [
     "pydantic>=2.13.0",
     "pyyaml>=6.0",
     "runewright-core",
+    "runewright-models",
     "runewright-projects",
     "runewright-ui",
     "sqlalchemy>=2.1.10",
@@ -30,5 +31,6 @@ packages = ["src/runewright_runs"]
 
 [tool.uv.sources]
 runewright-core = { workspace = true }
+runewright-models = { workspace = true }
 runewright-projects = { workspace = true }
 runewright-ui = { workspace = true }

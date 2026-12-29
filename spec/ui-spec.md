@@ -52,7 +52,7 @@ The screens are drawn on 14 boards on the [canvas](https://claude.ai/artifact/3H
 | Customer in the workshop | Answers questions on the screen of the moderator, has no account | German |
 | Customer with the link | Reads the agreed version, has no account | German |
 
-An administrator of the app creates the accounts. The template already has a page for this. Each project then has its own members with one of three roles:
+An administrator of the app creates the accounts. The template already has a page for this. An administrator also sets up the models that people can choose for an analysis, see [models](../docs/operations/models.md). Each project then has its own members with one of three roles:
 
 | Action | Reader | Editor | Owner |
 |---|---|---|---|
@@ -85,6 +85,7 @@ An administrator of the app creates the accounts. The template already has a pag
 | `/p/[project_slug]/share` | Share with the customer | owner |
 | `/p/[project_slug]/workshop` | Workshop | editor, owner |
 | `/s/[share_token]` | What the customer opens | everyone with the link |
+| `/admin/models` | Models: services, keys and prices | administrator |
 | `/admin/users`, `/profile`, `/login` and the pages for a new password | Come with the template | as today |
 
 After signing in, a person comes to `/projects`. The start page of the template is removed.
@@ -273,7 +274,7 @@ The dialog has three choices:
 - Look for new types
 - Test with questions
 
-The person chooses the documents and sees an estimate of the cost. For "Look for new types", the person can write what the ontology has to answer.
+The person chooses the documents and the model and sees an estimate of the cost. A project whose documents must stay with the team only offers models on own computers. For "Look for new types", the person can write what the ontology has to answer.
 
 **Done when**
 
@@ -359,10 +360,11 @@ The person chooses the documents and sees an estimate of the cost. For "Look for
 **Actions**
 
 - Pause and resume.
-- "Stop and keep results".
+- "Stop and keep results". The run ends at once if it has no worker any more, or if it waits for the open passages after a pause or a stop. A run without a worker offers only this action.
+- Delete a run that has ended, after a question. Its results and a version that it drafted are deleted with it.
 - Set or raise the cost limit. A new limit counts at once, also while a run works.
 - Download the version that a run has drafted.
-- "New analysis" with three choices. "Look for new types" drafts a version, "Read the documents" uses the last version, and "Test with questions" follows in U6. A person chooses the documents and sees roughly what the run costs. For new types, the person also writes what the ontology has to answer.
+- "New analysis" with three choices. "Look for new types" drafts a version, "Read the documents" uses the last version, and "Test with questions" follows in U6. A person chooses the documents and the model, and sees who gets the text and roughly what the run costs. For new types, the person also writes what the ontology has to answer.
 
 **Done when**
 
@@ -485,6 +487,7 @@ components/
     texts/                   texts in English and German
   runewright-projects/       projects, members and roles
   runewright-documents/      documents: upload, reading, list and preview
+  runewright-models/         models: services, keys, prices and their page
   runewright-runs/           runs: worker, costs, process dock and page
   runewright-.../            one package for each further feature
 ```
@@ -496,7 +499,7 @@ The app has the frame, which is the header, the tabs and the process dock. Each 
 - `components/` contains the parts of the page.
 - `pages.py` has a function that adds the page. The app gives it the frame.
 
-A package may use `runewright-ui` and `runewright-projects`, because every feature belongs to a project. Other packages do not import each other. The app connects them, e.g., it tells `runewright-projects` how to count the documents.
+A package may use `runewright-ui` and `runewright-projects`, because every feature belongs to a project. `runewright-runs` also uses `runewright-models`, because every run needs a model. Other packages do not import each other. The app connects them, e.g., it tells `runewright-projects` how to count the documents.
 
 ### Graph
 
@@ -542,6 +545,7 @@ A run can take a long time, so it must not depend on the browser or on the web s
 - The worker takes the run and reports every second that it is still alive. If it does not report for 30 seconds, another worker continues.
 - After each passage, the worker stores the result and the cost. Each answer of a model is also kept in a file, so a run that goes on does not pay for it again.
 - A pause, an end and the cost limit take effect after the passages that are open at this moment. They are paid already, so their results are stored. A run can therefore cost a little more than its limit.
+- A person who does not want to wait for these passages stops the run a second time. It ends at once, and the worker drops the open calls.
 - The page reads the progress from the table.
 
 The app starts the worker as a separate program (`python -m app.worker`) and starts it again if it stops. The worker does not load Reflex. If several server processes run, each one has its worker, and the table makes sure that they never take the same run.
@@ -761,6 +765,7 @@ U1 to U3 and U5 are done. The steps U6 to U8 do not depend on each other.
 | "Test with questions" in "New analysis" | A person can choose it. | It is locked and says why, until U6. |
 | Buttons of a finished run in the dock | "See what changed" | "Open run", because the comparison of two versions comes with U8. |
 | State "Your turn" of the dock | It counts the open decisions. | It exists only on `/design`, because decisions come with U8. |
+| Model of a run | It is not on the boards. | A person chooses it in "New analysis". The dialog says who gets the text. |
 | Changing the cost limit | The board shows a button only for a run that has stopped. | A button "Change the limit" is also there while a run works or is paused. |
 | Reason why a run stopped | It is only in the dock. | The page Runs also shows it in a hint above the steps. |
 | Earlier runs | They are not on the boards. | A table "All runs" at the end of the page. |

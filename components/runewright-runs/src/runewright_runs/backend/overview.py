@@ -18,7 +18,7 @@ from runewright_runs.backend.models import (
     StopReason,
     Wish,
 )
-from runewright_runs.backend.words import counted, dollars, model_label
+from runewright_runs.backend.words import counted, dollars
 
 _NEWS: Final = timedelta(days=1)
 """For so long the dock shows a run that has finished."""
@@ -115,6 +115,7 @@ class HistoryRow(DomainModel):
     cost: str
     level: str
     state: str
+    is_deletable: bool = False
 
 
 # ── Words ────────────────────────────────────────────────────────────────
@@ -299,11 +300,12 @@ def _to_go(run: Run) -> str:
 
 
 def _about(run: Run, now: datetime) -> str:
-    when, model = time_ago(run.created, now), model_label(run.model)
+    when = time_ago(run.created, now)
     if run.started_by:
-        sentences = [text("run.about", name=run.started_by, when=when, model=model)]
+        about = text("run.about", name=run.started_by, when=when, model=run.model)
     else:
-        sentences = [text("run.about_unknown", when=when, model=model)]
+        about = text("run.about_unknown", when=when, model=run.model)
+    sentences = [about]
     if run.is_active:
         sentences.append(_to_go(run))
         sentences.append(text("run.limit", limit=dollars(run.cost_limit)))
@@ -342,7 +344,9 @@ def _actions(seen: Snapshot, run: Run) -> list[str]:
             RunStatus.STOPPED: ["end", _way_on(run)],
         }.get(run.status, ["pause", "end", "limit"])
         if run.wish:
-            actions = ["limit"]
+            actions = ["end", "limit"]
+        if run.is_left_alone:
+            actions = ["end"]
     else:
         actions = ["new"] if is_free else []
     if not seen.can_edit:
@@ -475,6 +479,8 @@ def _dock_actions(seen: Snapshot, run: Run) -> list[str]:
         return ["open"]
     if run.status == RunStatus.STOPPED:
         return ["keep", _way_on(run)]
+    if run.wish or run.is_left_alone:
+        return ["keep", "open"]
     return ["resume"] if run.status == RunStatus.PAUSED else ["open"]
 
 
@@ -528,6 +534,7 @@ def history(runs: Sequence[Run], now: datetime) -> list[HistoryRow]:
             cost=dollars(run.spent),
             level=run.status,
             state=text(f"run.state.{run.status}"),
+            is_deletable=not run.is_active,
         )
 
     return [row(run) for run in runs]
