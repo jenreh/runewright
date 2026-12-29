@@ -1,3 +1,4 @@
+import logging
 from logging.config import fileConfig
 from typing import Any
 
@@ -13,9 +14,9 @@ from app import configuration
 # access to the values within the .ini file in use.
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
+# Set up logging from alembic.ini for the CLI. The app has its own setup, which
+# this would replace when Reflex checks the schema at startup.
+if config.config_file_name is not None and not logging.getLogger().handlers:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # add your model's MetaData object here

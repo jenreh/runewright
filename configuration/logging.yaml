@@ -78,3 +78,7 @@ loggers:
     level: WARNING
     handlers: [console]
     propagate: 0
+  alembic.runtime.plugins:
+    level: WARNING
+    handlers: [console]
+    propagate: 0
