@@ -457,6 +457,25 @@ def test_an_attribute_that_no_document_has_is_dropped() -> None:
     assert [a.name for a in result.ontology.types[0].attributes] == ["tag", "pressure"]
 
 
+def test_an_attribute_without_a_number_in_its_cells_is_text() -> None:
+    """runic would drop each value, because it cannot be read as a number."""
+    table = RECORDS[2]
+    header, rows = table.data["header"], table.data["rows"]
+    words = [[row[0], *["low" for _ in row[1:]]] for row in rows]
+    records = [
+        *RECORDS[:2],
+        table.model_copy(update={"data": {"header": header, "rows": words}}),
+    ]
+    model = Fake()
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, records, model))
+
+    pressure = result.ontology.types[0].attributes[1]
+    assert (pressure.name, pressure.type, pressure.unit) == ("pressure", "text", None)
+    # The question to the model stays the same
+    assert any("pressure (number, bar)" in t for s, t in model.asked if s == "Details")
+
+
 def test_an_attribute_with_a_renamed_column_keeps_its_source() -> None:
     """runic uses "type" itself, so the attribute gets another name."""
 

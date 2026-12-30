@@ -161,6 +161,7 @@ class FieldFound(DomainModel):
     type: AttributeType
     unit: str
     record: str  # the table that holds the column
+    only_words: bool = False  # it has values, and none is a number
 
 
 class TableCandidates(DomainModel):
