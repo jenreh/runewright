@@ -231,7 +231,8 @@ class StructuredModel:
             self._on_cost(cost)
 
     def _cost_of(self, answer: ModelResponse) -> Decimal:
+        if self._price:  # It can be zero.
+            return self._price.of(answer.usage.input_tokens, answer.usage.output_tokens)
         # An answer from a cloud names the maker of the model, whose prices do not
         # count there. So the own name comes first.
-        cost = _cost(self.name, answer.usage, self._price)
-        return cost or _listed(answer) or Decimal(0)
+        return _cost(self.name, answer.usage) or _listed(answer) or Decimal(0)

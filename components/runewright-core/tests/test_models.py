@@ -335,3 +335,15 @@ def test_a_local_model_sees_its_earlier_answer(local_server, tmp_path) -> None:
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
     assert json.loads(messages[1]["content"]) == {"word": "valve"}
     assert messages[2]["content"] == "What else?"
+
+
+def test_a_price_of_zero_is_a_price_too(tmp_path) -> None:
+    costs: list[Decimal] = []
+    free = Price(input=Decimal(0), output=Decimal(0))
+    model = StructuredModel(
+        _paid("pump"), "m", CallStore(tmp_path), on_cost=costs.append, price=free
+    )
+
+    _ask(model)
+
+    assert costs == []
