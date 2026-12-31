@@ -1,7 +1,8 @@
 from pathlib import Path
 
 import pytest
-from runewright.ontology import OntologyError, dump_ontology, load_ontology
+from runewright.ontology import OntologyError, domain, dump_ontology, load_ontology
+from runic.rag.ontology import file as runic_file
 
 FINISHED = ["pump-station", "sick-manuals", "majorel-policies", "stulz-climate"]
 
@@ -58,6 +59,17 @@ def _break(data, change):
             ),
             "field name",
         ),
+        (lambda d: d["types"][0].update(name="EntityCommunity"), "content layer"),
+        (lambda d: d["relations"][0].update(name="HAS_ELEMENT"), "content layer"),
+        (lambda d: d["relations"][0].update(document_relation="owns"), "annex_of"),
+        (
+            lambda d: d.update(
+                metadata=[
+                    {"name": "valid_to", "type": "text", "applies_to": ["document"]}
+                ]
+            ),
+            "valid_to needs the type date",
+        ),
         (lambda d: d.update(main="Hall"), "main type"),
         (lambda d: d.update(id="Bad Id"), "id"),
         (
@@ -106,3 +118,39 @@ def test_rejects_invalid_yaml(tmp_path) -> None:
 def test_reports_a_missing_file(tmp_path: Path) -> None:
     with pytest.raises(OntologyError, match="cannot be read"):
         load_ontology(tmp_path / "none.yaml")
+
+
+@pytest.mark.parametrize("names", ["_RUNIC_FIELDS", "_RUNIC_TYPES", "_RUNIC_RELATIONS"])
+def test_the_reserved_names_are_those_of_runic(names: str) -> None:
+    assert getattr(domain, names) == getattr(runic_file, names)
+
+
+def test_a_relation_can_also_be_one_between_documents(data, write, tmp_path) -> None:
+    data["relations"][0]["document_relation"] = "annex_of"
+
+    ontology = load_ontology(write(data))
+
+    copy = tmp_path / "copy.yaml"
+    copy.write_text(dump_ontology(ontology), encoding="utf-8")
+    assert load_ontology(copy).relations[0].document_relation == "annex_of"
+    assert runic_file.load_ontology(copy).document_relations() == {
+        "LOCATED_IN": "annex_of"
+    }
+
+
+def test_a_file_without_document_relations_keeps_its_digest(data, write) -> None:
+    ontology = load_ontology(write(data))
+
+    assert "document_relation" not in ontology.model_dump_json(by_alias=True)
+
+
+@pytest.mark.parametrize("word", ["chunk", "passage"])
+def test_metadata_applies_to_chunks_with_the_new_and_the_old_word(
+    data, write, word
+) -> None:
+    data["metadata"] = [{"name": "customer", "type": "text", "applies_to": [word]}]
+
+    path = write(data)
+
+    assert load_ontology(path).metadata[0].applies_to == [word]
+    assert runic_file.load_ontology(path).metadata[0].applies_to == ["chunk"]

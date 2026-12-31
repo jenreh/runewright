@@ -9,8 +9,10 @@ FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# git is only here because uv gets runic from its repository until the next release.
 RUN apt-get update \
     && apt-get -y upgrade \
+    && apt-get -y install --no-install-recommends git \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

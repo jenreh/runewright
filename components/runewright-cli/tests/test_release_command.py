@@ -7,8 +7,8 @@ from runewright.evidence import load_evidence
 from runewright.ontology import Ontology
 from runewright_cli.main import app
 from runic.rag import load_ontology as runic_ontology
-from runic.rag.corrections import load_corrections
-from runic.rag.tables import load_tables
+from runic.rag.corrections.schema import load_corrections
+from runic.rag.extraction.tables import load_tables
 from typer.testing import CliRunner
 
 from tests.support.tables import _mapping, machine_list

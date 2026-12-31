@@ -1,13 +1,13 @@
 """What of an answer would be written into the graph.
 
-The rules follow ``runic/rag/facts.py``, so the measures describe what runs later.
+The rules follow ``runic/rag/extraction/facts.py``, so the measures describe what runs later.
 """
 
 import re
 import unicodedata
 from collections.abc import Callable, Iterable
 
-from runic.rag.quotes import SECTION_LABEL, find_quote
+from runic.rag.extraction.quotes import SECTION_LABEL, find_quote
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology

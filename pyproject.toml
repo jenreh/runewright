@@ -91,6 +91,10 @@ runewright-models = { workspace = true }
 runewright-projects = { workspace = true }
 runewright-runs = { workspace = true }
 runewright-ui = { workspace = true }
+# runic.rag is a package of its own since the version after 0.11.0, which is not
+# published yet. Remove both lines after its release and raise the lower bounds.
+runic-py = { git = "https://github.com/jenreh/runic", rev = "807829b" }
+runic-rag = { git = "https://github.com/jenreh/runic", rev = "807829b", subdirectory = "packages/runic-rag" }
 # A local checkout too: the ty plugin for `tyx`. It has no release yet.
 # reflex-ty = { path = "../reflex-ty" }
 
@@ -278,6 +282,8 @@ exclude = [
     "examples/generated",
     # Research code. The product gets new code.
     "prototype",
+    # It measures runic 0.8.0, whose modules have other names, see probes/README.md.
+    "probes/runic_retrieval.py",
 ]
 
 # Treat unresolved third-party imports as errors-off-by-default like mypy's

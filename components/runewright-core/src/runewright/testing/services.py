@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from pydantic import BaseModel
-from runic.rag.adapters.ontology_extraction import ask_again
+from runic.rag.extraction.ontology_extractor import ask_again
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology, output_model

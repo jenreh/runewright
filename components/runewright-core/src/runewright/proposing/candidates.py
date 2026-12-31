@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from itertools import zip_longest
 
-from runic.rag.units import read_number
+from runic.rag.extraction.units import read_number
 
 from runewright.evidence import Evidence
 from runewright.proposing.domain import (

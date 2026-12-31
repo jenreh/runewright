@@ -2,7 +2,7 @@
   "ontology": "majorel-policies",
   "version": "0.3.0",
   "digest": "13ae0dfedaf849faaa2260ab4f2e72730c28f8afce1e9eb422fa68d5d6eda17b",
-  "revision": "95e857e34505",
+  "revision": "fbc848da150d",
   "indexes": [
     [
       "fulltext",
@@ -47,7 +47,35 @@
       "range",
       "Chunk",
       [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "version"
       ]
     ],
     [
@@ -60,6 +88,48 @@
     [
       "range",
       "ContentDocument",
+      [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "source"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "version"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
+      [
+        "id"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
       [
         "source"
       ]
@@ -76,6 +146,13 @@
       "ContentPage",
       [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "ContentSection",
+      [
+        "chapter_id"
       ]
     ],
     [

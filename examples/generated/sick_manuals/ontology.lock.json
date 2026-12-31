@@ -2,7 +2,7 @@
   "ontology": "sick-manuals",
   "version": "0.5.0",
   "digest": "cfff2a57c73a69d0fd5c6bc2244f25459be3a99a0421186db34764d4c8ef7149",
-  "revision": "95a8da0c55de",
+  "revision": "a4fa1b3d3109",
   "indexes": [
     [
       "fulltext",
@@ -47,7 +47,35 @@
       "range",
       "Chunk",
       [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "version"
       ]
     ],
     [
@@ -60,6 +88,48 @@
     [
       "range",
       "ContentDocument",
+      [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "source"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "version"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
+      [
+        "id"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
       [
         "source"
       ]
@@ -76,6 +146,13 @@
       "ContentPage",
       [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "ContentSection",
+      [
+        "chapter_id"
       ]
     ],
     [

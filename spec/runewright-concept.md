@@ -689,7 +689,8 @@ content: {chunk_size: 1200, before: 1, after: 1, language: en}
 - `paths` belongs to each project question. It lists the ways through the graph that can answer it. Most questions need several paths.
 - `main` belongs to the whole file. It names the type of the thing that one document describes.
 - `attributes` are values that the documents state. A type can have them, and a relation can have them too, e.g. the number of pieces of a part in a machine.
-- `metadata` are values that your project knows and that no document states, e.g. the customer. `applies_to` says whether a field belongs to documents, passages, things or relations. The model never sees these fields.
+- `metadata` are values that your project knows and that no document states, e.g. the customer. `applies_to` says whether a field belongs to documents, passages, things or relations. runic now says `chunk` for a passage, and both words are accepted. The model never sees these fields.
+- `document_relation` is an optional field of a relation. It says that the relation is also one between the documents with the names of its two ends, and it is `replaces`, `annex_of`, `amends`, `drops` or `references`. runic 0.11.0 and older refuse a file with it.
 - `content` says how passages are cut, how much text is shown around a hit, and the language of the word search.
 
 runic reads this file directly, see R1 and R22 in section 11. It accepts `runic-ontology/1` as the name of the format, and also the older name `runewright/1`.

@@ -7,7 +7,7 @@ from runewright.ontology import Ontology
 from runewright.proposing import runic_tables
 from runewright.reading import read_documents
 from runic.rag import load_ontology as runic_ontology
-from runic.rag.tables import load_tables, read_table
+from runic.rag.extraction.tables import load_tables, read_table
 
 from tests.support.tables import _mapping, machine_list
 

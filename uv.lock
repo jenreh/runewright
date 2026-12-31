@@ -3642,7 +3642,7 @@ requires-dist = [
     { name = "runewright-projects", editable = "components/runewright-projects" },
     { name = "runewright-runs", editable = "components/runewright-runs" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
-    { name = "runic-py", specifier = ">=0.11.0" },
+    { name = "runic-py", git = "https://github.com/jenreh/runic?rev=807829b" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
@@ -3697,7 +3697,7 @@ dependencies = [
     { name = "pypdfium2" },
     { name = "python-docx" },
     { name = "pyyaml" },
-    { name = "runic-py", extra = ["graphrag"] },
+    { name = "runic-rag" },
 ]
 
 [package.optional-dependencies]
@@ -3722,7 +3722,7 @@ requires-dist = [
     { name = "pypdfium2", specifier = ">=5.16.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "runic-py", extras = ["graphrag"], specifier = ">=0.11.0" },
+    { name = "runic-rag", git = "https://github.com/jenreh/runic?subdirectory=packages%2Frunic-rag&rev=807829b" },
 ]
 provides-extras = ["pymupdf", "docling"]
 
@@ -3882,23 +3882,23 @@ requires-dist = [
 [[package]]
 name = "runic-py"
 version = "0.11.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/jenreh/runic?rev=807829b#807829b7ee38fd25bf9c09fab871f71a1105e785" }
 dependencies = [
     { name = "mako" },
     { name = "shellingham" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/43/7c/2faf85c55fe96072007ebb0d47e3ec44b02cf45096f5c7a1bbabaa46d22f/runic_py-0.11.0.tar.gz", hash = "sha256:f2a10c0b95fe0c92a659bc0dbae5f9a3388878e5d3a3dd39f6e9f3296863a0dc", size = 303020, upload-time = "2026-12-29T15:16:01.852Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8c/80/aea4cc170f35336709224d6049cca9a6f431d99d72536ba215a8d8279877/runic_py-0.11.0-py3-none-any.whl", hash = "sha256:292d14bf7f411cdfcfa552f0f85089f3f22d5687ca0bcb9df022c9188867c1da", size = 388897, upload-time = "2026-12-29T15:16:00.388Z" },
-]
 
-[package.optional-dependencies]
-graphrag = [
+[[package]]
+name = "runic-rag"
+version = "0.11.0"
+source = { git = "https://github.com/jenreh/runic?subdirectory=packages%2Frunic-rag&rev=807829b#807829b7ee38fd25bf9c09fab871f71a1105e785" }
+dependencies = [
+    { name = "appkit-commons" },
     { name = "pydantic-ai-slim" },
     { name = "pydantic-settings" },
-    { name = "pypdfium2" },
     { name = "pyyaml" },
+    { name = "runic-py" },
 ]
 
 [[package]]
