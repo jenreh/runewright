@@ -1,5 +1,7 @@
 """The events of the page, the dock and the dialog."""
 
+from datetime import UTC, datetime
+
 import pytest
 import reflex as rx
 from reflex.istate.data import ReflexURL, RouterData
@@ -17,7 +19,8 @@ def _open(root: rx.State, path: str) -> None:
 
 
 @pytest.fixture
-def root(signed_in, runs, slug) -> rx.State:
+def root(signed_in, runs, slug, clock) -> rx.State:
+    clock.time = datetime.now(UTC)  # the page compares the runs with the time of today
     signed_in.user_id = EDITOR
     root = rx.State(_reflex_internal_init=True)
     _open(root, f"/p/{slug}/runs")
