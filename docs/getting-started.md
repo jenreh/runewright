@@ -10,7 +10,17 @@ task init
 
 ## Run the app
 
-The app needs Postgres and a `.env` file. `task init` creates the file. Set the database and admin values in it, create the database, and then run:
+The app needs Postgres and a `.env` file. Copy the template, and create two keys:
+
+```bash
+cp -n .env.default .env
+uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Enter the first key as `run-db-encryption-key` and the second as `REFLEX_SECRET_KEY` in `.env`. The dev container creates its own `.env`, so you can leave out this step there.
+
+Set the database and admin values in the file, create the database, and then run:
 
 ```bash
 uv run appkit-auth init-db

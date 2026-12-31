@@ -1,5 +1,5 @@
 ---
-sources: [configuration, app/configuration.py, components/runewright-runs/src/runewright_runs/configuration.py, scripts/init_env.py, app/bootstrap_admin.py]
+sources: [configuration, app/configuration.py, components/runewright-runs/src/runewright_runs/configuration.py, app/bootstrap_admin.py]
 ---
 
 # Configuration
@@ -27,7 +27,7 @@ With `local`, the secret `run-db-user` is the environment variable `RUN_DB_USER`
 |---|---|
 | `run-db-host`, `run-db-name` | Address and name of the PostgreSQL database |
 | `run-db-user`, `run-db-password` | Account for the database |
-| `run-db-encryption-key` | Key for encrypted columns. `task init` creates one for your computer. |
+| `run-db-encryption-key` | Key for encrypted columns. [Get started](../getting-started.md#run-the-app) says how to create one. |
 | `run-server-endpoint` | Public address of the app. Only the profile `prod` needs it. |
 | `run-admin-email`, `run-admin-password` | Account of the [first administrator](users.md#create-the-first-administrator) |
 
@@ -36,7 +36,7 @@ The keys for the language models are not among these secrets. An administrator e
 > [!WARNING]
 > Keep a safe copy of `run-db-encryption-key`. Without it, nobody can read the encrypted columns again. Use a different key for each environment.
 
-`task init` also writes `REFLEX_SECRET_KEY` to `.env`, so sessions in the browser stay valid after a restart.
+Set `REFLEX_SECRET_KEY` in `.env` too, so sessions in the browser stay valid after a restart.
 
 ## Settings that you may want to change
 
