@@ -3,6 +3,7 @@
 import pytest
 from pydantic import ValidationError
 from runewright_projects import ProjectNotFoundError
+from runewright_runs.backend.entities import RunReadingEntity
 from runewright_runs.backend.models import (
     NewRun,
     Refusal,
@@ -12,7 +13,7 @@ from runewright_runs.backend.models import (
     RunStatus,
     Source,
 )
-from runewright_runs.backend.repository import reading_repo
+from runewright_runs.backend.repository import reading_repo, run_repo
 
 from tests.support.projects import EDITOR, OWNER, READER, STRANGER
 from tests.support.runs import HAIKU, OWN, READ, TYPES
@@ -402,3 +403,22 @@ async def test_a_deleted_document_takes_its_readings_along(
     assert {each.document_id for each in left} == {1}
     # The sentence that was shown last came from this document.
     assert (await runs.look(READER, slug)).run.glimpse is None
+
+
+async def test_a_reading_that_a_worker_stores_at_the_last_moment_goes_too(  # noqa: PLR0917
+    runs, slug, taken, database, monkeypatch
+) -> None:
+    """A worker can write until the run is locked."""
+    forget = run_repo.forget_document
+
+    async def wait_for_the_worker(session, document_id: int) -> None:
+        session.add(RunReadingEntity(run_id=taken, document_id=2, record="late"))
+        await session.flush()
+        await forget(session, document_id)
+
+    monkeypatch.setattr(run_repo, "forget_document", wait_for_the_worker)
+    async with database() as session:
+        await runs.forget_document(session, 2)
+
+    async with database() as session:
+        assert not await reading_repo.find_by_run(session, taken)

@@ -1,7 +1,7 @@
 """The sentence that the page shows while a run reads."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Final
 
 from runewright.evidence import Evidence
@@ -87,16 +87,18 @@ def words(text: str, names: Names) -> list[Word]:
         return []
     # A long name is looked for first, so "pump P-1" is not cut at "P-1".
     longest_first = sorted(filter(str.strip, names), key=len, reverse=True)
-    pattern = "|".join(rf"(?<!\w){re.escape(name)}(?!\w)" for name in longest_first)
+    # Each name has a group of its own, because a match can be written differently.
+    pattern = "|".join(rf"(?<!\w)({re.escape(name)})(?!\w)" for name in longest_first)
     if not pattern:
         return [Word(text=_shorten(sentences[0]))]
     find = re.compile(pattern, re.IGNORECASE)
-    best = max(sentences, key=lambda s: len({m[0].lower() for m in find.finditer(s)}))
-    types = {name.lower(): type_ for name, type_ in names.items()}
+    best = max(sentences, key=lambda s: len({m.lastindex for m in find.finditer(s)}))
+    types = [names[name] for name in longest_first]
     return list(_cut(best, find, types))
 
 
-def _cut(sentence: str, find: re.Pattern[str], types: Names) -> Iterable[Word]:
+def _cut(sentence: str, find: re.Pattern[str], types: Sequence[str]) -> Iterable[Word]:
+    """Cut a sentence. *types* has the type for each group of *find*."""
     first = find.search(sentence)
     start = _start(sentence, first.start() if first else 0)
     end = start + _LONGEST
@@ -108,7 +110,7 @@ def _cut(sentence: str, find: re.Pattern[str], types: Names) -> Iterable[Word]:
             break
         if match.start() > at:
             yield Word(text=sentence[at : match.start()])
-        yield Word(text=match[0], type=types[match[0].lower()])
+        yield Word(text=match[0], type=types[(match.lastindex or 1) - 1])
         at = match.end()
     if rest := _shorten(sentence[at:], end - at):
         yield Word(text=rest)

@@ -244,8 +244,9 @@ class RunService:
 
     async def forget_document(self, session: AsyncSession, document_id: int) -> None:
         """Delete what the runs have found in a document that is deleted."""
-        await reading_repo.delete_by_document(session, document_id)
+        # This waits for the workers. After it, none of them stores a reading any more.
         await run_repo.forget_document(session, document_id)
+        await reading_repo.delete_by_document(session, document_id)
 
     async def _offered(self, user_id: int, slug: str) -> list[LanguageModel]:
         """Return the models that the project can use. Only for editors."""

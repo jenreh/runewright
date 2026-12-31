@@ -4,6 +4,7 @@ from typing import Any, Final
 
 import appkit_mantine as mn
 import reflex as rx
+from reflex_components_core.react_router import link
 from runewright_ui import kit
 from runewright_ui.texts import text
 
@@ -230,9 +231,7 @@ def _delete(run: Any) -> rx.Component:
 def _earlier_run(run: Any) -> rx.Component:
     """A `HistoryRow`."""
     return mn.table.tr(
-        mn.table.td(
-            mn.anchor(run.title, href=f"/p/{RunsState.slug}/runs/{run.id}", fw=600)
-        ),
+        mn.table.td(link(run.title, to=f"/p/{RunsState.slug}/runs/{run.id}")),
         mn.table.td(run.started),
         mn.table.td(run.passages, class_name="rw-number"),
         mn.table.td(run.found),

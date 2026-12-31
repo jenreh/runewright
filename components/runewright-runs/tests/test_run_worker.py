@@ -12,6 +12,7 @@ from runewright_runs.backend.connection import Models
 from runewright_runs.backend.control import Control, Gate, HaltedError
 from runewright_runs.backend.jobs import Jobs
 from runewright_runs.backend.models import (
+    End,
     RunLostError,
     RunStatus,
     StopReason,
@@ -31,6 +32,7 @@ async def drafted(runs, slug, worker, model) -> str:
     await runs.start(EDITOR, slug, TYPES)
     assert await worker().work()
     model.asked.clear()
+    model.tasks.clear()
     return slug
 
 
@@ -373,6 +375,80 @@ async def test_a_worker_that_is_asked_to_stop_gives_its_run_back(
     assert (await _last(runs, drafted)).status == RunStatus.FINISHED
 
 
+async def test_what_a_person_wants_counts_more_than_a_worker_that_leaves(
+    runs, slug, queue
+) -> None:
+    """Else the next worker would go on and cost money."""
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    for action, status in (
+        (runs.pause, RunStatus.PAUSED),
+        (runs.end, RunStatus.ENDED),
+    ):
+        await queue.take("one")
+        await action(EDITOR, slug, run_id)
+
+        end = End(status=RunStatus.WAITING)
+        await queue.close(run_id, "one", end, "", spent=0, seconds=0)
+
+        run = await _last(runs, slug)
+        assert (run.status, run.wish) == (status, "")
+        if run.is_active:
+            await runs.resume(EDITOR, slug, run_id)
+
+    assert run.ended_at
+
+
+@pytest.mark.parametrize("reason", [StopReason.LIMIT, StopReason.MODEL])
+async def test_a_person_can_end_a_run_that_has_to_stop_anyway(
+    runs, slug, queue, reason
+) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    await queue.take("one")
+    await runs.end(EDITOR, slug, run_id)
+
+    end = End(status=RunStatus.STOPPED, reason=reason)
+    await queue.close(run_id, "one", end, "", spent=9, seconds=0)
+
+    assert (await _last(runs, slug)).status == RunStatus.ENDED
+
+
+@pytest.mark.parametrize(
+    ("limit", "status"), [(10, RunStatus.WAITING), (5.01, RunStatus.STOPPED)]
+)
+async def test_a_limit_that_was_raised_while_the_run_stops_lets_it_go_on(
+    runs, slug, queue, limit, status
+) -> None:
+    run_id = await runs.start(EDITOR, slug, TYPES)
+    await queue.take("one")
+    await runs.set_limit(EDITOR, slug, run_id, limit)
+
+    end = End(status=RunStatus.STOPPED, reason=StopReason.LIMIT)
+    await queue.close(run_id, "one", end, "", spent=5.02, seconds=0)
+
+    run = await _last(runs, slug)
+    assert run.status == status
+    assert bool(run.reason) == (status == RunStatus.STOPPED)
+
+
+async def test_a_worker_that_leaves_while_it_takes_a_run_gives_it_back(  # noqa: PLR0917
+    drafted, runs, worker, model, queue, monkeypatch
+) -> None:
+    await runs.start(EDITOR, drafted, READ)
+    leaving: RunWorker = worker()
+    take = queue.take
+
+    async def slowly(name: str) -> object:
+        job = await take(name)
+        leaving.leave()
+        return job
+
+    monkeypatch.setattr(queue, "take", slowly)
+    await leaving.run(every=0.01)
+
+    assert (await _last(runs, drafted)).status == RunStatus.WAITING
+    assert not model.asked
+
+
 async def test_a_worker_waits_for_a_database_that_is_away(
     worker, queue, monkeypatch, caplog
 ) -> None:
@@ -497,6 +573,77 @@ async def test_nothing_is_stored_about_a_document_that_was_deleted(
     assert {row.document_id for row in rows} == {2}
     run = await _last(runs, drafted)
     assert (run.status, run.done, run.things) == (RunStatus.FINISHED, 5, 4)
+
+
+async def test_a_draft_shows_nothing_of_a_document_that_was_deleted(
+    runs, slug, worker, model, database
+) -> None:
+    await runs.start(EDITOR, slug, TYPES)
+
+    ask = model.ask
+
+    async def deleted_meanwhile(*args: object) -> object:
+        if not model.asked:
+            async with database() as session:
+                for document in (1, 2):
+                    await runs.forget_document(session, document)
+        return await ask(*args)
+
+    model.ask = deleted_meanwhile
+    await worker().work()
+
+    run = await _last(runs, slug)
+    assert (run.done, run.glimpse) == (5, None)
+
+
+async def test_the_progress_forgets_a_deleted_document_too(
+    drafted, runs, worker, model, database
+) -> None:
+    run_id = await runs.start(EDITOR, drafted, READ)
+    leaving: RunWorker = worker()
+    model.before_answer = lambda call: leaving.leave() if call == 2 else None
+    await leaving.run(every=0.01)
+
+    async with database() as session:
+        await runs.forget_document(session, 1)
+    model.before_answer = lambda _: None
+    await worker("two").work()
+
+    run = await _last(runs, drafted)
+    assert run.id == run_id
+    assert (run.status, run.done, run.total) == (RunStatus.FINISHED, 2, 2)
+
+
+# ── What a document describes ──────────────────────────────────────────────
+
+
+async def test_a_new_document_with_an_old_name_has_its_own_subject(
+    drafted, runs, worker, model, documents
+) -> None:
+    documents.listed[0] = documents.listed[0].model_copy(
+        update={"id": 9, "subject": "Valve V-1"}
+    )
+    only_new = READ.model_copy(update={"documents": [9]})
+    await runs.start(EDITOR, drafted, only_new)
+
+    await worker().work()
+
+    assert len(model.tasks) == 3
+    assert all('"Valve V-1"' in task for task in model.tasks)
+
+
+async def test_the_subject_of_a_person_wins_over_the_one_of_the_draft(
+    drafted, runs, worker, model, documents
+) -> None:
+    documents.listed[0] = documents.listed[0].model_copy(
+        update={"subject": "Pump P-2", "is_subject_confirmed": True}
+    )
+    await runs.start(EDITOR, drafted, READ.model_copy(update={"documents": [1]}))
+
+    await worker().work()
+
+    assert len(model.tasks) == 3
+    assert all('"Pump P-2"' in task for task in model.tasks)
 
 
 async def test_a_deleted_project_leaves_no_answers(  # noqa: PLR0917

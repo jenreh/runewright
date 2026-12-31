@@ -23,7 +23,7 @@ from tests.support.projects import (  # noqa: F401
 from app import worker
 from app.app import _initialize_services
 from app.configuration import configure
-from app.runs import ProjectDocuments
+from app.runs import ProjectDocuments, _names
 
 
 def _record(number: int, kind: str, text: str) -> dict:
@@ -105,6 +105,19 @@ async def test_two_documents_with_one_name_stay_apart(
     assert {each.document_id for each in records} == {"manual.pdf"}
     assert [each.id for each in records] == ["r1", "r2", "r3"]
     assert others == [], "the documents of another project"
+
+
+def test_a_number_behind_a_name_is_never_the_name_of_another_file() -> None:
+    files = ["a.pdf", "a.pdf", "a.pdf (2)", "a.pdf", "a.pdf (2)"]
+    documents = [DocumentEntity(id=n, name=name) for n, name in enumerate(files)]
+
+    assert list(_names(documents).values()) == [
+        "a.pdf",
+        "a.pdf (3)",
+        "a.pdf (2)",
+        "a.pdf (4)",
+        "a.pdf (2) (2)",
+    ]
 
 
 def test_the_app_registers_the_service_for_runs() -> None:

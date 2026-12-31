@@ -119,14 +119,8 @@ class _Reading(_Work):
         source: Source,
         record: Evidence,
     ) -> None:
-        known = self._job.subjects.get(source.name)
-        subject = (
-            Subject.model_validate(known)
-            if known
-            else Subject(name=source.subject or source.name)
-        )
         try:
-            reading, _ = await reader.read(record, subject)
+            reading, _ = await reader.read(record, self._subject(source))
         except ModelError as error:
             self._control.fail(str(error))
             return
@@ -139,6 +133,17 @@ class _Reading(_Work):
                 record=record.id,
                 spent=self._control.spent,
             )
+
+    def _subject(self, source: Source) -> Subject:
+        """Return what a document describes. The word of a person counts first."""
+        own = Subject(name=source.subject or source.name)
+        if (drafted := self._job.subjects.get(str(source.id))) is None:
+            return own
+        known = Subject.model_validate(drafted)
+        if source.is_subject_confirmed and known.name != own.name:
+            # The other names belong to what the draft has found.
+            return own.model_copy(update={"many": known.many})
+        return known
 
 
 class _Drafting(_Work):
@@ -177,7 +182,7 @@ class _Drafting(_Work):
             workers=at_once,
             on_progress=follow,
         )
-        await self._queue.add_draft(self._job.id, self._worker, proposal)
+        await self._queue.add_draft(self._job.id, self._worker, proposal, sources)
 
     async def _follow(
         self, step: Progress, sources: dict[str, Source], record: Evidence | None

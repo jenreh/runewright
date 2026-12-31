@@ -2,6 +2,7 @@
 
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from itertools import chain, count
 
 from runewright.evidence import Evidence
 from runewright_documents import DocumentEntity, document_repo, record_repo
@@ -11,13 +12,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 def _names(documents: Iterable[DocumentEntity]) -> dict[int, str]:
     """Return a name for each document that no other one has."""
-    seen: Counter[str] = Counter()
-    names = {}
+    documents = list(documents)
+    # A file can really be called "manual (2)".
+    real = {document.name for document in documents}
+    names: dict[int, str] = {}
     for document in documents:
-        seen[document.name] += 1
-        number = seen[document.name]
-        names[document.id] = (
-            f"{document.name} ({number})" if number > 1 else document.name
+        numbered = (f"{document.name} ({number})" for number in count(2))
+        free = (name for name in numbered if name not in real)
+        names[document.id] = next(
+            name for name in chain([document.name], free) if name not in names.values()
         )
     return names
 

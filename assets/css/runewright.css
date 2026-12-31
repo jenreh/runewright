@@ -1980,6 +1980,16 @@ h2 {
     list-style: disc;
 }
 
+.rw-run td > a {
+    color: var(--mantine-color-anchor);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.rw-run td > a:hover {
+    text-decoration: underline;
+}
+
 /* A number stands on the right of its column, so the next one needs a gap. */
 :root .rw-run .rw-number + :is(th, td) {
     padding-left: 24px;

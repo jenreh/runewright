@@ -81,6 +81,8 @@ class RunWorker:
         logger.info("Run %d begins", job.id)
         started = time.monotonic()
         control = self._control = Control(job.spent, job.cost_limit)
+        if self._is_leaving.is_set():  # Somebody asked for it while the run was taken.
+            control.stop(Halt.LEAVE)
 
         def seconds() -> float:
             return job.seconds + time.monotonic() - started
@@ -99,7 +101,7 @@ class RunWorker:
             await reports
         end = End() if work.cancelled() else work.result()
         try:
-            await self._queue.close(
+            status = await self._queue.close(
                 job.id,
                 self._name,
                 end,
@@ -111,7 +113,7 @@ class RunWorker:
             logger.warning("Run %d has another worker now, or it is gone", job.id)
             await self._jobs.clean_up(job)
         else:
-            logger.info("Run %d is %s now", job.id, end.status)
+            logger.info("Run %d is %s now", job.id, status)
         return True
 
     async def _carry_out(self, job: Job, control: Control) -> End:

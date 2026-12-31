@@ -97,3 +97,9 @@ def test_the_limit_is_a_number_in_a_form() -> None:
 
     assert 'name:"limit"' in dialog
     assert text("run.limit_save") in dialog
+
+
+def test_the_links_to_earlier_runs_also_work_below_a_path() -> None:
+    """The router adds the path of the app, and a plain address does not have it."""
+    assert "/runs/" in PAGE
+    assert not re.search(r'href:\s*\(?["`]/', PAGE)

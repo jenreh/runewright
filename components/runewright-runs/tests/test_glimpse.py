@@ -57,6 +57,19 @@ def test_a_name_with_special_characters_is_only_text() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("name", "written"), [("10 μm", "10 µm"), ("İzmir", "izmir"), ("Pump", "PUMP")]
+)
+def test_a_name_in_another_spelling_still_has_its_type(name, written) -> None:
+    """The first two look the same to a person and differ for the program."""
+    shown = glimpse.words(f"See {written} here.", {name: "Thing", "see": "Other"})
+
+    assert [(word.text, word.type) for word in shown if word.type] == [
+        ("See", "Other"),
+        (written, "Thing"),
+    ]
+
+
 def test_a_long_sentence_is_cut_around_the_first_thing() -> None:
     before, after = "word " * 100, " word" * 100
 

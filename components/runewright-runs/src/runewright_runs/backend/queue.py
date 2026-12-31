@@ -24,9 +24,12 @@ from runewright_runs.backend.models import (
     Order,
     RunKind,
     RunLostError,
+    RunStatus,
     Source,
     Sources,
     Step,
+    StopReason,
+    Wish,
 )
 from runewright_runs.backend.repository import reading_repo, run_repo
 from runewright_runs.backend.results import measure_run
@@ -41,6 +44,22 @@ def _with_words(note: str, words: Mapping[str, str]) -> str:
     """Name a question by its words, because nobody knows its number."""
     name, colon, rest = note.partition(":")
     return f"{words.get(name, name)}{colon}{rest}"
+
+
+def _with_last_changes(end: End, run: RunEntity, spent: float) -> End:
+    """Return what becomes of a run after what a person has changed meanwhile.
+
+    A worker only looks at it once more when its open passages are done.
+    """
+    if end.is_final:
+        return end
+    if end.reason == StopReason.LIMIT and spent < run.cost_limit:
+        end = End(status=RunStatus.WAITING)
+    if run.wish == Wish.END:
+        return End(status=RunStatus.ENDED)
+    if run.wish == Wish.PAUSE and end.status == RunStatus.WAITING:
+        return End(status=RunStatus.PAUSED)
+    return end
 
 
 class RunQueue:
@@ -113,8 +132,9 @@ class RunQueue:
     async def begin_reading(self, run_id: int, worker: str, total: int) -> set[str]:
         """Return the records that the run has read already."""
         async with self._hold(run_id, worker) as (session, run):
-            run.total = total
             rows = await reading_repo.find_by_run(session, run.id)
+            # Not what it was: a document can be gone with its readings.
+            run.done, run.total = len(rows), total
             return {row.record for row in rows}
 
     async def add_reading(
@@ -162,11 +182,18 @@ class RunQueue:
             for name, value in step:
                 setattr(run, name, value)
             run.spent = spent
-            if glimpse:
+            # The document can be deleted in the meantime.
+            if glimpse and glimpse.document_id in run.documents:
                 run.glimpse = glimpse.model_dump()
 
-    async def add_draft(self, run_id: int, worker: str, proposal: Proposal) -> None:
-        """Store the new version of the ontology."""
+    async def add_draft(
+        self,
+        run_id: int,
+        worker: str,
+        proposal: Proposal,
+        sources: Mapping[str, Source],
+    ) -> None:
+        """Store the new version of the ontology, and what each document describes."""
         async with self._hold(run_id, worker) as (session, run):
             # Not their count: a deleted run must not give its number to a new one.
             versions = await run_repo.find_versions(session, run.project_id)
@@ -174,9 +201,11 @@ class RunQueue:
             run.version = f"0.{number + 1}.0"
             ontology = proposal.ontology.model_copy(update={"version": run.version})
             run.ontology = ontology.model_dump(mode="json", by_alias=True)
+            # By their ids, because another document can get the same name later.
             run.subjects = {
-                name: subject.model_dump(exclude={"confirmed"})
+                str(sources[name].id): subject.model_dump(exclude={"confirmed"})
                 for name, subject in proposal.subjects.items()
+                if name in sources
             }
             words = {each.id: f"“{each.text}”" for each in ontology.questions}
             run.notes = [_with_words(note, words) for note in proposal.notes]
@@ -190,9 +219,10 @@ class RunQueue:
         *,
         spent: float,
         seconds: float,
-    ) -> None:
-        """Give the run back, because it is done or has to stop."""
+    ) -> RunStatus:
+        """Give the run back, because it is done or has to stop. Return its status."""
         async with self._hold(run_id, worker) as (session, run):
+            end = _with_last_changes(end, run, spent)
             run.status, run.reason = end.status, end.reason or ""
             run.problem = problem[:_LONGEST_PROBLEM]
             run.worker = run.wish = ""
@@ -200,6 +230,7 @@ class RunQueue:
             if end.is_final:
                 await measure_run(session, run)
                 run.ended_at = self._clock()
+            return end.status
 
     @asynccontextmanager
     async def _hold(

@@ -86,6 +86,7 @@ class StandIn:
     def __init__(self, on_cost: Callable[[Decimal], None] = lambda _: None) -> None:
         self.on_cost = on_cost
         self.asked: list[str] = []
+        self.tasks: list[str] = []
         self.before_answer: Callable[[int], Any] = lambda _: None
         """Gets the number of the call, e.g., to let it fail."""
 
@@ -98,6 +99,7 @@ class StandIn:
         earlier: Sequence[tuple[BaseModel, str]] = (),  # noqa: ARG002
     ) -> T | None:
         self.asked.append(text)
+        self.tasks.append(instructions)
         self.before_answer(len(self.asked))
         self.on_cost(PRICE)
         name = output_type.__name__
