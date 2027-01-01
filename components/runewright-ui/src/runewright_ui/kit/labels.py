@@ -7,7 +7,8 @@ import appkit_mantine as mn
 import reflex as rx
 
 from runewright_ui.design.tokens import KINDS
-from runewright_ui.texts import Language, text
+from runewright_ui.language import text
+from runewright_ui.texts import Language
 
 _ICON_SIZE = 16
 
@@ -57,7 +58,7 @@ def kind_label(
     )
 
 
-def _state(state: FactState, person: Any, language: Language) -> rx.Component:
+def _state(state: FactState, person: Any, language: Language | None) -> rx.Component:
     return mn.badge(
         text(f"state.{state}", language, person=person),
         left_section=rx.icon(_STATE_ICONS[state], size=_ICON_SIZE),
@@ -70,7 +71,7 @@ def state_label(
     state: FactState | rx.Var[str],
     *,
     person: str | rx.Var[str] = "",
-    language: Language = "en",
+    language: Language | None = None,
 ) -> rx.Component:
     """Say where a fact comes from, e.g., "Checked by Lena K."."""
     if isinstance(state, FactState):

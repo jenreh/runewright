@@ -572,7 +572,7 @@ appkit-mantine has most of the components that we need. These have to be built:
 
 ### Texts
 
-All texts are in two language files, for English and German. The code uses only their keys. The labels of types and relations come from the ontology.
+All texts are in two language files, for English and German. The code uses only their keys. A person chooses one of the two languages in the account menu or on the login page, and the app starts in English. The labels of types and relations come from the ontology.
 
 ## 7. Security and privacy
 

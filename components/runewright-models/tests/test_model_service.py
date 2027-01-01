@@ -231,7 +231,7 @@ async def test_a_key_that_cannot_be_read_does_not_hide_the_page(
         # The name of a deployment says nothing about its price.
         (_with(AZURE, model="our-deployment"), {"price": Problem.PRICE}),
         (
-            _with(AWS, provider="aws-openai", model="gpt-oss-120b"),
+            _with(AWS, provider="aws-bedrock", model="openai.gpt-5.4"),
             {"model": Problem.NAME},
         ),
         (_with(HAIKU, model="  "), {"model": Problem.NAME}),

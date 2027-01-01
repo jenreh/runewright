@@ -3,7 +3,8 @@
 import appkit_mantine as mn
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import LANGUAGES, text
+from runewright_ui.language import text
+from runewright_ui.texts import LANGUAGES
 
 from runewright_projects.backend.models import ENOUGH_QUESTIONS
 from runewright_projects.state.new_project_state import NewProjectState

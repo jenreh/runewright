@@ -165,7 +165,7 @@ def sign_in(
         page.goto("/login")
         page.locator("input[type=email]").fill(f"{name.lower()}@example.test")
         page.locator("input[name=password]").fill(password)
-        page.get_by_role("button", name="Anmelden", exact=True).click()
+        page.get_by_role("button", name="Sign in", exact=True).click()
         page.wait_for_url("**/projects")
         # appkit offers a passkey after the first login.
         page.get_by_role("button", name="Nicht jetzt").click()

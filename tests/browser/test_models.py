@@ -17,7 +17,7 @@ def _choose(dialog: Locator, field: str, option: str) -> None:
     dialog.page.get_by_role("option", name=option, exact=True).click()
 
 
-def test_an_administrator_sets_up_a_model_for_the_cloud(sign_in: SignIn) -> None:
+def test_an_administrator_sets_up_a_model_for_the_cloud(sign_in: SignIn) -> None:  # noqa: PLR0915
     ada = sign_in("Ada")
     ada.get_by_role("button", name="Your account").click()
     ada.get_by_role("menuitem", name="Models").click()
@@ -28,7 +28,10 @@ def test_an_administrator_sets_up_a_model_for_the_cloud(sign_in: SignIn) -> None
 
     ada.get_by_role("button", name="Add a model").click()
     dialog = ada.get_by_role("dialog", name="Add a model")
-    _choose(dialog, "Service", "OpenAI on Azure")
+    _choose(dialog, "Service", "OpenAI")
+    # Anthropic also runs on Azure, so this waits for the places of OpenAI.
+    expect(dialog.get_by_role("radio", name="OpenAI")).to_be_checked()
+    dialog.get_by_role("radio", name="Azure").click()
     dialog.get_by_label("Resource").fill("contoso")
     dialog.get_by_label("Name of the model").fill("team-model")
     dialog.get_by_label("Key", exact=True).fill("not-a-real-key")
@@ -47,6 +50,7 @@ def test_an_administrator_sets_up_a_model_for_the_cloud(sign_in: SignIn) -> None
     # The key is never sent back.
     row.get_by_role("button", name="Edit team-model").click()
     dialog = ada.get_by_role("dialog", name="Edit the model")
+    expect(dialog.get_by_role("radio", name="Azure")).to_be_checked()
     expect(dialog.get_by_label("Resource")).to_have_value("contoso")
     expect(dialog.get_by_label("Key", exact=True)).to_have_value("")
     expect(dialog.get_by_text("A key is stored.")).to_be_visible()

@@ -5,7 +5,7 @@ from functools import partial
 
 import reflex as rx
 from appkit_user.authentication.templates import authenticated_page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_projects.components.projects_page import (
     invite_button,

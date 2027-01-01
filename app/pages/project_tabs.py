@@ -4,7 +4,7 @@ from functools import partial
 from typing import Final
 
 from appkit_user.authentication.templates import authenticated_page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from app.components.frame import LOADS, project_frame, unbuilt_view
 from app.navigation import Tab

@@ -11,8 +11,10 @@ from pydantic import BaseModel
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.bedrock import BedrockProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.usage import RequestUsage
 from runewright.models import (
@@ -347,3 +349,83 @@ def test_a_price_of_zero_is_a_price_too(tmp_path) -> None:
     _ask(model)
 
     assert costs == []
+
+
+NEMOTRON = "nvidia.nemotron-nano-3-30b"
+
+
+@pytest.fixture
+def bedrock() -> Iterator[tuple[BedrockConverseModel, list]]:
+    """Nemotron on a stand-in for Bedrock that keeps the requests."""
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            seen.append((self.path, json.loads(body)))
+            message = {"role": "assistant", "content": [{"text": '{"word": "pump"}'}]}
+            answer = {
+                "output": {"message": message},
+                "stopReason": "end_turn",
+                "usage": {
+                    "inputTokens": 1_000_000,
+                    "outputTokens": 1_000_000,
+                    "totalTokens": 2_000_000,
+                },
+                "metrics": {"latencyMs": 1},
+            }
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(answer).encode())
+
+        @override
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    # The library sends an API key only over HTTPS, so this signs in another way.
+    provider = BedrockProvider(
+        aws_access_key_id="not-a-key",
+        aws_secret_access_key="not-a-key",
+        region_name="eu-central-1",
+        base_url=f"http://127.0.0.1:{server.server_port}",
+    )
+    with override_allow_model_requests(True):
+        yield BedrockConverseModel(NEMOTRON, provider=provider), seen
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.filterwarnings("error")
+def test_nemotron_is_made_to_keep_to_the_schema(bedrock, tmp_path) -> None:
+    """Bedrock cannot make it call a tool, so it could answer with plain text."""
+    connected, seen = bedrock
+    costs: list[Decimal] = []
+    name = f"aws-bedrock:{NEMOTRON}@eu-central-1"
+    model = StructuredModel(connected, name, CallStore(tmp_path), on_cost=costs.append)
+
+    assert _ask(model) == Answer(word="pump")
+
+    path, body = seen[0]
+    assert NEMOTRON in path
+    assert body["outputConfig"]["textFormat"]["type"] == "json_schema"
+    assert "toolConfig" not in body
+    assert costs == [Decimal("0.30")]
+
+
+def test_nemotron_sees_its_earlier_answer(bedrock, tmp_path) -> None:
+    connected, seen = bedrock
+    model = StructuredModel(connected, "m", CallStore(tmp_path))
+
+    asyncio.run(
+        model.ask("Read.", "P-1", Answer, 0, [(Answer(word="valve"), "What else?")])
+    )
+
+    _, body = seen[0]
+    assert "toolConfig" not in body
+    asked, answered, again = body["messages"]
+    assert asked["content"] == [{"text": "P-1"}]
+    assert json.loads(answered["content"][0]["text"]) == {"word": "valve"}
+    assert again["content"] == [{"text": "What else?"}]

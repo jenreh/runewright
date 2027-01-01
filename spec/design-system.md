@@ -413,7 +413,7 @@ For the same reason, the graph cannot use CSS variables. It gets its color value
 
 ### Language
 
-The team works in English. The workshop and the shared link use the language of the customer, which is German at first. All texts are in language files and not in the code.
+The app starts in English, and a person can switch to German in the account menu or on the login page. The workshop and the shared link use the language of the customer, which is German at first. All texts are in language files and not in the code.
 
 ### Rules for texts
 

@@ -11,7 +11,7 @@ There is no model after the installation, and nobody can start an analysis until
 ## Add a model
 
 1. Sign in as an administrator, open the menu of your account and click "Models". The address of the page is `/admin/models`.
-2. Click "Add a model" and choose the service.
+2. Click "Add a model" and choose the service. For models of Anthropic and OpenAI, also choose where they run: at the company itself or in a cloud.
 3. Enter the name of the model exactly as the service has it.
 4. Enter the other fields that the service needs. The table below lists them.
 5. Click "Add a model".
@@ -22,6 +22,8 @@ To stop offering a model, turn off "Offered". A run that is already waiting or p
 
 ## Services
 
+In the dialog, "OpenAI on Azure" is the service "OpenAI" that runs on "Azure". The same applies to the other rows with "on". For OpenAI on AWS, choose the service "AWS".
+
 | Service | You also enter | Variable for the key |
 |---|---|---|
 | Anthropic | | `ANTHROPIC_API_KEY` |
@@ -29,15 +31,16 @@ To stop offering a model, turn off "Offered". A run that is already waiting or p
 | OpenRouter | | `OPENROUTER_API_KEY` |
 | OpenAI on Azure | Name of the resource. The name of the model is the name of your deployment. | `AZURE_OPENAI_API_KEY` |
 | Anthropic on Azure | Name of the resource. The name of the model is the name of your deployment. | `ANTHROPIC_FOUNDRY_API_KEY` |
-| OpenAI on AWS | Region | `AWS_BEARER_TOKEN_BEDROCK` |
 | Anthropic on AWS | Region | `AWS_BEARER_TOKEN_BEDROCK` |
+| AWS | Region | `AWS_BEARER_TOKEN_BEDROCK` |
 | OpenAI on Google Cloud | Project ID and region | `GOOGLE_APPLICATION_CREDENTIALS` |
 | Anthropic on Google Cloud | Project ID and region | `GOOGLE_APPLICATION_CREDENTIALS` |
 | Ollama | Address of the server | |
 | OpenAI-compatible | Address of the server | |
 
 - **Azure.** The app signs in with a key of the resource. It cannot sign in with Microsoft Entra ID.
-- **AWS.** The app signs in with an [API key for Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.md). It cannot use an IAM role.
+- **AWS.** The app signs in with an [API key for Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.md). It cannot use an IAM role. The service "AWS" is for all models on Amazon Bedrock that support the Converse API, e.g., of NVIDIA, OpenAI, Mistral or Amazon. Enter the name for the endpoint `bedrock-runtime`, e.g., `openai.gpt-oss-120b-1:0`. For Claude, use "Anthropic on AWS", which keeps the text in the region you enter. With a name that starts with a geography or `global`, e.g., `eu.anthropic.claude-haiku-5-5`, AWS can also process the text in other regions.
+- **Nemotron on AWS.** For Nemotron Nano 3 30B, choose "AWS", enter the model `nvidia.nemotron-nano-3-30b` and a region, e.g., `eu-central-1`. The [model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-nano-3-30b.html) lists the regions. AWS limits an answer of this model to 8K tokens. The list price is known, so you can leave the prices empty.
 - **Google Cloud.** The key is the whole JSON file of a service account. Without a key, the app uses the sign-in of the server, e.g., the service account of the machine. For the OpenAI models, use the region `global`, because [Google lists gpt-oss 120B only there](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/maas/openai).
 - **OpenAI-compatible.** This is any other server with the interface of OpenAI, e.g., llama.cpp. It must support structured output, which means `response_format` with a JSON schema.
 

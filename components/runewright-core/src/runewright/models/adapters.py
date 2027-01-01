@@ -28,24 +28,32 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model
+from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.output import NativeOutput
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage
 
 from runewright.models.domain import (
     DEFAULT_MODEL,
     ModelError,
+    ModelSpec,
     Price,
     Profile,
     check_local_model,
 )
-from runewright.models.providers import LocalModel, local_model, price_name
+from runewright.models.providers import (
+    TIMEOUT,
+    LocalModel,
+    answers_in_json,
+    connect,
+    price_name,
+)
 from runewright.models.repositories import CallStore
 
-TIMEOUT = 120  # seconds, an answer of a small model takes less than one minute
 # A small model thinks for about two minutes, and a local server answers one request
 # after the other, so the others wait.
 LOCAL_TIMEOUT = 1800
-# A local server only limits its answer to the schema and does not show it.
+# A server can limit the answer to the schema without showing it to the model.
 SCHEMA = "Answer with JSON that fits this schema:\n\n{schema}"
 
 
@@ -62,7 +70,8 @@ def build_model(
     if not model or not base_url:
         raise ModelError("the local profile needs --model and --base-url")
     check_local_model(model, base_url, allowed_hosts)
-    return local_model(model, base_url), f"{model}@{base_url}"
+    spec = ModelSpec(provider="compatible", model=model, address=base_url)
+    return connect(spec, allowed_hosts), f"{model}@{base_url}"
 
 
 def price_of(
@@ -122,14 +131,14 @@ ATTEMPTS = 3  # for a request that gets no answer
 
 
 def _history(
-    text: str, earlier: Sequence[tuple[BaseModel, str]], local: bool
+    text: str, earlier: Sequence[tuple[BaseModel, str]], in_json: bool
 ) -> list[ModelMessage]:
     """Return the conversation up to the last of the *earlier* answers."""
     messages: list[ModelMessage] = []
     questions = [text, *(question for _, question in earlier)]
     for number, (answer, _) in enumerate(earlier):
         messages.append(ModelRequest(parts=[UserPromptPart(questions[number])]))
-        if local:
+        if in_json:
             messages.append(ModelResponse(parts=[TextPart(answer.model_dump_json())]))
             continue
         id_ = f"answer_{number}"
@@ -139,6 +148,12 @@ def _history(
             ModelRequest(parts=[ToolReturnPart(ANSWER_TOOL, "Received.", id_)]),
         ]
     return messages
+
+
+def _settings(model: Model | str) -> ModelSettings:
+    if isinstance(model, BedrockConverseModel):
+        return {}  # Its client has the limit, and a request cannot carry one.
+    return {"timeout": LOCAL_TIMEOUT if isinstance(model, LocalModel) else TIMEOUT}
 
 
 class StructuredModel:
@@ -186,18 +201,17 @@ class StructuredModel:
                 return output_type.model_validate_json(stored)
             except ValidationError:
                 pass  # a damaged file is asked again
-        # A local server checks its answer against a schema, but not a tool call.
-        local = isinstance(self._model, LocalModel)
+        in_json = answers_in_json(self._model)
         agent = Agent(
             self._model,
             output_type=NativeOutput(output_type, template=SCHEMA)
-            if local
+            if in_json
             else output_type,
             retries=1,
             # A missing key is then an error of the call below.
             defer_model_check=True,
         )
-        history = _history(text, earlier, local)
+        history = _history(text, earlier, in_json)
         for attempt in range(1, ATTEMPTS + 1):
             messages: list[ModelMessage] = []
             try:
@@ -206,7 +220,7 @@ class StructuredModel:
                         earlier[-1][1] if earlier else text,
                         instructions=instructions,
                         message_history=history,
-                        model_settings={"timeout": LOCAL_TIMEOUT if local else TIMEOUT},
+                        model_settings=_settings(self._model),
                     )
                 break
             except UnexpectedModelBehavior:

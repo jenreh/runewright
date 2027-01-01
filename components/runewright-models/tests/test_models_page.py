@@ -44,6 +44,13 @@ def test_each_field_is_sent_and_shows_its_problem(field: str) -> None:
     assert f'errors_rx_state_?.["{field}"]' in PAGE
 
 
+def test_radio_buttons_choose_where_the_models_run() -> None:
+    start = PAGE.index("jsx(Radio.Group,{")
+
+    assert text("models.host") in PAGE[start : start + 2000]
+    assert "jsx(Radio,{" in PAGE[start:]
+
+
 def test_the_field_for_the_key_is_empty_and_hidden() -> None:
     start = PAGE.index("jsx(PasswordInput,{")
     field = PAGE[start : start + 700]

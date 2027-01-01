@@ -54,15 +54,12 @@ class NewProjectState(ProjectsState):
 
     @rx.var
     def progress(self) -> str:
-        """How far the new project is."""
-        count = len(self.questions)
+        """How far the new project is, as the end of a key of the texts."""
         if self.is_created:
-            step = "created"
-        elif self.is_ready:
-            step = "ready"
-        else:
-            step = "some" if count else "none"
-        return text(f"projects.progress.{step}", count=count, enough=ENOUGH_QUESTIONS)
+            return "created"
+        if self.is_ready:
+            return "ready"
+        return "some" if self.questions else "none"
 
     @rx.event
     def add_question(self, form: dict[str, Any]) -> None:

@@ -5,7 +5,7 @@ from typing import Any
 
 import reflex as rx
 from appkit_user.authentication.templates import authenticated_page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_runs.components.runs_page import runs_page_content
 

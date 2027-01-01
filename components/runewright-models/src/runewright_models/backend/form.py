@@ -38,6 +38,12 @@ class Draft(DomainModel):
 class Service(DomainModel):
     """What the form asks for the chosen service."""
 
+    choice: str = ""
+    """The entry of the list that it belongs to."""
+
+    hosts: list[dict[str, str]] = []
+    """Where the models can run, if there is more than one place."""
+
     place: list[str] = []
     address: str = ""
     """The usual address, or nothing."""
@@ -62,11 +68,28 @@ def draft_of(model: LanguageModel) -> Draft:
     )
 
 
+def service_choices() -> list[dict[str, str]]:
+    """Return the services for the list, without those of a cloud for a maker."""
+    return [
+        {"value": name, "label": provider.label}
+        for name, provider in PROVIDERS.items()
+        if not provider.maker
+    ]
+
+
 def service_of(name: str) -> Service:
     """Return what a service needs, and what happens without a key."""
     provider = PROVIDERS[name]
     key = "account" if provider.takes_account else "variable"
+    choice = provider.maker or name
+    hosts = [
+        {"value": value, "label": each.cloud or each.label}
+        for value, each in PROVIDERS.items()
+        if choice in (value, each.maker)
+    ]
     return Service(
+        choice=choice,
+        hosts=hosts if len(hosts) > 1 else [],
         place=list(provider.place),
         address=provider.address,
         model_hint=text("models.name_hint", example=provider.example),

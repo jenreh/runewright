@@ -33,6 +33,7 @@ from runewright_runs.backend.connection import Models
 from runewright_runs.backend.program import keep_running
 from runewright_runs.pages import create_runs_page
 from runewright_ui.design.theme import set_runewright_theme
+from runewright_ui.language import SpeakLanguage
 from starlette.types import ASGIApp
 
 from app.components.frame import LOADS, app_frame, project_frame
@@ -133,6 +134,7 @@ app = rx.App(
     api_transformer=[api, add_session_guard, add_https_middleware],
 )
 install_session_filter(app)
+app.add_middleware(SpeakLanguage())
 if configure().app.runs.starts_worker:
     app.register_lifespan_task(
         keep_running, command=[sys.executable, "-m", "app.worker"]

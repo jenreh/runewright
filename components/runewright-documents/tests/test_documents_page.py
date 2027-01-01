@@ -89,7 +89,7 @@ def test_the_page_map_and_the_marked_row_follow_the_open_document() -> None:
 
 def test_the_width_of_the_map_reaches_the_drawing() -> None:
     """Reflex takes a value that a component does not know for a style."""
-    page_map = PAGE[PAGE.index("jsx(PageMap,") :][:1200]
+    page_map = PAGE[PAGE.index("jsx(PageMap,") :][:2400]
 
     assert "width:row_rx_state_" in page_map
 

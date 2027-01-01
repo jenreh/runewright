@@ -5,7 +5,7 @@ from typing import Any
 
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_documents.backend.filetype import MEDIA_TYPES
 from runewright_documents.state.upload_state import UploadState

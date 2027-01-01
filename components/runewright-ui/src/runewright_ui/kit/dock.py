@@ -5,7 +5,7 @@ from typing import Any, Final
 import reflex as rx
 
 from runewright_ui.kit.hexagon import SIDES, hexagon
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 _PAUSE: Final = "M8 6.5H10.6V17.5H8ZM13.4 6.5H16V17.5H13.4Z"
 _PLAY: Final = "M9 6.5 18 12 9 17.5Z"

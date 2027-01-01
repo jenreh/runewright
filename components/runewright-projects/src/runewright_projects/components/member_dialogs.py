@@ -5,7 +5,7 @@ from typing import Any, Final
 import appkit_mantine as mn
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_projects.backend.models import Role
 from runewright_projects.state.members_state import MembersState

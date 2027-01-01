@@ -8,7 +8,7 @@ from appkit_user.authentication.components.components import requires_admin
 from reflex_components_core.react_router import link
 from runewright_models import MODELS_PAGE
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_runs.backend.models import LONGEST_GOAL
 from runewright_runs.state.control_state import ControlState

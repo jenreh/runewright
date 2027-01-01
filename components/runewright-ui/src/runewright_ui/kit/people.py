@@ -7,7 +7,8 @@ import appkit_mantine as mn
 import reflex as rx
 
 from runewright_ui.design.tokens import PEOPLE
-from runewright_ui.texts import Language, text
+from runewright_ui.language import text
+from runewright_ui.texts import Language
 
 _SHOWN: Final = 3
 
@@ -41,7 +42,7 @@ def person(
 
 
 def people(
-    members: Sequence[Person] | rx.vars.ArrayVar[Any], language: Language = "en"
+    members: Sequence[Person] | rx.vars.ArrayVar[Any], language: Language | None = None
 ) -> rx.Component:
     """Initials of at most three people, and the number of the others."""
 

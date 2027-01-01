@@ -6,7 +6,7 @@ import appkit_mantine as mn
 import reflex as rx
 from reflex_components_core.react_router import link
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 
 def _picture(card: Any) -> rx.Component:

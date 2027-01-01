@@ -4,10 +4,10 @@ from typing import Any, Final
 
 import appkit_mantine as mn
 import reflex as rx
-from runewright.models import PROVIDERS
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
+from runewright_models.backend.form import service_choices
 from runewright_models.state.models_state import ModelsState
 
 # These are variables of the browser here, which the type checker cannot see.
@@ -22,17 +22,35 @@ def _field(build: Any, name: str, label: str, **props: Any) -> rx.Component:
 
 
 def _provider() -> rx.Component:
-    return _field(
-        mn.select,
-        "provider",
-        "models.service",
-        data=[
-            {"value": name, "label": provider.label}
-            for name, provider in PROVIDERS.items()
-        ],
-        value=ModelsState.provider,
-        on_change=ModelsState.choose_provider,
-        allow_deselect=False,
+    """Whose models, and where they run. Both together are the service."""
+    return rx.fragment(
+        mn.select(
+            label=text("models.service"),
+            error=_ERRORS["provider"],
+            data=service_choices(),
+            value=_SERVICE.choice,
+            on_change=ModelsState.choose_provider,
+            allow_deselect=False,
+        ),
+        rx.cond(
+            _SERVICE.hosts.length() > 0,
+            mn.radio.group(
+                mn.group(
+                    rx.foreach(
+                        _SERVICE.hosts,
+                        lambda host: mn.radio(value=host["value"], label=host["label"]),
+                    ),
+                    gap="lg",
+                    mt="xs",
+                ),
+                label=text("models.host"),
+                value=ModelsState.provider,
+                on_change=ModelsState.choose_provider,
+            ),
+        ),
+        mn.form.input(
+            type="hidden", name="provider", value=ModelsState.provider, display="none"
+        ),
     )
 
 

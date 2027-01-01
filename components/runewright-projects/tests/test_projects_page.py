@@ -1,11 +1,13 @@
 """The page Projects has the parts of section 4.1 of the UI spec."""
 
+import json
+
 import pytest
 from runewright_projects.components.projects_page import (
     invite_button,
     projects_page_content,
 )
-from runewright_ui.texts import text
+from runewright_ui.texts import LANGUAGES, text
 
 PAGE = str(projects_page_content())
 
@@ -57,6 +59,13 @@ def test_the_whole_card_is_the_link_to_the_project() -> None:
 
 def test_the_progress_has_five_parts() -> None:
     assert PAGE.count('"data-done"') == 5
+
+
+def test_the_progress_is_said_in_both_languages() -> None:
+    for language in LANGUAGES:
+        for step in ("none", "created"):
+            sentence = text(f"projects.progress.{step}", language)
+            assert json.dumps(sentence) in PAGE
 
 
 def test_an_open_page_reads_the_team_again() -> None:

@@ -5,7 +5,13 @@ from decimal import Decimal
 import pytest
 from runewright.models import PROVIDERS, Price
 from runewright_models import LanguageModel, ModelEntry, ModelRefusedError, Problem
-from runewright_models.backend.form import Draft, draft_of, read_form, service_of
+from runewright_models.backend.form import (
+    Draft,
+    draft_of,
+    read_form,
+    service_choices,
+    service_of,
+)
 from runewright_models.backend.view import rows
 
 HAIKU = ModelEntry(provider="anthropic", model="claude-haiku-5-5")
@@ -165,6 +171,43 @@ def test_each_service_says_what_it_needs(name) -> None:
     assert service.model_hint.endswith(f"{PROVIDERS[name].example}.")
     assert service.place == list(PROVIDERS[name].place)
     assert (PROVIDERS[name].variable or "need none") in service.key_hint
+
+
+def test_the_list_names_each_maker_only_once() -> None:
+    assert service_choices() == [
+        {"value": "anthropic", "label": "Anthropic"},
+        {"value": "openai", "label": "OpenAI"},
+        {"value": "openrouter", "label": "OpenRouter"},
+        {"value": "aws-bedrock", "label": "AWS"},
+        {"value": "ollama", "label": "Ollama"},
+        {"value": "compatible", "label": "OpenAI-compatible"},
+    ]
+
+
+CLAUDE = {
+    "anthropic": "Anthropic",
+    "azure-anthropic": "Azure",
+    "aws-anthropic": "AWS",
+    "google-anthropic": "Google Cloud",
+}
+GPT = {"openai": "OpenAI", "azure-openai": "Azure", "google-openai": "Google Cloud"}
+
+
+@pytest.mark.parametrize(
+    ("name", "choice", "hosts"),
+    [(name, "anthropic", CLAUDE) for name in CLAUDE]
+    + [(name, "openai", GPT) for name in GPT],
+)
+def test_a_maker_asks_where_its_models_run(name, choice, hosts) -> None:
+    service = service_of(name)
+
+    assert service.choice == choice
+    assert {each["value"]: each["label"] for each in service.hosts} == hosts
+
+
+@pytest.mark.parametrize("name", ["openrouter", "aws-bedrock", "ollama", "compatible"])
+def test_a_service_in_one_place_has_no_switch(name) -> None:
+    assert (service_of(name).choice, service_of(name).hosts) == (name, [])
 
 
 def test_a_new_ollama_model_begins_with_the_usual_address() -> None:
