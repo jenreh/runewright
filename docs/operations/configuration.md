@@ -1,5 +1,5 @@
 ---
-sources: [configuration, app/configuration.py, components/runewright-runs/src/runewright_runs/configuration.py, app/bootstrap_admin.py]
+sources: [configuration, runewright_app/configuration.py, runewright_app/alone.py, components/runewright-runs/src/runewright_runs/configuration.py, runewright_app/bootstrap_admin.py]
 ---
 
 # Configuration
@@ -47,10 +47,10 @@ Set `REFLEX_SECRET_KEY` in `.env` too, so sessions in the browser stay valid aft
 | `app.authentication.login_rate_limit` | 5 attempts in 15 minutes | Limit for wrong passwords. After it, signing in is blocked for 15 minutes. |
 | `app.authentication.oauth_providers` | none | Signing in with GitHub or Azure. The file has an example in a comment. |
 | `reflex.trusted_proxy_hops` | 0 in `config.prod.yaml` | Number of proxies in front of the app. With a wrong number, all users share one limit for wrong passwords. |
-| `app.documents.folder` | `.runewright/documents`, in a container `/data/documents` | Folder for the files that people upload. It must stay when the app is updated. |
+| `app.documents.folder` | `documents`, in a container `/data/documents` | Folder for the files that people upload. A relative path starts at `.runewright`. It must stay when the app is updated. |
 | `app.documents.max_megabytes` | 100 | Largest size of one file |
 | `app.documents.max_files` | 500 | Most documents in one project |
-| `app.runs.folder` | `.runewright/runs`, in a container `/data/runs` | Folder for the answers of the models. If it is lost, a run that goes on pays for its passages again. The answers quote the documents, so protect this folder like the documents. |
+| `app.runs.folder` | `runs`, in a container `/data/runs` | Folder for the answers of the models. A relative path starts at `.runewright`. If it is lost, a run that goes on pays for its passages again. The answers quote the documents, so protect this folder like the documents. |
 | `app.runs.cost_limit` | 5 | Limit of a new run in dollars. An editor can change it for each run. |
 | `app.runs.passages_at_once` | 4 | Passages that a run reads at the same time |
 | `app.runs.local_hosts` | none | Other computers of your own that run a [model](models.md#models-on-your-own-computers). They may get the text of projects whose documents must stay with you. |

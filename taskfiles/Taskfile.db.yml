@@ -31,8 +31,8 @@ tasks:
     cmd: "{{.RUNNER}} alembic history"
 
   upgrade:
-    desc: Run alembic upgrade head
-    cmd: "{{.RUNNER}} alembic upgrade head"
+    desc: Create or upgrade the tables of the login and the app
+    cmd: "{{.RUNNER}} python -m runewright_app.migrate"
 
   downgrade:
     desc: Downgrade database by one revision

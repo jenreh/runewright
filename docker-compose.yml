@@ -34,8 +34,8 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./app
-          target: /reflexapp/app
+          path: ./runewright_app
+          target: /reflexapp/runewright_app
         - action: sync
           path: ./components
           target: /reflexapp/components

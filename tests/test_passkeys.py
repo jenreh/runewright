@@ -6,7 +6,7 @@ import pytest
 from appkit_auth.configuration import PasskeyConfig, get_auth_config
 from appkit_user.configuration import AuthenticationConfiguration
 
-from app.configuration import enable_passkeys
+from runewright_app.alone import enable_passkeys
 
 
 def _settings(**values: object) -> AuthenticationConfiguration:

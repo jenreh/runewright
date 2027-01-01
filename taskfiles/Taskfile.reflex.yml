@@ -28,4 +28,4 @@ tasks:
 
   admin:bootstrap:
     desc: Create the first administrator from the admin email and password secrets
-    cmd: "{{.RUNNER}} python -m app.bootstrap_admin"
+    cmd: "{{.RUNNER}} python -m runewright_app.bootstrap_admin"

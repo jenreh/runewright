@@ -1,5 +1,5 @@
 ---
-sources: [Dockerfile, docker-compose.yml, start.sh, app/worker.py, .github/workflows/04_build_and_publish_docker_image.yml]
+sources: [Dockerfile, docker-compose.yml, start.sh, runewright_app/plugin.py, runewright_app/worker.py, .github/workflows/04_build_and_publish_docker_image.yml]
 ---
 
 # Deployment
@@ -20,7 +20,7 @@ This builds the image and starts the app and a database. The app has the address
 
 The container runs `start.sh`, which does these steps:
 
-1. It applies the database migrations of the project.
+1. It creates or upgrades the tables of the login and of Runewright.
 2. It creates the [first administrator](users.md#create-the-first-administrator) if there is no active one.
 3. It builds the pages and starts the app on one port.
 
@@ -30,13 +30,23 @@ Docker checks the address `/ping` every 30 seconds. The check has 180 seconds at
 
 ## The worker
 
-The app starts a second program, `python -m app.worker`. It carries out the runs, and the app starts it again if it stops. When the app ends, the worker first waits up to 60 seconds for the answers that are already paid, and then ends too. The next worker continues with the run. A container ends all its programs at once, so the passages that were open at this moment are paid again.
+The app starts a second program, `python -m runewright_app.worker`. It carries out the runs, and the app starts it again if it stops. When the app ends, the worker first waits up to 60 seconds for the answers that are already paid, and then ends too. The next worker continues with the run. A container ends all its programs at once, so the passages that were open at this moment are paid again.
 
 With `reflex.workers: 2`, there are two server processes and also two workers. They share the runs through the database and never take the same one, so two projects can have a run at the same time.
 
 You can also run the worker as a service of its own, e.g., in a second container with the same image and the same settings. Set `app.runs.starts_worker` to `false` for the app then. Both need the same database and the same folders.
 
 If no worker is there, a run waits, and the page says so after 20 seconds. The log of the app has the reason.
+
+## In appkit-host
+
+Runewright is also a plugin of [appkit-host](https://github.com/jenreh/appkit-host), which serves several apps from one server with one login. Its pages are below `/runewright` there.
+
+1. Install the package `runewright` in the host, and run `appkit-host migrate`. It creates the tables in a schema of their own.
+2. Give the role `runewright_user` to each person who may open Runewright.
+3. If you need other values, add a section `apps.runewright` with `documents` and `runs`, see [Configuration](configuration.md). The folders are in the data folder of the host, e.g., `data/runewright/documents`.
+
+The host has the login, the profile, the user administration, the database and the key for encrypted columns. An administrator of the host sets up the [models](models.md) in Runewright. The host also starts the worker and sends it its settings. A worker as a service of its own only works if Runewright runs alone.
 
 ## Get the image of a release
 

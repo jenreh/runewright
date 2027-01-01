@@ -1,38 +1,19 @@
-"""The page /design exists only in development and needs a session."""
+"""The page /design exists only in development of Runewright alone."""
 
 import pytest
 
-from app.pages import design
+from runewright_app import pages
 
 
-@pytest.fixture
-def routes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Routes that were added with the decorator for pages with a session."""
-    added: list[str] = []
-
-    def fake_page(route: str, **_: object) -> object:
-        added.append(route)
-        return lambda page: page
-
-    monkeypatch.setattr(design, "authenticated_page", fake_page)
-    return added
-
-
-def test_the_page_exists_in_development(
-    monkeypatch: pytest.MonkeyPatch, routes: list[str]
+@pytest.mark.parametrize(
+    ("is_alone", "is_prod", "exists"),
+    [(True, False, True), (True, True, False), (False, False, False)],
+)
+def test_the_page_is_for_developers(
+    monkeypatch: pytest.MonkeyPatch, *, is_alone: bool, is_prod: bool, exists: bool
 ) -> None:
-    monkeypatch.setattr(design, "is_prod_mode", lambda: False)
+    monkeypatch.setattr(pages, "is_prod_mode", lambda: is_prod)
 
-    design.add_design_page()
+    routes = [page.route for page in pages.create_pages(is_alone=is_alone)]
 
-    assert routes == ["/design"]
-
-
-def test_the_page_does_not_exist_in_production(
-    monkeypatch: pytest.MonkeyPatch, routes: list[str]
-) -> None:
-    monkeypatch.setattr(design, "is_prod_mode", lambda: True)
-
-    design.add_design_page()
-
-    assert routes == []
+    assert ("/design" in routes) == exists

@@ -13,8 +13,8 @@ class DocumentsConfig(BaseConfig):
     # Without the prefix, the variable FOLDER of the computer would be read.
     model_config = SettingsConfigDict(env_prefix="app_documents_")
 
-    folder: Path = Path(".runewright/documents")
-    """Outside of the public folders of Reflex, which need no session."""
+    folder: Path = Path("documents")
+    """Relative to the data folder that the server gives to Runewright."""
 
     max_megabytes: PositiveInt = 100
     """For one file."""

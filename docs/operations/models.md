@@ -1,5 +1,5 @@
 ---
-sources: [components/runewright-models, components/runewright-core/src/runewright/models, app/worker.py]
+sources: [components/runewright-models, components/runewright-core/src/runewright/models, runewright_app/worker.py]
 ---
 
 # Models

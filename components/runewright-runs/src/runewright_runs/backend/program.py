@@ -13,14 +13,19 @@ _LEAVE: float = 1
 
 @asynccontextmanager
 async def keep_running(
-    command: Sequence[str], *, pause: float = 5
+    command: Sequence[str], *, message: bytes = b"", pause: float = 5
 ) -> AsyncGenerator[None]:
     """Run a program as long as the app runs, and start it again if it stops.
 
     A program that cannot start does not stop the app. The runs wait then, and the page
     says so.
+
+    Args:
+        command: The program with its arguments, which everybody on the computer sees.
+        message: What the program reads from its standard input at each start.
+        pause: So many seconds pass before a new start.
     """
-    task = asyncio.create_task(_repeat(command, pause))
+    task = asyncio.create_task(_repeat(command, message, pause))
     try:
         yield
     finally:
@@ -28,18 +33,19 @@ async def keep_running(
         await asyncio.wait([task])
 
 
-async def _repeat(command: Sequence[str], pause: float) -> None:
+async def _repeat(command: Sequence[str], message: bytes, pause: float) -> None:
     while True:
         try:
             # Ctrl+C in a terminal reaches only the app, which then asks the program.
             process = await asyncio.create_subprocess_exec(
-                *command, start_new_session=True
+                *command, stdin=asyncio.subprocess.PIPE, start_new_session=True
             )
         except OSError:
             logger.exception("The worker could not be started")
         else:
             try:
-                code = await process.wait()
+                await process.communicate(message)
+                code = process.returncode
             except asyncio.CancelledError:
                 await _ask_to_leave(process)
                 raise

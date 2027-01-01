@@ -99,7 +99,7 @@ async def test_the_answers_of_a_project_are_kept_apart(connected, tmp_path) -> N
 
 def test_a_variable_of_the_computer_does_not_move_the_answers(monkeypatch) -> None:
     monkeypatch.setenv("FOLDER", "/somewhere")
-    assert RunsConfig().folder == Path(".runewright/runs")
+    assert RunsConfig().folder == Path("runs")
 
     monkeypatch.setenv("APP_RUNS_FOLDER", "/data/runs")
     assert RunsConfig().folder == Path("/data/runs")

@@ -18,5 +18,13 @@ os.environ.setdefault("RUN_DB_ENCRYPTION_KEY", Fernet.generate_key().decode())
 os.environ.setdefault("PROFILES", "local")
 os.environ.setdefault("SECRET_PROVIDER", "local")
 
-# The states for signing in read the settings of the app when they are imported.
-from app import configuration  # noqa: E402, F401
+# These read the settings.
+from appkit_apps.context import activate  # noqa: E402
+from appkit_apps.standalone import standalone_context  # noqa: E402
+
+from runewright_app.alone import DATA_FOLDER, configure  # noqa: E402
+from runewright_app.plugin import plugin  # noqa: E402
+
+# Modules of the app expect that a server has already done this.
+configure()
+activate(standalone_context(plugin, DATA_FOLDER))

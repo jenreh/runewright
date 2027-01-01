@@ -2,11 +2,13 @@
 
 The values are the ones of the boards, see section 1 of the design system.
 
-Python is the only source. ``plugin.py`` turns the values into CSS variables and
-``theme.py`` into the Mantine theme. The graph reads the colors directly, because
+Python is the only source. ``uv run python -m runewright_ui.design.tokens`` writes the
+values into ``tokens.css`` as CSS variables, and ``theme.py`` turns them into the Mantine
+theme. The graph reads the colors directly, because
 Cytoscape paints on a canvas and cannot read CSS variables.
 """
 
+from pathlib import Path
 from typing import Final, NamedTuple
 
 PALETTES: Final[dict[str, list[str]]] = {
@@ -328,3 +330,18 @@ def css_variables() -> dict[str, str]:
 def dark_css_variables() -> dict[str, str]:
     """Return the variables that change in dark mode."""
     return _prefixed(_color_variables(DARK_COLORS, DARK_KINDS))
+
+
+def _rule(selector: str, variables: dict[str, str]) -> str:
+    lines = [f"    {name}: {value};" for name, value in variables.items()]
+    return "\n".join([f"{selector} {{", *lines, "}", ""])
+
+
+def tokens_css() -> str:
+    """Return the style sheet with all tokens."""
+    # Reflex puts the class "dark" on the page in dark mode.
+    return _rule(":root", css_variables()) + _rule(".dark", dark_css_variables())
+
+
+if __name__ == "__main__":
+    Path(__file__).with_name("tokens.css").write_text(tokens_css(), encoding="utf-8")

@@ -6,11 +6,11 @@ from datetime import UTC, datetime
 from typing import Final
 
 import reflex as rx
-from appkit_auth.public_path import strip_public_prefix
 from appkit_commons.registry import service_registry
 from appkit_user.authentication.decorators import is_authenticated
 from appkit_user.authentication.states import UserSession
 from runewright_projects import ProjectNotFoundError
+from runewright_ui.addresses import place
 
 from runewright_runs.backend import overview
 from runewright_runs.backend.models import Run, RunNotFoundError, Snapshot
@@ -108,7 +108,7 @@ class RunsState(UserSession):
 
     async def _load(self) -> None:
         """Read the runs of the project in the address."""
-        found = _ADDRESS.match(strip_public_prefix(self.router.url.path))
+        found = _ADDRESS.match(place(self.router.url.path))
         if found is None:
             return
         self.slug, is_page, number = found.groups()

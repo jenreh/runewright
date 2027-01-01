@@ -7,6 +7,7 @@ import reflex as rx
 from appkit_user.authentication.decorators import is_authenticated
 from reflex.event import EventSpec
 from runewright_projects import ProjectNotFoundError
+from runewright_ui.addresses import page
 from runewright_ui.texts import text
 
 from runewright_runs.backend.models import (
@@ -122,4 +123,4 @@ class NewRunState(RunsState):
             return None
         self.is_open = False
         await self._load()
-        return rx.redirect(f"/p/{self.slug}/runs")
+        return rx.redirect(page(f"/p/{self.slug}/runs"))

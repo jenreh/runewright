@@ -95,8 +95,3 @@ def create_runewright_theme() -> ThemeDict:
         respect_reduced_motion=True,
         components=_COMPONENTS,
     )
-
-
-def set_runewright_theme() -> None:
-    """Give the theme to the app. Call this before ``rx.App()`` is created."""
-    mn.set_app_theme(create_runewright_theme())

@@ -112,8 +112,7 @@ def base_url(
 ) -> Iterator[str]:
     """Start the app as in production, with all accounts, and return its address."""
     python = (sys.executable, "-m")
-    _run(*python, "appkit_auth.cli", "init-db", settings=settings)
-    _run(*python, "alembic", "upgrade", "head", settings=settings)
+    _run(*python, "runewright_app.migrate", settings=settings)
     _run(*python, "tests.browser.accounts", *_PEOPLE, settings=settings, text=password)
 
     url = settings["REFLEX__DEPLOY_URL"]

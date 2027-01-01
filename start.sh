@@ -4,6 +4,6 @@ set -euo pipefail
 
 cd /reflexapp/
 
-uv run --no-sync alembic upgrade head
-uv run --no-sync python -m app.bootstrap_admin
+uv run --no-sync python -m runewright_app.migrate
+uv run --no-sync python -m runewright_app.bootstrap_admin
 exec uv run --no-sync reflex run --env prod --single-port

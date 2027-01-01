@@ -6,29 +6,45 @@ from pathlib import Path
 import pytest
 from appkit_commons.registry import service_registry
 from fastapi import FastAPI
-from runewright_documents import DocumentService
 from runewright_documents.configuration import DocumentsConfig
+from runewright_projects import ProjectService
+from runewright_runs.configuration import RunsConfig
 
-from app.app import _initialize_services, app
-from app.configuration import configure
-
-
-def test_the_app_registers_the_service_for_documents() -> None:
-    assert isinstance(service_registry().get(DocumentService), DocumentService)
+from runewright_app.alone import configure
+from runewright_app.configuration import RunewrightConfig
+from runewright_app.main import app
+from runewright_app.services import register_services
 
 
 def test_the_files_are_not_in_a_public_folder() -> None:
-    folder = configure().app.documents.folder.resolve()
+    folder = configure().documents.folder
 
     for public in ("uploaded_files", "assets", ".web"):
         assert not folder.is_relative_to(Path(public).resolve())
+
+
+def test_the_files_stay_where_they_were_before() -> None:
+    settings = configure()
+
+    assert settings.documents.folder == Path(".runewright/documents").resolve()
+    assert settings.runs.folder == Path(".runewright/runs").resolve()
+
+
+def test_a_folder_can_be_anywhere(tmp_path: Path) -> None:
+    volume = tmp_path / "volume"
+    settings = RunewrightConfig(documents=DocumentsConfig(folder=volume))
+
+    below = settings.below(tmp_path / "data")
+
+    assert below.documents.folder == volume
+    assert below.runs.folder == tmp_path / "data/runs"
 
 
 def test_a_variable_of_the_computer_does_not_move_the_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("FOLDER", "/somewhere")
-    assert DocumentsConfig().folder == Path(".runewright/documents")
+    assert DocumentsConfig().folder == Path("documents")
 
     monkeypatch.setenv("APP_DOCUMENTS_FOLDER", "/data/documents")
     assert DocumentsConfig().folder == Path("/data/documents")
@@ -37,16 +53,17 @@ def test_a_variable_of_the_computer_does_not_move_the_files(
 def test_a_deleted_project_takes_its_files_along(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from runewright_projects import ProjectService
-
-    registered = service_registry()._instances
-    for service in (ProjectService, DocumentService):
-        monkeypatch.setitem(registered, service, registered[service])
-    monkeypatch.setattr(configure().app.documents, "folder", tmp_path)
+    registry = service_registry()
+    monkeypatch.setattr(registry, "_instances", dict(registry._instances))
     (tmp_path / "7").mkdir()
 
-    _initialize_services()
-    registered[ProjectService]._before_delete(7)
+    register_services(
+        RunewrightConfig(
+            documents=DocumentsConfig(folder=tmp_path),
+            runs=RunsConfig(folder=tmp_path / "runs"),
+        )
+    )
+    registry.get(ProjectService)._before_delete(7)
 
     assert not (tmp_path / "7").exists()
 

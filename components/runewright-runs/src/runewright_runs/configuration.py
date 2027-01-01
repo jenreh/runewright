@@ -16,8 +16,11 @@ class RunsConfig(BaseConfig):
     # Without the prefix, the variable FOLDER of the computer would be read.
     model_config = SettingsConfigDict(env_prefix="app_runs_")
 
-    folder: Path = Path(".runewright/runs")
-    """The answers of the models, so that none is paid twice. They quote documents."""
+    folder: Path = Path("runs")
+    """The answers of the models, so that none is paid twice. They quote documents.
+
+    Relative to the data folder that the server gives to Runewright.
+    """
 
     cost_limit: PositiveFloat = 5
     """The limit of a new run in dollars. An editor can change it for each run."""
@@ -28,4 +31,4 @@ class RunsConfig(BaseConfig):
     """Computers besides this one that may get the text of a local project."""
 
     starts_worker: bool = True
-    """Turn this off if ``python -m app.worker`` runs as a service of its own."""
+    """Turn this off if ``python -m runewright_app.worker`` runs as a service of its own."""

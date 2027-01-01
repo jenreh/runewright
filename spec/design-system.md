@@ -483,27 +483,27 @@ components/runewright-ui/src/runewright_ui/
   design/
     tokens.py              all values of sections 3 to 7
     theme.py               Mantine theme, built from the tokens
-    plugin.py              adds the CSS variables and fonts to each page
+    tokens.css             the CSS variables, written by tokens.py
+    runewright.css         the rules that the theme cannot set
+    provider.py            puts the theme and the fonts around each page
     icons.py               fixed list of icons for types
     gallery.py             content of the page /design
   kit/                     components of section 8
   texts/                   en.json and de.json
-assets/css/
-  runewright.css           the rules that the theme cannot set
 ```
 
-`tokens.py` is the only place with color values. `plugin.py` turns its values into CSS variables with the prefix `--rw-` at each build, so no file has to be written by hand. The [README of the package](../components/runewright-ui/README.md) shows how to change a color and how to add a text.
+`tokens.py` is the only place with color values. It writes them into `tokens.css` as CSS variables with the prefix `--rw-`, and a test fails if that file is out of date. The [README of the package](../components/runewright-ui/README.md) shows how to change a color and how to add a text.
 
 ### Theme
 
-The app sets the theme once, before it creates `rx.App`. mail-archive does this in the same way.
+`with_design` in `provider.py` puts the theme around each page. Runewright can share a server with other apps, and they keep their own theme.
 
 ```python
-from runewright_ui.design.theme import set_runewright_theme
+from runewright_ui.design.provider import with_design
 
-set_runewright_theme()
 
-app = rx.App(...)
+def page(content: rx.Component) -> rx.Component:
+    return with_design(content)
 ```
 
 `theme.py` takes all values from `tokens.py`. The theme can only set a default if appkit-mantine does not send its own value. `mn.table` always sends its own values, so pages use `kit.table` instead.

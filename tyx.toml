@@ -20,7 +20,7 @@ root = [
 ]
 
 [src]
-exclude = [".venv.*", ".web", ".states", "**/__pycache__", "alembic/versions"]
+exclude = [".venv.*", ".web", ".states", "**/__pycache__", "runewright_app/migrations/versions"]
 
 [rules]
 import-not-found = "warn"

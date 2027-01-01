@@ -14,7 +14,7 @@ from appkit_user.authentication.decorators import GUARD_ATTRIBUTE
 from reflex.state import BaseState
 from runewright_models.state.models_state import ModelsState
 
-from app.app import app  # noqa: F401
+from runewright_app.main import app  # noqa: F401
 
 PACKAGES = (
     runewright_documents,
@@ -23,7 +23,7 @@ PACKAGES = (
     runewright_runs,
     runewright_ui,
 )
-OURS = ("app.", *(f"{package.__name__}." for package in PACKAGES))
+OURS = ("runewright_app.", *(f"{package.__name__}." for package in PACKAGES))
 
 ONLY_THE_VIEW = {
     # These change what the page shows, and neither read nor write data.

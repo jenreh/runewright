@@ -12,7 +12,7 @@ from reflex_components_core.core.cond import Cond
 
 from tests.support.components import first_event, walk
 
-from app.app import app  # noqa: F401
+from runewright_app.main import app  # noqa: F401
 
 
 def _login_page() -> tuple[Callable[[], rx.Component], dict[str, Any]]:

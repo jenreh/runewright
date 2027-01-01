@@ -6,7 +6,7 @@ import pytest
 from appkit_commons.configuration.secret_provider import SecretNotFoundError
 from dotenv import dotenv_values
 
-from app import bootstrap_admin
+from runewright_app import bootstrap_admin
 
 
 @pytest.mark.parametrize("missing", ["run-admin-email", "run-admin-password", "both"])

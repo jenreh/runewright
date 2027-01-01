@@ -1,5 +1,5 @@
 ---
-sources: [components/runewright-ui, components/runewright-documents, components/runewright-models, components/runewright-runs, assets/css, app/pages/design.py, app/components/frame.py]
+sources: [components/runewright-ui, components/runewright-documents, components/runewright-models, components/runewright-runs, runewright_app/pages.py, runewright_app/components]
 ---
 
 # Build a page with the design system
@@ -75,7 +75,7 @@ create_documents_page(
 
 `create_documents_page` is in `pages.py` of the package. It calls `authenticated_page` with
 the frame as its `template`, so the package does not need to know the app. `LOADS` is in
-`app/components/frame.py`. It has the events that fill the header and the process dock.
+`runewright_app/components/frame.py`. It has the events that fill the header and the process dock.
 
 The frame shows the content only if the person is a member of the project. This hides it,
 but it does not protect the data. Each event of the page must also read its data through
@@ -118,9 +118,9 @@ There is one place for each kind of styling:
 
 | What | Where |
 |---|---|
-| Colors, font sizes and other shared values | `design/tokens.py`. `DesignPlugin` turns them into the CSS variables `--rw-*` at each build. |
+| Colors, font sizes and other shared values | `design/tokens.py`. `uv run python -m runewright_ui.design.tokens` writes them into `design/tokens.css` as the CSS variables `--rw-*`. A test fails if you forget this. |
 | Defaults of Mantine components | `design/theme.py` |
-| Rules that the theme cannot set | `assets/css/runewright.css` |
+| Rules that the theme cannot set | `design/runewright.css`. A host shows several apps, so each rule needs a class that starts with `rw-`, or `:root:where(:has(.app-runewright))` in front. |
 | Layout of one page | Component props on that page, or its own section in `runewright.css` |
 
 ## What the tests check
@@ -144,7 +144,7 @@ lists the dark values.
 
 ## Login page
 
-`app/pages/login.py` uses a golden-ratio split: the left brand panel takes about
+`runewright_app/components/login.py` uses a golden-ratio split: the left brand panel takes about
 38.2% of the width, and the form takes 61.8%. The brand panel has a deep
 green background, a white logo and a quiet ring pattern that fades away from the
 corners. Mantine's `Affix` keeps the logo fixed 5rem from the top and left edges.
@@ -159,7 +159,7 @@ provider row. The heading and fields use the existing Mantine theme. Custom logi
 CSS only draws the decorative pattern; no shared grid or logo offsets are needed.
 
 The form uses the fonts, colors and green main button of the design system. The
-sizes of the layout are props in `app/pages/login.py`, and the texts are in the
+sizes of the layout are props in `runewright_app/components/login.py`, and the texts are in the
 English and German language files.
 
 The form submits to AppKit's `LoginState`. Password reset and the configured OAuth
