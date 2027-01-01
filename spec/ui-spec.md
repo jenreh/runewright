@@ -478,7 +478,7 @@ The app template is already in the repository. It has sign in, users, roles, the
 The template expects packages in `components/`. Each package has its own `src` and `tests`.
 
 ```text
-app/                         starts the app and connects the packages
+runewright_app/              starts the app and connects the packages
 components/
   runewright-core/           the core from section 12 of the concept
   runewright-ui/src/runewright_ui/
@@ -548,7 +548,7 @@ A run can take a long time, so it must not depend on the browser or on the web s
 - A person who does not want to wait for these passages stops the run a second time. It ends at once, and the worker drops the open calls.
 - The page reads the progress from the table.
 
-The app starts the worker as a separate program (`python -m app.worker`) and starts it again if it stops. The worker does not load Reflex. If several server processes run, each one has its worker, and the table makes sure that they never take the same run.
+The app starts the worker as a separate program (`python -m runewright_app.worker`) and starts it again if it stops. The worker does not load Reflex. If several server processes run, each one has its worker, and the table makes sure that they never take the same run.
 
 ### Live updates and people
 

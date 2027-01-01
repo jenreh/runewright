@@ -6,8 +6,8 @@ import pytest
 import reflex as rx
 from runewright_ui.texts import text
 
-from app.components.frame import app_frame, project_frame, unbuilt_view
-from app.navigation import Tab
+from runewright_app.components.frame import app_frame, project_frame, unbuilt_view
+from runewright_app.navigation import Tab
 
 PLAIN = str(app_frame("the content"))
 PROJECT = str(project_frame(Tab.ONTOLOGY)(rx.text("the content")))

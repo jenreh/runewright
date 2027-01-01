@@ -6,6 +6,7 @@ import appkit_mantine as mn
 import reflex as rx
 from reflex_components_core.react_router import link
 from runewright_ui import kit
+from runewright_ui.addresses import page
 from runewright_ui.language import text
 
 from runewright_runs.components.steps import steps
@@ -231,7 +232,7 @@ def _delete(run: Any) -> rx.Component:
 def _earlier_run(run: Any) -> rx.Component:
     """A `HistoryRow`."""
     return mn.table.tr(
-        mn.table.td(link(run.title, to=f"/p/{RunsState.slug}/runs/{run.id}")),
+        mn.table.td(link(run.title, to=page(f"/p/{RunsState.slug}/runs/{run.id}"))),
         mn.table.td(run.started),
         mn.table.td(run.passages, class_name="rw-number"),
         mn.table.td(run.found),
@@ -305,7 +306,7 @@ def _missing() -> rx.Component:
         text("run.missing_hint"),
         icon="search_x",
         action=kit.main_button(
-            text("run.earlier"), on_click=rx.redirect(f"/p/{RunsState.slug}/runs")
+            text("run.earlier"), on_click=rx.redirect(page(f"/p/{RunsState.slug}/runs"))
         ),
     )
 

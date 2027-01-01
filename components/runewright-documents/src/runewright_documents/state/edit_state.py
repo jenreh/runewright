@@ -8,6 +8,7 @@ import reflex as rx
 from appkit_user.authentication.decorators import is_authenticated
 from reflex.event import EventCallback, EventSpec
 from runewright_projects import ProjectNotFoundError
+from runewright_ui.addresses import page
 from runewright_ui.texts import text
 
 from runewright_documents.backend.models import DocumentNotFoundError
@@ -68,7 +69,7 @@ class EditState(DocumentsState):
             return [rx.toast.error(error)]
         return [
             rx.toast.success(text("documents.deleted", name=self.name)),
-            rx.redirect(f"/p/{self.slug}/documents"),
+            rx.redirect(page(f"/p/{self.slug}/documents")),
         ]
 
     @rx.event

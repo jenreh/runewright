@@ -30,7 +30,7 @@ loggers:
     level: INFO
     handlers: [console]
     propagate: 0
-  app:
+  runewright_app:
     level: INFO
     handlers: [console]
     propagate: 0

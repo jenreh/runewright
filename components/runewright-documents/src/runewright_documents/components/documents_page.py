@@ -31,7 +31,7 @@ def _filter(label: str | rx.Var[str], *, only_to_check: bool) -> rx.Component:
     )
 
 
-def _head(max_bytes: int) -> rx.Component:
+def _head() -> rx.Component:
     return mn.box(
         mn.box(
             mn.title(text("documents.title"), order=1),
@@ -42,7 +42,7 @@ def _head(max_bytes: int) -> rx.Component:
             text("documents.to_check", count=DocumentsState.count_to_check),
             only_to_check=True,
         ),
-        rx.cond(DocumentsState.can_edit, upload_button(max_bytes)),
+        rx.cond(DocumentsState.can_edit, upload_button()),
         class_name="rw-documents-head",
     )
 
@@ -77,17 +77,13 @@ def _list() -> rx.Component:
     )
 
 
-def documents_page_content(max_bytes: int) -> rx.Component:
-    """All documents of a project, and beside them the one that is open.
-
-    Args:
-        max_bytes: The browser does not send larger files.
-    """
+def documents_page_content() -> rx.Component:
+    """All documents of a project, and beside them the one that is open."""
     return mn.box(
         rx.el.section(
-            _head(max_bytes),
+            _head(),
             rx.cond(DocumentsState.is_loading, kit.loading_lines(4), _list()),
-            rx.cond(DocumentsState.can_edit, drop_area(max_bytes)),
+            rx.cond(DocumentsState.can_edit, drop_area()),
             custom_attrs={"aria-label": text("documents.title")},
         ),
         preview(),

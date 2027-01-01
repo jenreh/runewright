@@ -122,8 +122,35 @@ wheels = [
 ]
 
 [[package]]
+name = "appkit-apps"
+version = "0.0.1"
+source = { editable = "../appkit-host/components/appkit-apps" }
+dependencies = [
+    { name = "alembic" },
+    { name = "appkit-auth" },
+    { name = "appkit-commons", extra = ["pgqueuer"] },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "fastapi" },
+    { name = "reflex" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.20.1" },
+    { name = "appkit-auth", specifier = ">=2.2.0" },
+    { name = "appkit-commons", extras = ["pgqueuer"], specifier = ">=2.2.1" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.2.0" },
+    { name = "fastapi", specifier = ">=0.130.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
+
+[[package]]
 name = "appkit-auth"
-version = "2.1.2"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -140,14 +167,14 @@ dependencies = [
     { name = "urllib3" },
     { name = "webauthn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/91/97/46ed0356ef7bee55505567954608fa4084bff0fba6d16eb8732bb37d41a7/appkit_auth-2.1.2.tar.gz", hash = "sha256:c9286dbae5e6cc70be9b3fdad4d01d561fe65351247d70d4ba4abba99168e3ad", size = 98240, upload-time = "2026-12-28T15:27:01.707Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/fa/7eb2cef9e3698e82351a57f2ac99bba5ef72afb10d7ebfc807e43c56772e/appkit_auth-2.2.0.tar.gz", hash = "sha256:3f37505ce3de53fca24e02e1e2bff582db0066e05c2a482a8bdbb1e4d4fb04d9", size = 98596, upload-time = "2027-01-01T13:02:44.156Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/58/de7bd5993c90cb41f838b083f57dde266c4012d6d566723484a1e581b675/appkit_auth-2.1.2-py3-none-any.whl", hash = "sha256:015c27a918454c38910e641ae964610f01d368d0b4a9a7f0b8c66dddc6476826", size = 142630, upload-time = "2026-12-28T15:27:00.704Z" },
+    { url = "https://files.pythonhosted.org/packages/93/73/2db230a0c4ac0faa0b02f263b513af35c92aee027827f5b99bb2392dc88d/appkit_auth-2.2.0-py3-none-any.whl", hash = "sha256:9ec96b6c2a499cc534cc910a503a4983238f7c1c19749cda4ba94d63100a2455", size = 143579, upload-time = "2027-01-01T13:02:43.086Z" },
 ]
 
 [[package]]
 name = "appkit-commons"
-version = "2.1.0"
+version = "2.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
@@ -159,9 +186,9 @@ dependencies = [
     { name = "sqlalchemy-utils" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/1f/aa0564d328926520634eaa00a944be624a0bc4f588383d46ebac251f7614/appkit_commons-2.1.0.tar.gz", hash = "sha256:c25640cfa759961fb66ac67b3963fab3019288bd6388cd780388254e07e48f44", size = 48497, upload-time = "2026-12-24T05:43:35.451Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/12/86/da963ae8f847f82584f73ff10f5ca316f7fcff07ff57a80901619b986692/appkit_commons-2.2.1.tar.gz", hash = "sha256:f8a2152fa93f53c34e167c75ec635f97eeb6a9afd81e1099dd643aa3a8eb85ca", size = 57497, upload-time = "2026-12-31T13:43:14.809Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/9d/289ccfea5f2a12649db07ac998d02633ddb0af51b964f0fa16bacd5b5392/appkit_commons-2.1.0-py3-none-any.whl", hash = "sha256:d564f79244ab6ce48fd8c2cb1e8b1fe96c1c28dacd8ca1946327c4e8a6e9e114", size = 63225, upload-time = "2026-12-24T05:43:34.572Z" },
+    { url = "https://files.pythonhosted.org/packages/83/e7/ae22090c42395eb09c37e01774523fdb632f8def667b6e8366f1469e35b3/appkit_commons-2.2.1-py3-none-any.whl", hash = "sha256:722097ddb7866d876988a18a506b1331f37b064cfb9569432f6ca07d5bd8fabe", size = 75815, upload-time = "2026-12-31T13:43:13.821Z" },
 ]
 
 [package.optional-dependencies]
@@ -171,6 +198,10 @@ azure = [
 ]
 cli = [
     { name = "typer" },
+]
+pgqueuer = [
+    { name = "pgqueuer" },
+    { name = "psycopg" },
 ]
 
 [[package]]
@@ -188,7 +219,7 @@ wheels = [
 
 [[package]]
 name = "appkit-user"
-version = "2.1.2"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appkit-auth" },
@@ -197,9 +228,9 @@ dependencies = [
     { name = "fastapi" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/55/33/dbc28e85fb3737dbe77d2cb71291b97f93c190c11166bd52d80ee3b9e95a/appkit_user-2.1.2.tar.gz", hash = "sha256:fe4bd63e575a93d5b1d33bcbaf0e58d50b0fc5abfb72e229ac9ee88a60206353", size = 51275, upload-time = "2026-12-28T15:27:03.787Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/98/b5e07c3e6fab26aadc4f9e32366db95b5f73e8fa6a72327b4a7202ce8142/appkit_user-2.2.0.tar.gz", hash = "sha256:a613a1d59d45cde654a35ccd9732183404f5ae331907c8098d0abb34b766de17", size = 52746, upload-time = "2027-01-01T13:02:47.031Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/32/64/70de5a437b892475d4696ffb8030db7f85082838071876b6477d9efdab27/appkit_user-2.1.2-py3-none-any.whl", hash = "sha256:a84b7507365977d071bde27ef25ee60f8ae6757ff708482776543896d74a49fa", size = 69051, upload-time = "2026-12-28T15:27:02.691Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/2d/a670ccf1e9917b3f69c59e0425649a7b6b2e80765c394c237ae49810e6ad/appkit_user-2.2.0-py3-none-any.whl", hash = "sha256:e90ed8bfe33beace875d383865931fe58aa67ce3f2efb9501c482a990b08d0c8", size = 70912, upload-time = "2027-01-01T13:02:45.871Z" },
 ]
 
 [[package]]
@@ -676,6 +707,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/f4/057fe8460ed06e4164d2561c4a0e02185a669fab40749eb383af771ac313/coverage-7.18.1-cp315-cp315t-win_amd64.whl", hash = "sha256:fc848d9bd3885a767a2d58deba75b33cc3aea4eb9dc4fa037b438a4187c49164", size = 234837, upload-time = "2026-12-27T02:52:50.449Z" },
     { url = "https://files.pythonhosted.org/packages/32/7c/6baed2669ed7008b70ab8d318197faf62864b861c698e172c2ea505cc65d/coverage-7.18.1-cp315-cp315t-win_arm64.whl", hash = "sha256:e71cb1d1555593d6a30bf259e28ac314332ba2aeed3d7d5d8abe4f96d351d916", size = 234625, upload-time = "2026-12-27T02:52:51.936Z" },
     { url = "https://files.pythonhosted.org/packages/e4/2d/27ee839feb643c61e1c836a1f259e7e8189368a27dfdd10729c4c1d8296e/coverage-7.18.1-py3-none-any.whl", hash = "sha256:486a562b751ef2c6126841d18bfdea0b74ad499ddebf2ed9b0ed229102f85610", size = 222806, upload-time = "2026-12-27T02:52:53.147Z" },
+]
+
+[[package]]
+name = "croniter"
+version = "8.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "python-dateutil" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6c/c7/5a95978dad202f9b403a7f7326c609f6502df4a4bfb0cbe99b4e846004ba/croniter-8.0.1.tar.gz", hash = "sha256:87c659e535f9b761726f2d8f116c73f954810d023ea37ba0e95d8b6d5a137b34", size = 165473, upload-time = "2026-12-20T19:50:50.78Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2f/a4/0762e60c2ea29bb5bc1e10aad800c3d9c025c9456ccf26e3e7303c966ce2/croniter-8.0.1-py3-none-any.whl", hash = "sha256:cabb366b6f8b60d6951de25c0acfc66bb77055c38118de652f34d8c2093c6ae6", size = 75980, upload-time = "2026-12-20T19:50:49.187Z" },
 ]
 
 [[package]]
@@ -2310,6 +2353,24 @@ wheels = [
 ]
 
 [[package]]
+name = "pgqueuer"
+version = "2.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "croniter" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "tabulate" },
+    { name = "typer" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/99/13/fe9498658ed3916f34e818415ca1cf058811cb9dbac4d3a39a73f5a3ead4/pgqueuer-2.5.0.tar.gz", hash = "sha256:b297c438dc0964972299d490a0a0ded54417d9f45780f98ecc1df30a3316772f", size = 721251, upload-time = "2026-12-25T20:12:44.207Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/46/48/f8dfd1eb75a6e31b87048c9be07b28d87eb7fca5ff0796361dfffcbca4ab/pgqueuer-2.5.0-py3-none-any.whl", hash = "sha256:92de7eb8790dd77dedfbd58572f8de1f49b5f8cd2078b4413a02207c2469fb7a", size = 201569, upload-time = "2026-12-25T20:12:42.524Z" },
+]
+
+[[package]]
 name = "pillow"
 version = "13.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3626,6 +3687,7 @@ version = "0.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "appkit-apps" },
     { name = "appkit-auth" },
     { name = "appkit-commons", extra = ["azure", "cli"] },
     { name = "appkit-mantine" },
@@ -3669,10 +3731,11 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
-    { name = "appkit-auth", specifier = ">=2.1.2" },
-    { name = "appkit-commons", extras = ["azure", "cli"], specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-auth", specifier = ">=2.1.3" },
+    { name = "appkit-commons", extras = ["azure", "cli"], specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-cli", editable = "components/runewright-cli" },
@@ -3771,6 +3834,7 @@ name = "runewright-documents"
 version = "0.0.1"
 source = { editable = "components/runewright-documents" }
 dependencies = [
+    { name = "appkit-apps" },
     { name = "appkit-auth" },
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
@@ -3786,10 +3850,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "appkit-auth", specifier = ">=2.1.2" },
-    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-auth", specifier = ">=2.1.3" },
+    { name = "appkit-commons", specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "fastapi", specifier = ">=0.140.0" },
     { name = "pydantic", specifier = ">=2.13.0" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
@@ -3804,6 +3869,7 @@ name = "runewright-models"
 version = "0.0.1"
 source = { editable = "components/runewright-models" }
 dependencies = [
+    { name = "appkit-apps" },
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
     { name = "appkit-user" },
@@ -3819,9 +3885,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-commons", specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "pydantic", specifier = ">=2.13.0" },
@@ -3837,6 +3904,7 @@ name = "runewright-projects"
 version = "0.0.1"
 source = { editable = "components/runewright-projects" }
 dependencies = [
+    { name = "appkit-apps" },
     { name = "appkit-auth" },
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
@@ -3849,10 +3917,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "appkit-auth", specifier = ">=2.1.2" },
-    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-auth", specifier = ">=2.1.3" },
+    { name = "appkit-commons", specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-core", editable = "components/runewright-core" },
     { name = "runewright-ui", editable = "components/runewright-ui" },
@@ -3864,6 +3933,7 @@ name = "runewright-runs"
 version = "0.0.1"
 source = { editable = "components/runewright-runs" }
 dependencies = [
+    { name = "appkit-apps" },
     { name = "appkit-auth" },
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
@@ -3880,10 +3950,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "appkit-auth", specifier = ">=2.1.2" },
-    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-auth", specifier = ">=2.1.3" },
+    { name = "appkit-commons", specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "pydantic", specifier = ">=2.13.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
@@ -3899,6 +3970,7 @@ name = "runewright-ui"
 version = "0.0.1"
 source = { editable = "components/runewright-ui" }
 dependencies = [
+    { name = "appkit-apps" },
     { name = "appkit-auth" },
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
@@ -3910,10 +3982,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "appkit-auth", specifier = ">=2.1.2" },
-    { name = "appkit-commons", specifier = ">=2.1.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
+    { name = "appkit-auth", specifier = ">=2.1.3" },
+    { name = "appkit-commons", specifier = ">=2.2.1" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
-    { name = "appkit-user", specifier = ">=2.1.2" },
+    { name = "appkit-user", specifier = ">=2.1.3" },
     { name = "reflex", specifier = ">=0.12.1.post1" },
     { name = "runewright-core", editable = "components/runewright-core" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
@@ -4514,6 +4587,38 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/2c/8f/89bff6f7703a2663a234374ee3ae9ec6b99815cb4cfbec2b9f78f781b749/uvicorn-0.58.0.tar.gz", hash = "sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f", size = 119380, upload-time = "2026-12-16T10:15:27.532Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl", hash = "sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e", size = 89603, upload-time = "2026-12-16T10:15:26.102Z" },
+]
+
+[[package]]
+name = "uvloop"
+version = "0.24.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4f/07/10cae3b876535a0b9d7fedbafb15a25b3c076aad6908cf06810c9447c453/uvloop-0.24.0.tar.gz", hash = "sha256:5249873ab53a31c2593c5edcfe0cbb334c733b3f15740e0b8576bb3b66c7ce3b", size = 2645068, upload-time = "2026-12-08T21:15:19.433Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/e7/e8595ddc8f1948f165ed13e84707a2eefd3e5bd5eb1ca882d89a2faf0de5/uvloop-0.24.0-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:58531543394a336e0beff8aa9917b6b78050ffcac3b38a22226c30fd59333186", size = 1423069, upload-time = "2026-12-08T21:14:31.873Z" },
+    { url = "https://files.pythonhosted.org/packages/29/4a/2772fabe8d9158bbdc34b6917d2c549ff5d757e05beb9a62817f31c4b1fa/uvloop-0.24.0-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:2dd736e79ba26540f33be78620a3c5e49df741a43b2b5cbde15ad1397cb3add9", size = 785327, upload-time = "2026-12-08T21:14:33.144Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/13/10993485f7095e5e3dc8522c364f114b21d9738c15b21fc74008d80712b4/uvloop-0.24.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:204e0ab8219dbac3e7f6a8a4122d85565d0eaf93ed7ebffc60183b151687cfed", size = 4393569, upload-time = "2026-12-08T21:14:34.773Z" },
+    { url = "https://files.pythonhosted.org/packages/29/a6/fb9f44d7090c379b1c8af7861969f26e84a14c5b4752f3012157b95c0009/uvloop-0.24.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:ea484467bd3b82397cc68434064740ce432823c8520b2e75608a968c5543a4bb", size = 4436667, upload-time = "2026-12-08T21:14:36.39Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/15/25de1d8949a8c4c6e33c6b152f68aa36380ace6ed2c1bb6ce9fe604e4c80/uvloop-0.24.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:d9037033e172819926a03900243aa3879a15f58ac492e5885369cc9e2623664f", size = 4229089, upload-time = "2026-12-08T21:14:37.771Z" },
+    { url = "https://files.pythonhosted.org/packages/57/72/8021b582de9355c90c1d28118eea8525f37a541683e5d5a38390835faf67/uvloop-0.24.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:98f824fdbe169fb36ecd9a4864f68741f41893c309e11f36af038b5cae54f7c0", size = 4313104, upload-time = "2026-12-08T21:14:41.614Z" },
+    { url = "https://files.pythonhosted.org/packages/02/b2/7e6886838b605602e1066fbb972b9ab4d443a83f2161f0b83512bde05052/uvloop-0.24.0-cp314-cp314t-macosx_10_15_universal2.whl", hash = "sha256:e9ead7deeac878b3597ee9fdf379b22613535cc045dae035089054b546c04104", size = 1495712, upload-time = "2026-12-08T21:14:43.983Z" },
+    { url = "https://files.pythonhosted.org/packages/70/4d/d465763d31e9ef59c7e85c612fc1c0cd52f7719cc31598adb8f24321d5ed/uvloop-0.24.0-cp314-cp314t-macosx_10_15_x86_64.whl", hash = "sha256:c9ac0284f5a21eb3d126cd252c1039b42e3ef23caf5cb0e78613fed1f10cae86", size = 819982, upload-time = "2026-12-08T21:14:45.261Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/98/d6a6913ff101837bb78c4491f547f599aa397f4a85861eb4ee966f4e3c4c/uvloop-0.24.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7f7004f8fd759029464da932e9d0ef67266c52e0772fac9266392c25f82345f9", size = 4745613, upload-time = "2026-12-08T21:14:46.671Z" },
+    { url = "https://files.pythonhosted.org/packages/19/05/d5a55e64d8ddea8dfae087168bbc124d1df73022e9b1fe9bd6b7acd19515/uvloop-0.24.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:52f083a6fa06b3510152d36a70434b4c01a61b094602148dee76eed5d58337ed", size = 4588227, upload-time = "2026-12-08T21:14:48.174Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/79/ff0cd2a747d25e78b8406e6efe1398ea65369e146ed6fb0fc3cf50e7a472/uvloop-0.24.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:cf276be66d37459b629855a23a3491cbd2109650e1f10fbbcb239ca9adca5172", size = 4432549, upload-time = "2026-12-08T21:14:49.61Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/c7/b275dfc3d96f9853a3b44685efd7ba5140d7f6d8652179125fc422f067e7/uvloop-0.24.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:ee589a643be984180baf8c3aab865cc0a214207f86654866e752563062f26eb8", size = 4406455, upload-time = "2026-12-08T21:14:51.05Z" },
+    { url = "https://files.pythonhosted.org/packages/09/54/ca7b40e459e09f4661346e77e77e710bc4fc6291a5bf702921c4ee7fb27e/uvloop-0.24.0-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:50d4d316d0ff52300a50687dc124a7d3116f4925a0edb8b7325d6d63a662f538", size = 1420230, upload-time = "2026-12-08T21:14:52.677Z" },
+    { url = "https://files.pythonhosted.org/packages/94/f4/9255628c87d28aa514cdecc6fb3b607fc3bfc3e956e6736e591374008e60/uvloop-0.24.0-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:d5e50a11b4829547062ab432a2d774063988123ffc715edf395f82e9827797ab", size = 785092, upload-time = "2026-12-08T21:14:54.017Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/10/e0a9f6fb9a79856a743e13e0d2807da6d451e5807f72d6b6ea4a83186509/uvloop-0.24.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:0f7ae61024b0f0e4a833858c495149fb8e1e4bf8e9aa612c1f09e5dcd303c1c8", size = 4392689, upload-time = "2026-12-08T21:14:55.344Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/15/b6a28f7babd7f855417f13d98a9f3c4b0a532472a39030c223a8d5b9f454/uvloop-0.24.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0dbed8c6e8d63b68046a8bede1b7cb07bc57adae1b19a3680e82cf64ad10d905", size = 4464410, upload-time = "2026-12-08T21:14:56.922Z" },
+    { url = "https://files.pythonhosted.org/packages/51/ba/c545b4b4b7e902b8de3702ca15733736b44b863582019f2e4b6e2ba96e39/uvloop-0.24.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:a3368abe93a3ac2bb7ee923bf020bd29d2cd5beaf6fea07a5a1c8297c61c0db5", size = 4227602, upload-time = "2026-12-08T21:14:58.504Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/7b/ba6e262e9becc0c9d4290cce287aad3b5641012c3a8691c3a8aa919ee833/uvloop-0.24.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:c4e256c5811ea123db4af5766d587696a02325639f4837126427cc4c03ffd2a3", size = 4334146, upload-time = "2026-12-08T21:14:59.992Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/b9/60aaf2f812988c434e80645fd8bb832eae246f9eb42167b24a800af22931/uvloop-0.24.0-cp315-cp315t-macosx_10_15_universal2.whl", hash = "sha256:c0cb93511a29261307db3fa768a9f8c7f317cfece138da8e3b882212edd51ab9", size = 1494265, upload-time = "2026-12-08T21:15:01.357Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/e2/17d6f79a395d89f359a4eb40bd9faa2f5c2c5ee4e4c8f1489303be73e424/uvloop-0.24.0-cp315-cp315t-macosx_10_15_x86_64.whl", hash = "sha256:423ef07d5dd8ca75ac215068b833e5e71b6e3849a76254996a7adaa6e162b1f0", size = 818877, upload-time = "2026-12-08T21:15:02.661Z" },
+    { url = "https://files.pythonhosted.org/packages/03/1f/4a834883ce884ec35bfbf467f55642311545a5d1483892f1df57fb056cd4/uvloop-0.24.0-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:dfe91066991d3eb97097f7b6bee6b2aa4c866273b347d49d369e1904e1b32f6b", size = 4741873, upload-time = "2026-12-08T21:15:04.17Z" },
+    { url = "https://files.pythonhosted.org/packages/56/9a/84042ba1da4cf9eb43c02e905eb814be9c6cbb35bf1f581b1cad363c52ee/uvloop-0.24.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:021c94e41ec70a78f3d4f473e537291d01e2908fe1f73bd2c242d7bc0c469bf2", size = 4673979, upload-time = "2026-12-08T21:15:05.776Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/93/a0a3bb796c8252814e3f88d035b7ffead38c42cd05b7d9a1f4105f2d0b38/uvloop-0.24.0-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:4008b001772102029cba6279f94318c4bd749ec45c231addff3d9ae081aa8384", size = 4430330, upload-time = "2026-12-08T21:15:07.184Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/8f/07da1a09ffd2c329ea79a1e97200b332fc35383d93f82dd9d115085751e0/uvloop-0.24.0-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:08253e5d14f28c275a5ab8c20a7ff4e2f523714dc67cda8dba8152fcb5260a73", size = 4475348, upload-time = "2026-12-08T21:15:09.319Z" },
 ]
 
 [[package]]

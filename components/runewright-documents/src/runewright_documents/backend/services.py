@@ -99,6 +99,11 @@ class DocumentService:
         self._before_delete = before_delete
         self._reading = asyncio.Lock()
 
+    @property
+    def max_bytes(self) -> int:
+        """The size of the largest file that a person can upload."""
+        return self._files.max_bytes
+
     async def all(self, user_id: int, slug: str) -> list[Document]:
         """Return all documents of a project."""
         async with self._session() as session:

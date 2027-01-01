@@ -4,10 +4,10 @@ import re
 from typing import Final
 
 import reflex as rx
-from appkit_auth.public_path import strip_public_prefix
 from appkit_commons.registry import service_registry
 from appkit_user.authentication.states import UserSession
 from runewright_projects import ProjectNotFoundError
+from runewright_ui.addresses import place
 
 from runewright_documents.backend.models import Document
 from runewright_documents.backend.overview import Row, rows, summary
@@ -26,6 +26,9 @@ class DocumentsState(UserSession):
     is_loading: bool = True
     can_edit: bool = False
     """This only hides buttons. The service checks the role again."""
+
+    max_bytes: int = 0
+    """The browser does not send larger files."""
 
     is_only_to_check: bool = False
     shown: int = _PART
@@ -87,8 +90,9 @@ class DocumentsState(UserSession):
 
     async def _load(self) -> None:
         """Read the documents of the project in the address."""
-        found = re.match(r"/p/([^/]+)/", strip_public_prefix(self.router.url.path))
+        found = re.match(r"/p/([^/]+)/", place(self.router.url.path))
         self.slug = found[1] if found else ""
+        self.max_bytes = self._service.max_bytes
         try:
             self._documents = await self._service.all(self.user_id, self.slug)
             self.can_edit = await self._service.may_edit(self.user_id, self.slug)

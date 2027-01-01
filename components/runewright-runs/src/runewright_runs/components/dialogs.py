@@ -8,6 +8,7 @@ from appkit_user.authentication.components.components import requires_admin
 from reflex_components_core.react_router import link
 from runewright_models import MODELS_PAGE
 from runewright_ui import kit
+from runewright_ui.addresses import page
 from runewright_ui.language import text
 
 from runewright_runs.backend.models import LONGEST_GOAL
@@ -92,7 +93,7 @@ def _model() -> rx.Component:
         _section(
             text("start.model"),
             rx.el.p(text("start.no_models")),
-            requires_admin(link(text("start.add_model"), to=MODELS_PAGE)),
+            requires_admin(link(text("start.add_model"), to=page(MODELS_PAGE))),
         ),
     )
 

@@ -49,8 +49,7 @@ RUN --mount=type=cache,id=uv-cache-uid10001,target=/cache/uv,uid=10001,gid=10001
 COPY --chown=app:app alembic.ini start.sh rxconfig.py ${WORK}/
 COPY --chown=app:app configuration ${WORK}/configuration
 COPY --chown=app:app assets ${WORK}/assets
-COPY --chown=app:app alembic ${WORK}/alembic
-COPY --chown=app:app app ${WORK}/app
+COPY --chown=app:app runewright_app ${WORK}/runewright_app
 
 RUN --mount=type=cache,id=uv-cache-uid10001,target=/cache/uv,uid=10001,gid=10001 \
     uv sync --frozen --no-dev && \

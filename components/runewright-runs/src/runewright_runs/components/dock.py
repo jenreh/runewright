@@ -4,6 +4,7 @@ from typing import Any, Final
 
 import reflex as rx
 from runewright_ui import kit
+from runewright_ui.addresses import page
 from runewright_ui.language import text
 from runewright_ui.timer import timer
 
@@ -28,7 +29,7 @@ def _idle() -> rx.Component:
 
 
 def _run() -> rx.Component:
-    show = rx.redirect(f"/p/{RunsState.slug}/runs")
+    show = rx.redirect(page(f"/p/{RunsState.slug}/runs"))
     download = ControlState.download(_DOCK.run_id)
     open_run = text("dock.open")
     return kit.run_dock(

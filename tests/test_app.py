@@ -6,10 +6,11 @@ from pathlib import Path
 import appkit_mantine as mn
 import pytest
 from appkit_user.authentication.route_access import is_public_route
+from runewright_ui.design.styles import RULES, TOKENS
 from runewright_ui.design.theme import create_runewright_theme
 from runewright_ui.language import SpeakLanguage
 
-from app.app import app
+from runewright_app.main import app
 
 
 def test_the_app_uses_the_theme() -> None:
@@ -17,7 +18,7 @@ def test_the_app_uses_the_theme() -> None:
 
 
 def test_the_style_sheets_come_from_the_app() -> None:
-    assert "css/runewright.css" in app.stylesheets
+    assert {TOKENS, RULES} <= set(app.stylesheets)
     assert not [sheet for sheet in app.stylesheets if "//" in sheet]
 
 

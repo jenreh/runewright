@@ -9,6 +9,7 @@ from appkit_user.authentication.decorators import is_authenticated
 from reflex.event import EventSpec
 from runewright.ontology import dump_ontology
 from runewright_projects import ProjectNotFoundError
+from runewright_ui.addresses import page
 from runewright_ui.texts import text
 
 from runewright_runs.backend.models import (
@@ -55,7 +56,7 @@ class ControlState(RunsState):
         """Delete an earlier run."""
         error = await reason_of(self._service.delete(self.user_id, self.slug, run_id))
         if not error and self.router.url.path.endswith(f"/runs/{run_id}"):
-            return rx.redirect(f"/p/{self.slug}/runs")
+            return rx.redirect(page(f"/p/{self.slug}/runs"))
         await self._load()
         return rx.toast.error(error) if error else None
 

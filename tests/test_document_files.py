@@ -33,7 +33,7 @@ async def addresses(documents, slug, tmp_path) -> dict[str, str]:
         [o.problem is None async for o in documents.upload(EDITOR, slug, chunks(*sent))]
     )
     return {
-        each.type: f"/api/projects/{slug}/documents/{each.id}/file"
+        each.type: f"/projects/{slug}/documents/{each.id}/file"
         for each in await documents.all(READER, slug)
     }
 

@@ -46,3 +46,12 @@ async def test_the_app_starts_without_it(caplog) -> None:
         await asyncio.sleep(0.05)
 
     assert "FileNotFoundError" in caplog.text
+
+
+async def test_it_gets_its_message_at_each_start(tmp_path) -> None:
+    log = tmp_path / "log"
+    program = "import sys; open(sys.argv[1], 'a').write(sys.stdin.read())"
+    command = [sys.executable, "-c", program, str(log)]
+
+    async with keep_running(command, message=b"secret ", pause=0.01):
+        await _wait_for(log, "secret secret ")

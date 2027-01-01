@@ -20,7 +20,7 @@ _HEADERS = {
 }
 
 
-@router.get("/api/projects/{project_slug}/documents/{document_id}/file")
+@router.get("/projects/{project_slug}/documents/{document_id}/file")
 async def document_file(
     project_slug: str, document_id: int, user: RequiredSession
 ) -> FileResponse:

@@ -16,7 +16,7 @@ from runewright_models import LanguageModelEntity
 from runewright_projects import MemberEntity, ProjectEntity
 from runewright_runs import RunEntity, RunReadingEntity
 
-VERSIONS = Path(__file__).parents[1] / "alembic/versions"
+VERSIONS = Path(__file__).parents[1] / "runewright_app/migrations/versions"
 TABLES = {
     entity.__tablename__
     for entity in (
@@ -66,6 +66,8 @@ def test_the_migrations_create_the_tables_of_the_code(context) -> None:
     for migration in ALL:
         migration.upgrade()
     assert compare_metadata(context, ProjectEntity.metadata) == []
+    # Every server creates the tables for signing in itself.
+    assert set(sa.inspect(context.connection).get_table_names()) == TABLES
 
     for migration in reversed(ALL):
         migration.downgrade()

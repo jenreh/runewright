@@ -22,6 +22,6 @@ These parts of `backend/` belong to the worker:
 | `control.py` | Counts the cost, and stops a run when a person or the limit asks for it. |
 
 The package does not know the documents. The app gives it an object that follows the
-protocol `Sources`, and starts the worker with it in `app/worker.py`.
+protocol `Sources`, and starts the worker with it in `runewright_app/worker.py`.
 
 A test never calls a model. `tests/support/runs.py` has a stand-in for it.

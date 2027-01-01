@@ -1,5 +1,5 @@
 ---
-sources: [app/bootstrap_admin.py, app/pages/users.py, app/roles.py, app/app.py, components/runewright-projects/src/runewright_projects/backend, components/runewright-documents/src/runewright_documents/backend/services.py]
+sources: [runewright_app/bootstrap_admin.py, runewright_app/roles.py, runewright_app/migrate.py, components/runewright-projects/src/runewright_projects/backend, components/runewright-documents/src/runewright_documents/backend/services.py]
 ---
 
 # Users and roles
@@ -73,4 +73,9 @@ make somebody else the owner of their projects. Otherwise nobody can manage them
 
 ## Roles of an account
 
-`app/roles.py` contains the roles that an administrator can give to a user. Today there is one, "Projektmanager". No page checks this role yet, so it has no effect. The [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md#2-people-and-rights) describes the planned rights.
+`runewright_app/roles.py` contains the roles that an administrator can give to a user. There are two:
+
+- "Runewright" (`runewright_user`) opens the app to a person in [appkit-host](../operations/deployment.md#in-appkit-host). If Runewright runs alone, it has no effect.
+- "Projektmanager" (`runewright_project_manager`) has no effect yet, because no page checks it. Before Runewright was a plugin, its name was `project_manager`. `task db:upgrade` renames it.
+
+The [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md#2-people-and-rights) describes the planned rights.

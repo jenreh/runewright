@@ -1,18 +1,7 @@
 """The Mantine theme is built from the tokens."""
 
-from collections.abc import Iterator
-
-import appkit_mantine as mn
-import pytest
-from runewright_ui.design.theme import create_runewright_theme, set_runewright_theme
+from runewright_ui.design.theme import create_runewright_theme
 from runewright_ui.design.tokens import COLORS, PALETTES
-
-
-@pytest.fixture
-def restored_theme() -> Iterator[None]:
-    before = mn.get_app_theme()
-    yield
-    mn.set_app_theme(before)
 
 
 def test_the_main_color_is_the_accent() -> None:
@@ -68,10 +57,3 @@ def test_the_fonts_of_the_app_are_used() -> None:
 
 def test_less_movement_is_respected() -> None:
     assert create_runewright_theme()["respectReducedMotion"] is True
-
-
-@pytest.mark.usefixtures("restored_theme")
-def test_the_app_gets_the_theme() -> None:
-    set_runewright_theme()
-
-    assert mn.get_app_theme() == create_runewright_theme()

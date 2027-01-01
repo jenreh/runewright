@@ -6,8 +6,8 @@ from reflex.istate.data import ReflexURL, RouterData
 
 from tests.support.projects import EDITOR, OWNER, READER, STRANGER, run
 
-from app.navigation import Place, Tab, place_of
-from app.states.frame_state import FrameState
+from runewright_app.navigation import Place, Tab, place_of
+from runewright_app.states.frame_state import FrameState
 
 
 @pytest.mark.parametrize(

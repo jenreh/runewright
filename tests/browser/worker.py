@@ -12,8 +12,9 @@ from runewright_runs.backend.models import Job
 
 from tests.support.runs import StandIn
 
-from app.app import app  # noqa: F401 - it knows the tables of all packages
-from app.worker import main
+from runewright_app.alone import configure
+from runewright_app.main import app  # noqa: F401 - it knows the tables of all packages
+from runewright_app.worker import main
 
 _SECONDS = 0.4
 
@@ -44,4 +45,4 @@ class StandInModels:
 
 
 if __name__ == "__main__":
-    asyncio.run(main(StandInModels()))
+    asyncio.run(main(configure().runs, StandInModels()))

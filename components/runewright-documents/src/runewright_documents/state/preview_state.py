@@ -8,6 +8,7 @@ import reflex as rx
 from appkit_user.authentication.decorators import is_authenticated
 from reflex.event import EventSpec
 from runewright_projects import ProjectNotFoundError
+from runewright_ui import addresses
 from runewright_ui.texts import text
 
 from runewright_documents.backend.models import (
@@ -75,7 +76,9 @@ class PreviewState(DocumentsState):
     @rx.var
     def file_address(self) -> str:
         """Where the browser gets the file."""
-        return f"/api/projects/{self.slug}/documents/{self.document_id}/file"
+        return addresses.file_route(
+            f"/projects/{self.slug}/documents/{self.document_id}/file"
+        )
 
     @rx.event
     @is_authenticated
@@ -205,7 +208,7 @@ class PreviewState(DocumentsState):
         if is_open:
             return await self._show_page()
         self.records, self.is_opening = [], True
-        return rx.redirect(f"/p/{self.slug}/documents{self._address}")
+        return rx.redirect(addresses.page(f"/p/{self.slug}/documents") + self._address)
 
     async def _show_page(self) -> EventSpec:
         """Show another page of the open document."""

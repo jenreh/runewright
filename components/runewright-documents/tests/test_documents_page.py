@@ -10,7 +10,7 @@ from runewright_documents.components.upload import drop_area, upload_button
 from runewright_documents.components.viewer import PACKAGES
 from runewright_ui.texts import text
 
-PAGE = str(documents_page_content(max_bytes=5_000_000))
+PAGE = str(documents_page_content())
 SCRIPTS = Path(runewright_documents.__file__).parent / "components"
 
 
@@ -46,12 +46,12 @@ def test_the_page_has_all_parts(key: str) -> None:
 
 
 def test_only_the_types_that_the_server_takes_can_be_chosen() -> None:
-    for place in (upload_button(5_000_000), drop_area(5_000_000)):
+    for place in (upload_button(), drop_area()):
         limits = str(place._get_all_hooks())
         for ending, media_type in MEDIA_TYPES.items():
             assert f'"{ending}"' in limits
             assert media_type in limits
-        assert "5000000" in limits
+        assert "max_bytes" in limits, "a host builds the page without settings"
 
 
 def test_a_reader_sees_no_button_that_changes_something() -> None:
