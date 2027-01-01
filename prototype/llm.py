@@ -100,6 +100,13 @@ def ask(prompt: str, schema: dict, text: str, run: int = 0) -> dict | None:
     return None
 
 
+def ask_sure(prompt: str, schema: dict, text: str, run: int = 0) -> dict:
+    """Like `ask`, for a caller that cannot go on without the answer."""
+    if (answer := ask(prompt, schema, text, run)) is None:
+        raise SystemExit("The model gave no answer. Run the same command again.")
+    return answer
+
+
 def ask_all(jobs: list[tuple], workers: int = 16) -> list[dict | None]:
     start = time.time()
     with ThreadPoolExecutor(workers) as pool:
@@ -119,3 +126,14 @@ def ask_all(jobs: list[tuple], workers: int = 16) -> list[dict | None]:
     )
     WHY.clear()
     return result
+
+
+def ask_every(jobs: list[tuple], workers: int = 16) -> list[dict]:
+    """Like `ask_all`, for a caller that cannot go on without each answer."""
+    answers = ask_all(jobs, workers)
+    found = [a for a in answers if a is not None]
+    if len(found) < len(answers):
+        raise SystemExit(
+            f"{len(answers) - len(found)} of {len(answers)} model calls gave no answer. Run the same command again."
+        )
+    return found

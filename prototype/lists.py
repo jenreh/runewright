@@ -13,12 +13,12 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import OntologyFile, load  # noqa: E402
-from consolidate import norm  # noqa: E402
-from extract import MODEL, many_things  # noqa: E402
-from llm import SPENT, TEXT, ask_all, many, obj, one_of  # noqa: E402
-from load import Search  # noqa: E402
-from project import fill, read, settings, spoken  # noqa: E402
+from compile_ontology import OntologyFile, load
+from consolidate import norm
+from extract import MODEL, many_things
+from llm import SPENT, TEXT, ask_all, ask_every, many, obj, one_of
+from load import Search
+from project import fill, read, settings, spoken
 
 LIST = """Answer the question with a complete list. Use only the given text.
 - items: every thing that the question asks for, each once, with its name as in the text. Join different spellings of the same thing. Leave the list empty if the text does not contain the answer.
@@ -278,7 +278,7 @@ def from_graph(
     )
     if many_things(records):
         prompt, schema = prompt + EXACT, obj(**schema["properties"], value=TEXT)
-    plans = ask_all([(prompt, schema, c["text"]) for c in cases], 12)
+    plans = ask_every([(prompt, schema, c["text"]) for c in cases], 12)
     jobs, owner, kept = [], [], defaultdict(list)
     for i, (c, p) in enumerate(zip(cases, plans, strict=False)):
         docs = {d for d, s in subj.items() if not p["about"] or s in p["about"]}
@@ -335,7 +335,7 @@ def from_graph(
                     )
                 )
                 owner.append((i, order))
-    for (i, part), a in zip(owner, ask_all(jobs, 16), strict=False):
+    for (i, part), a in zip(owner, ask_every(jobs, 16), strict=False):
         kept[i] += [
             part[j - 1]
             for j in a["lines"]
@@ -357,7 +357,7 @@ def from_graph(
     ]
     out = []
     for i, (c, p, a, job) in enumerate(
-        zip(cases, plans, ask_all(jobs, 12), jobs, strict=False)
+        zip(cases, plans, ask_every(jobs, 12), jobs, strict=False)
     ):
         c["read"] += len(job[2])
         c["plan"] += f", chosen {len(kept[i])}"
@@ -451,7 +451,9 @@ if __name__ == "__main__":
             for e in records
         ]
     )
-    text = {n: [search.best(c["text"], n, each=1) for c in cases] for n in (30, 100)}
+    text: dict[int | str, list[list[str]]] = {
+        n: [search.best(c["text"], n, each=1) for c in cases] for n in (30, 100)
+    }
     if len(sys.argv) < 5 and sum(len(show(e)) for e in records) > 600_000:
         ways.remove("all")  # too much text for one question
     prompt = fill(
@@ -459,7 +461,7 @@ if __name__ == "__main__":
         project,
         languages=" and ".join(sorted({spoken(e, project) for e in records})),
     )
-    found = ask_all(
+    found = ask_every(
         [
             (
                 prompt,
@@ -528,7 +530,7 @@ if __name__ == "__main__":
                 ][:30]
                 for i in again
             }
-            more = ask_all(
+            more = ask_every(
                 [
                     (
                         MISSING,
@@ -543,9 +545,8 @@ if __name__ == "__main__":
                 12,
             )
             for i, m in zip(again, more, strict=False):
-                answers[i]["items"] = graph[i]["items"] + [
-                    x for x in m["items"] if x not in graph[i]["items"]
-                ]
+                added = [x for x in m["items"] if x not in graph[i]["items"]]
+                answers[i] = {**graph[i], "items": graph[i]["items"] + added}
                 read[i] += sum(map(len, passages[i]))
         rows = []
         print(f"\n== {way}")

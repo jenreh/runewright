@@ -30,7 +30,7 @@ loggers:
     level: DEBUG
     handlers: [console]
     propagate: 0
-  app:
+  runewright_app:
     level: DEBUG
     handlers: [console]
     propagate: 0
@@ -75,6 +75,10 @@ loggers:
     handlers: [console]
     propagate: 0
   alembic.ddl.postgresql:
+    level: WARNING
+    handlers: [console]
+    propagate: 0
+  alembic.runtime.plugins:
     level: WARNING
     handlers: [console]
     propagate: 0

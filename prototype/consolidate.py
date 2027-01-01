@@ -163,6 +163,7 @@ if __name__ == "__main__":
         )
         if best is None or s["value"] > plans[best]["score"]["value"]:
             best = i
+    assert best is not None, "the model gave no draft"
     print("best draft", best)
     [print("  split", x) for x in plans[best]["score"]["split"]]
     (run / "types.json").write_text(

@@ -20,6 +20,9 @@ app:
   documents:
     folder: /data/documents # a volume, see docker-compose.yml
 
+  runs:
+    folder: /data/runs # a volume, see docker-compose.yml
+
   authentication:
     server_url: http://localhost
     server_port: 8080

@@ -2,11 +2,13 @@
 
 The values are the ones of the boards, see section 1 of the design system.
 
-Python is the only source. ``plugin.py`` turns the values into CSS variables and
-``theme.py`` into the Mantine theme. The graph reads the colors directly, because
+Python is the only source. ``uv run python -m runewright_ui.design.tokens`` writes the
+values into ``tokens.css`` as CSS variables, and ``theme.py`` turns them into the Mantine
+theme. The graph reads the colors directly, because
 Cytoscape paints on a canvas and cannot read CSS variables.
 """
 
+from pathlib import Path
 from typing import Final, NamedTuple
 
 PALETTES: Final[dict[str, list[str]]] = {
@@ -95,12 +97,17 @@ COLORS: Final[dict[str, str]] = {
     "accent-dark": _RUNE[7],
     "accent-soft": _RUNE[1],
     "accent-line": _RUNE[3],
+    "accent-mark": _RUNE[2],
     "wait": _OCHRE[6],
     "wait-dark": _OCHRE[7],
     "wait-mark": _OCHRE[4],
     "wait-soft": _OCHRE[1],
     "danger": _RED[6],
     "danger-soft": _RED[0],
+    # A dialog: the veil over the page, its own ground and its edge.
+    "overlay": "rgba(18, 32, 28, 0.5)",
+    "dialog-ground": "#FFFFFF",
+    "dialog-line": "#FFFFFF",
     "ink-read": _GRAY[8],
     "map-tick": "#B9C6C0",
     "preview-ground": "#E6EBE9",
@@ -114,11 +121,13 @@ COLORS: Final[dict[str, str]] = {
     "picture-line": "#B5C6BF",
     "picture-ring": "#5D6D66",
     "dock-ground": _GRAY[9],
+    "dock-text": "#FFFFFF",
     "dock-accent": "#6FD6BC",
     "dock-wait": _OCHRE[3],
     "dock-muted": "#A9B9B3",
     "dock-line": "#4A5E56",
     "dock-track": "#33463F",
+    "dock-ring": "#3A4D46",
 }
 """Colors by their use. A name never says which color it is."""
 
@@ -141,12 +150,16 @@ DARK_COLORS: Final[dict[str, str]] = {
     "accent-dark": "#9BE3D0",
     "accent-soft": "#16382E",
     "accent-line": _RUNE[5],
+    "accent-mark": "#1D4A3C",
     "wait": _OCHRE[3],
     "wait-dark": _OCHRE[2],
     "wait-mark": _OCHRE[3],
     "wait-soft": "#3B2A0C",
     "danger": "#E8907E",
     "danger-soft": "#3A1C16",
+    "overlay": "rgba(2, 5, 4, 0.76)",
+    "dialog-ground": _DARK[6],
+    "dialog-line": _DARK[3],
     "ink-read": _DARK[1],
     "map-tick": _DARK[3],
     "preview-ground": _DARK[9],
@@ -160,11 +173,13 @@ DARK_COLORS: Final[dict[str, str]] = {
     "picture-line": "#3E574E",
     "picture-ring": "#9DB3AB",
     "dock-ground": _DARK[9],
+    "dock-text": "#FFFFFF",
     "dock-accent": "#6FD6BC",
     "dock-wait": _OCHRE[3],
     "dock-muted": _DARK[2],
     "dock-line": _DARK[3],
     "dock-track": "#33463F",
+    "dock-ring": "#3A4D46",
 }
 """The same uses in dark mode. The boards have none, so these values are our own."""
 
@@ -315,3 +330,18 @@ def css_variables() -> dict[str, str]:
 def dark_css_variables() -> dict[str, str]:
     """Return the variables that change in dark mode."""
     return _prefixed(_color_variables(DARK_COLORS, DARK_KINDS))
+
+
+def _rule(selector: str, variables: dict[str, str]) -> str:
+    lines = [f"    {name}: {value};" for name, value in variables.items()]
+    return "\n".join([f"{selector} {{", *lines, "}", ""])
+
+
+def tokens_css() -> str:
+    """Return the style sheet with all tokens."""
+    # Reflex puts the class "dark" on the page in dark mode.
+    return _rule(":root", css_variables()) + _rule(".dark", dark_css_variables())
+
+
+if __name__ == "__main__":
+    Path(__file__).with_name("tokens.css").write_text(tokens_css(), encoding="utf-8")

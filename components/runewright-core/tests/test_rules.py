@@ -52,6 +52,26 @@ def test_an_almost_exact_quote_keeps_what_was_found(data, write) -> None:
     assert (reading.quotes, reading.exact_quotes) == (3, 1)
 
 
+def test_a_repaired_word_does_not_prove_a_name_or_a_value(data, write) -> None:
+    """As in runic: "chlorite" is not proven by the word "chloride"."""
+    text = "Pump P-1 carries chloride to room R-2."
+    slip = "carries chlorite to"
+    things = [
+        _thing("P-1", quote="Pump P-1"),
+        _thing("R-2", "Room", "room R-2"),
+        _thing("chlorite", quote=slip),
+        _thing("P-7", quote=slip, medium="chlorite"),
+        _thing("chloride", quote=slip),
+    ]
+    relations = [_rel("P-1", "chlorite", quote=slip), _rel("P-1", "R-2", quote=slip)]
+
+    reading = _check(data, write, things, relations, text=text)
+
+    assert [t.name for t in reading.things] == ["P-1", "R-2", "chloride"]
+    assert [r.target for r in reading.relations] == ["R-2"]
+    assert [r.reason for r in reading.refused] == ["quote not in the text"]
+
+
 def test_what_is_found_again_counts_once(data, write) -> None:
     others = [_thing("r 2", "Other", "room R-2"), _thing("16 bar", "Other", "16 bar")]
     again = [_thing("p 1"), _rel("P 1", "r-2"), _rel("P-1", "nobody")]

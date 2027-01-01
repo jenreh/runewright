@@ -105,6 +105,10 @@ async def test_the_browser_refuses_files_without_sending_them(upload) -> None:
     assert text("documents.problem.too_large") in events
 
 
+async def test_the_browser_knows_how_large_a_file_can_be(upload) -> None:
+    assert upload.max_bytes == 50_000
+
+
 async def test_a_reader_cannot_upload(upload, signed_in, documents, slug) -> None:
     signed_in.user_id = READER
 

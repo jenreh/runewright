@@ -11,6 +11,7 @@ from runewright_projects.backend.models import (
     Role,
     Visitor,
 )
+from runewright_projects.backend.overview import time_ago
 from runewright_projects.backend.services import ProjectService, Sessions
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "Sessions",
     "Visitor",
     "require_role",
+    "time_ago",
 ]

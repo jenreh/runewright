@@ -18,7 +18,7 @@ from cryptography.fernet import Fernet
 from playwright.sync_api import BrowserContext, Page
 
 _IMAGE = "pgvector/pgvector:1.0.0-pg19-trixie"
-_PEOPLE = ("Jo", "Lena", "Aiko")
+_PEOPLE = ("Jo", "Lena", "Aiko", "Ada")
 _START_SECONDS = 180
 _STEP_MS = 5000
 
@@ -75,7 +75,12 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Settings]:
         "REFLEX__API_URL": url,
         "APP__AUTHENTICATION__SERVER_URL": url,
         "REFLEX_WEB_WORKDIR": str(tmp_path_factory.mktemp("web")),
+        # Reflex empties this folder at the start, also when another app uses it.
+        "REFLEX_STATES_WORKDIR": str(tmp_path_factory.mktemp("states")),
         "APP__DOCUMENTS__FOLDER": str(tmp_path_factory.mktemp("documents")),
+        "APP__RUNS__FOLDER": str(tmp_path_factory.mktemp("runs")),
+        # The tests start their own worker, which never asks a real model.
+        "APP__RUNS__STARTS_WORKER": "false",
     }
     # Docker takes the password from its own environment, not from the command.
     settings["POSTGRES_PASSWORD"] = settings["RUN_DB_PASSWORD"]
@@ -105,10 +110,9 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Settings]:
 def base_url(
     settings: Settings, password: str, tmp_path_factory: pytest.TempPathFactory
 ) -> Iterator[str]:
-    """Start the app as in production, with three accounts, and return its address."""
+    """Start the app as in production, with all accounts, and return its address."""
     python = (sys.executable, "-m")
-    _run(*python, "appkit_auth.cli", "init-db", settings=settings)
-    _run(*python, "alembic", "upgrade", "head", settings=settings)
+    _run(*python, "runewright_app.migrate", settings=settings)
     _run(*python, "tests.browser.accounts", *_PEOPLE, settings=settings, text=password)
 
     url = settings["REFLEX__DEPLOY_URL"]
@@ -124,20 +128,26 @@ def base_url(
     locks = {path: path.read_bytes() for path in Path("reflex.lock").iterdir()}
     log = tmp_path_factory.mktemp("log") / "app.log"
     options = ("--env", "prod", "--single-port", "--backend-host", "127.0.0.1")
+    programs = ((*python, "reflex", "run", *options), (*python, "tests.browser.worker"))
     with log.open("w") as output:
-        app = subprocess.Popen(  # noqa: S603
-            (*python, "reflex", "run", *options),
-            env=settings,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
+        started = [
+            subprocess.Popen(  # noqa: S603
+                program,
+                env=settings,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            for program in programs
+        ]
         try:
             _wait(ready, "The app", log)
             yield url
         finally:
-            os.killpg(app.pid, signal.SIGTERM)
-            app.wait(timeout=30)
+            for each in started:
+                os.killpg(each.pid, signal.SIGTERM)
+            for each in started:
+                each.wait(timeout=30)
             for path, content in locks.items():
                 path.write_bytes(content)
 

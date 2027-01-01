@@ -19,14 +19,12 @@ def _accepted() -> dict[str, Sequence]:
     }
 
 
-def _takes_files(
-    *children: Any, id_: str, max_bytes: int, **props: Any
-) -> rx.Component:
+def _takes_files(*children: Any, id_: str, **props: Any) -> rx.Component:
     return rx.upload.root(
         *children,
         id=id_,
         accept=_accepted(),
-        max_size=max_bytes,
+        max_size=UploadState.max_bytes,
         # The upload button is for the keyboard, so there is no second stop here.
         no_keyboard=True,
         on_drop=UploadState.receive(
@@ -39,17 +37,16 @@ def _takes_files(
     )
 
 
-def upload_button(max_bytes: int) -> rx.Component:
+def upload_button() -> rx.Component:
     """The main button of the page."""
     return _takes_files(
         kit.main_button(text("documents.upload"), px=17),
         id_="documents-button",
-        max_bytes=max_bytes,
         no_drag=True,
     )
 
 
-def drop_area(max_bytes: int) -> rx.Component:
+def drop_area() -> rx.Component:
     """The area below the list. It also says how far an upload is."""
     return _takes_files(
         rx.el.strong(
@@ -62,7 +59,6 @@ def drop_area(max_bytes: int) -> rx.Component:
         ),
         rx.el.span(text("documents.drop_hint")),
         id_="documents-area",
-        max_bytes=max_bytes,
         class_name="rw-drop",
         drag_active_style={
             "border-color": "var(--rw-accent)",

@@ -11,11 +11,12 @@ import ast
 import hashlib
 import json
 import sys
+from collections.abc import Collection
 from pathlib import Path
 from textwrap import wrap
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import STANDARD, OntologyFile, RelationType, load  # noqa: E402
+from compile_ontology import STANDARD, OntologyFile, RelationType, load
 
 GENERATOR = "0.1"
 PY = {"text": "str", "number": "float", "date": "date", "yes_no": "bool"}
@@ -56,7 +57,7 @@ def literal(value: object, indent: int = 0) -> str:
     return repr(value)
 
 
-def fields(attributes: list, taken: set[str] = frozenset()) -> list[str]:
+def fields(attributes: list, taken: Collection[str] = frozenset()) -> list[str]:
     out = []
     for a in attributes:
         note = f"  # {a.unit!r}" if a.unit else ""

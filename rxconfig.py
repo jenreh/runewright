@@ -1,44 +1,17 @@
-import logging
-from urllib.parse import urlsplit
+"""Settings of Reflex for Runewright alone."""
 
-import reflex as rx
-from appkit_commons.configuration.configuration import ReflexConfig
-from appkit_commons.configuration.logging import init_logging
-from appkit_commons.database.configuration import DatabaseConfig
-from appkit_commons.registry import service_registry
-from runewright_ui.design.plugin import DesignPlugin
+from appkit_apps.standalone import reflex_config
 
-from app import configuration
+from runewright_app.alone import configure
+from runewright_app.plugin import plugin
 
-init_logging(configuration)
-logger = logging.getLogger(__name__)
-
-database: DatabaseConfig | None = service_registry().get(DatabaseConfig)
-reflex: ReflexConfig | None = service_registry().get(ReflexConfig)
-
-deploy_url = (reflex.deploy_url if reflex else None) or "http://localhost:8080"
-deploy_parts = urlsplit(deploy_url)
-
-config = rx.Config(
-    app_name="app",
-    deploy_url=deploy_url,
-    api_url=(reflex.api_url if reflex else None) or "http://localhost:3030",
-    frontend_port=reflex.frontend_port if reflex else 8080,
-    backend_port=reflex.backend_port if reflex else 3030,
-    frontend_path=reflex.frontend_path if reflex else "",
-    trusted_proxy_hops=reflex.trusted_proxy_hops if reflex else 0,
-    # Reflex defaults to "*" with credentials allowed, which lets any website call
-    # the backend and open its websocket as the signed-in user.
-    cors_allowed_origins=[f"{deploy_parts.scheme}://{deploy_parts.netloc}"],
-    db_url=database.url,
-    async_db_url=database.url,
-    telemetry_enabled=False,
-    show_built_with_reflex=False,
+configure()
+config = reflex_config(
+    plugin,
+    app_module="runewright_app.main",
     default_color_mode="system",
-    plugins=[
-        rx.plugins.TailwindV4Plugin(),
-        rx.plugins.RadixThemesPlugin(),
-        DesignPlugin(),
-    ],
-    disable_plugins=[rx.plugins.SitemapPlugin],
+    # Alembic manages the schema and appkit_commons opens the sessions. With an
+    # address, Reflex compares models and database at the start and reports changes.
+    db_url=None,
+    async_db_url=None,
 )

@@ -6,6 +6,7 @@ import appkit_mantine as mn
 import reflex as rx
 from reflex_components_core.react_router import link
 from runewright_ui import kit
+from runewright_ui.addresses import page
 from runewright_ui.texts import text
 
 
@@ -76,6 +77,6 @@ def project_card(card: Any) -> rx.Component:
             ),
             class_name="rw-project-text",
         ),
-        to=f"/p/{card.slug}/documents",
+        to=page(f"/p/{card.slug}/documents"),
         class_name="rw-project",
     )

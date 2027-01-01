@@ -64,6 +64,10 @@ class StoredFile(NamedTuple):
     media_type: str
 
 
+async def _nothing(_: AsyncSession, __: int) -> None:
+    """Nobody else keeps something about a document."""
+
+
 class DocumentService:
     """Documents, their files and what was found in them.
 
@@ -79,14 +83,26 @@ class DocumentService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         read: Callable[[Path], Awaitable[Found]] = read_file,
         max_files: int = 500,
+        *,
+        before_delete: Callable[[AsyncSession, int], Awaitable[None]] = _nothing,
     ) -> None:
-        """Connect the service. A project can have *max_files* documents."""
+        """Connect the service.
+
+        A project can have *max_files* documents. *before_delete* removes what others
+        keep about the document with this id.
+        """
         self._files = files
         self._session = session
         self._clock = clock
         self._read = read
         self._max_files = max_files
+        self._before_delete = before_delete
         self._reading = asyncio.Lock()
+
+    @property
+    def max_bytes(self) -> int:
+        """The size of the largest file that a person can upload."""
+        return self._files.max_bytes
 
     async def all(self, user_id: int, slug: str) -> list[Document]:
         """Return all documents of a project."""
@@ -158,6 +174,7 @@ class DocumentService:
         async with self._session() as session:
             document = await _open(session, user_id, slug, document_id, Role.EDITOR)
             count = await record_repo.count_by_document(session, document.id)
+            await self._before_delete(session, document.id)
             await record_repo.delete_by_document(session, document.id)
             await document_repo.delete(session, document)
             self._files.delete(document.project_id, document.hash, document.ending)

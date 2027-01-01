@@ -22,12 +22,16 @@ class ContentSection(content.ContentSection, labels=["ContentSection"], primary_
     """A chapter or section of a document."""
 
 
+class ContentElement(content.ContentElement, labels=["ContentElement"], primary_label="ContentElement"):
+    """A paragraph, a table or a figure of a document."""
+
+
 class ContentPage(content.ContentPage, labels=["ContentPage"], primary_label="ContentPage"):
     """A page of a document."""
 
 
 class Chunk(content.Chunk, labels=["Chunk"], primary_label="Chunk"):
-    """A passage of a document, with its embedding."""
+    """A part of a document, with its embedding."""
 
     customer: str | None = ogm.Field(default=None, index=True)
 
@@ -209,7 +213,7 @@ class Standard(Thing, labels=["Entity", "Standard"], primary_label="Entity"):
     number: str | None = ogm.Field(default=None, index=True)
 
 
-CONTENT = [ContentDocument, ContentSection, ContentPage, Chunk]
+CONTENT = [ContentDocument, ContentSection, ContentElement, ContentPage, Chunk]
 THINGS = [
     Equipment,
     Component,

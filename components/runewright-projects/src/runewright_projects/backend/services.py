@@ -182,6 +182,14 @@ class ProjectService:
             if (account := accounts.get(member.user_id))
         ]
 
+    async def names(self, user_ids: Iterable[int]) -> dict[int, str]:
+        """Return the names of people for another package that has their ids.
+
+        An account that was deleted has none.
+        """
+        accounts = await self._accounts(set(user_ids))
+        return {id_: each.name or each.email for id_, each in accounts.items()}
+
     async def _projects(
         self, session: AsyncSession, rows: list[tuple[ProjectEntity, MemberEntity]]
     ) -> list[Project]:

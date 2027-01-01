@@ -19,6 +19,9 @@ app:
   documents:
     folder: /data/documents # mount a volume here that has a backup
 
+  runs:
+    folder: /data/runs # mount a volume here, or a model is paid again after an update
+
   authentication:
     server_url: secret:run-server-endpoint
     server_port: 0 # already part of run-server-endpoint

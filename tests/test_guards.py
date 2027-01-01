@@ -5,14 +5,25 @@ from importlib import import_module
 
 import reflex as rx
 import runewright_documents
+import runewright_models
 import runewright_projects
+import runewright_runs
 import runewright_ui
+from appkit_user.authentication.access import is_admin_state
 from appkit_user.authentication.decorators import GUARD_ATTRIBUTE
+from reflex.state import BaseState
+from runewright_models.state.models_state import ModelsState
 
-from app.app import app  # noqa: F401
+from runewright_app.main import app  # noqa: F401
 
-PACKAGES = (runewright_documents, runewright_projects, runewright_ui)
-OURS = ("app.", *(f"{package.__name__}." for package in PACKAGES))
+PACKAGES = (
+    runewright_documents,
+    runewright_models,
+    runewright_projects,
+    runewright_runs,
+    runewright_ui,
+)
+OURS = ("runewright_app.", *(f"{package.__name__}." for package in PACKAGES))
 
 ONLY_THE_VIEW = {
     # These change what the page shows, and neither read nor write data.
@@ -35,13 +46,35 @@ ONLY_THE_VIEW = {
     "EditState.ask_for_subject",
     "EditState.ask_to_delete",
     "EditState.close",
+    "ModelsState.search",
+    "ModelsState.add",
+    "ModelsState.edit",
+    "ModelsState.close",
+    "ModelsState.choose_provider",
+    "ControlState.ask_for_limit",
+    "ControlState.close_limit",
+    "NewRunState.close",
+    "NewRunState.choose_kind",
+    "NewRunState.choose_passes",
+    "NewRunState.choose_model",
+    "NewRunState.toggle",
+    "NewRunState.choose_all",
 }
 
 
-def _states(state: type[rx.State]) -> list[type[rx.State]]:
+def _states(state: type[BaseState]) -> list[type[BaseState]]:
     below = [each for child in state.get_substates() for each in _states(child)]
     ours = state.__module__.startswith(OURS)
     return [state, *below] if ours else below
+
+
+def test_only_administrators_get_to_the_models() -> None:
+    """The session filter also refuses the events that only change the view."""
+    assert is_admin_state(ModelsState)
+    changes = ("load", "save", "switch", "remove", "look_for_installed")
+    for name in changes:
+        guard = getattr(ModelsState.event_handlers[name].fn, GUARD_ATTRIBUTE)
+        assert guard == "requires_admin"
 
 
 def test_every_event_needs_a_session() -> None:

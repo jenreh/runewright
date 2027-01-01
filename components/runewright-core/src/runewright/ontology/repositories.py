@@ -1,4 +1,4 @@
-"""Read ontology files."""
+"""Read and write ontology files."""
 
 from pathlib import Path
 
@@ -27,3 +27,9 @@ def load_ontology(path: Path) -> Ontology:
             for error in exc.errors()
         ]
         raise OntologyError(f"{path}: " + "; ".join(problems)) from exc
+
+
+def dump_ontology(ontology: Ontology) -> str:
+    """Return the text of an ontology file."""
+    data = ontology.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=88)

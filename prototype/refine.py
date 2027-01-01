@@ -14,10 +14,10 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import RESERVED, OntologyFile, load  # noqa: E402
-from consolidate import norm  # noqa: E402
-from decide import apply  # noqa: E402
-from llm import SPENT, TEXT, ask_all, many, obj, one_of  # noqa: E402
+from compile_ontology import RESERVED, OntologyFile, load
+from consolidate import norm
+from decide import apply
+from llm import SPENT, TEXT, ask_all, many, obj, one_of
 
 REFINE = """You improve the ontology of a knowledge graph. The graph was filled from the documents with this ontology, and code found the gaps that are listed below. Propose at most 10 changes that close the largest gaps and help to answer the project questions.
 Kinds of change:
@@ -193,7 +193,10 @@ def gaps(o: OntologyFile, graph: dict, rows: list[dict], rules: dict[str, str]) 
     for x in rows:
         for r in x.get("refused", []):
             refused[(r["source_type"], r["rel_type"], r["target_type"])].append(
-                (x["document"], r)
+                (
+                    x["document"],
+                    r,
+                )
             )
     out.append(
         "\nRelations that the model read in the text but that the ontology does not allow:"

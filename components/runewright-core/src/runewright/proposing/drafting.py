@@ -1,5 +1,6 @@
 """Draft types, attributes and relations, and let code check each answer."""
 
+import re
 from collections import Counter
 from collections.abc import Set as AbstractSet
 from types import GenericAlias
@@ -24,7 +25,9 @@ from runewright.proposing.candidates import Candidates, group_kinds, norm
 from runewright.proposing.domain import (
     Assigned,
     Assignment,
+    AttributePlan,
     Details,
+    FieldFound,
     Identity,
     Kind,
     Named,
@@ -68,7 +71,7 @@ class Weakness(NamedTuple):
 
 
 def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list[str]:
-    """Return which types and pairs a relation should connect, but does not."""
+    """Return missing pairs, and relations whose name does not say one thing."""
     known = pairs_of(ontology.relations)
     main = ontology.main
     apart = [
@@ -76,7 +79,16 @@ def _gaps(ontology: Ontology, frequent: dict[frozenset[str], list[str]]) -> list
         for t in ontology.types
         if main and t.name != main and frozenset((t.name, main)) not in known
     ]
-    return [f"{t}: no relation connects it directly with {main}" for t in apart] + [
+    joined = [
+        f"{r.name}: the name joins two verbs. Name the one that matters for the "
+        "questions, or make two relations"
+        for r in ontology.relations
+        if re.search("_(AND|OR)_", r.name)
+    ]
+    return [
+        *joined,
+        *(f"{t}: no relation connects it directly with {main}" for t in apart),
+    ] + [
         f"{' and '.join(sorted(pair))}: often related in the documents "
         f"({', '.join(verbs[:6])}), but no relation has this pair. "
         "Add it to a relation that you have, if one fits"
@@ -282,6 +294,13 @@ async def own_names(
     return {t for t in own if own.count(t) > same.count(t)}
 
 
+def _checked_type(attribute: AttributePlan, columns: list[FieldFound]) -> AttributePlan:
+    """Return a number as text if the values in the tables are words."""
+    if attribute.type == "number" and all(c.only_words for c in columns):
+        return attribute.model_copy(update={"type": "text", "unit": ""})
+    return attribute
+
+
 async def choose_details(
     model: Limited, plan: Plan, where: dict[str, str], found: Candidates, asked: str
 ) -> dict[str, Details]:
@@ -297,9 +316,13 @@ async def choose_details(
         answer = await model.ask(prompts.DETAILS, text, Details)
         if answer is None:
             return title, None
-        known = {field_name(f.name, title) for f in fields}
+        known: dict[str, list[FieldFound]] = {}
+        for f in fields:
+            known.setdefault(field_name(f.name, title), []).append(f)
         attributes = [
-            a for a in answer.attributes if field_name(a.name, title) in known
+            _checked_type(a, known[name])
+            for a in answer.attributes
+            if (name := field_name(a.name, title)) in known
         ]
         return title, answer.model_copy(update={"attributes": attributes})
 

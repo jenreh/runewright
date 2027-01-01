@@ -15,6 +15,7 @@ def dialog(
     opened: bool | rx.Var[bool],
     on_close: Any,
     language: Language = "en",
+    **props: Any,
 ) -> rx.Component:
     """A dialog with a title and a button that closes it."""
     return mn.modal(
@@ -23,6 +24,7 @@ def dialog(
         opened=opened,
         on_close=on_close,
         close_button_props={"aria-label": text("action.close", language)},
+        **props,
     )
 
 

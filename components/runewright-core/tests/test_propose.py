@@ -6,7 +6,14 @@ from runewright.evidence import Evidence
 from runewright.ontology import Question, find_problems
 from runewright.proposing import Progress, ProposalError, propose
 from runewright.proposing.calls import Limited
-from runewright.proposing.domain import KnownSubject, Pair, Plan, RelationsAnswer
+from runewright.proposing.domain import (
+    Details,
+    KnownSubject,
+    Pair,
+    Plan,
+    RelationsAnswer,
+    TableAnswer,
+)
 from runewright.proposing.drafting import (
     Drafting,
     Weakness,
@@ -172,7 +179,7 @@ def test_the_error_of_a_draft_is_sent_back_to_the_model() -> None:
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "RelationsAnswer" and run == 0:
+            if isinstance(answer, RelationsAnswer) and run == 0:
                 return answer.model_copy(update={"paths": []})
             return answer
 
@@ -193,7 +200,7 @@ def test_a_type_without_a_pair_with_the_main_type_is_sent_back() -> None:
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "RelationsAnswer" and run == 0:
+            if isinstance(answer, RelationsAnswer) and run == 0:
                 pairs = [{"source": "Room", "target": "Room"}]
                 first = answer.relations[0].model_copy(
                     update={"pairs": [Pair(**pairs[0])]}
@@ -221,7 +228,7 @@ def test_a_frequent_pair_of_the_documents_without_a_relation_is_sent_back() -> N
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "RelationsAnswer" and run == 0:
+            if isinstance(answer, RelationsAnswer) and run == 0:
                 relation = answer.relations[0].model_copy(
                     update={"pairs": [Pair(source="Pump", target="Pump")]}
                 )
@@ -234,6 +241,34 @@ def test_a_frequent_pair_of_the_documents_without_a_relation_is_sent_back() -> N
 
     second = [t for s, t in model.asked if s == "RelationsAnswer"][1]
     assert "Pump and Room: often related in the documents (STANDS_IN" in second
+
+
+def test_a_relation_that_joins_two_verbs_is_sent_back() -> None:
+    """INCLUDES_OR_EXCLUDES says nothing: a fact could mean either of them."""
+
+    class Joined(Fake):
+        async def ask[T: BaseModel](
+            self, instructions: str, text: str, output_type: type[T], run: int
+        ) -> T | None:
+            answer = await super().ask(instructions, text, output_type, run)
+            if isinstance(answer, RelationsAnswer) and run == 0:
+                name = "LOCATED_IN_OR_OUTSIDE_OF"
+                relation = answer.relations[0].model_copy(update={"name": name})
+                path = answer.paths[0].model_copy(
+                    update={"path": ["Pump", name, "Room"]}
+                )
+                return answer.model_copy(
+                    update={"relations": [relation], "paths": [path]}
+                )
+            return answer
+
+    model = Joined()
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, RECORDS, model))
+
+    second = [t for s, t in model.asked if s == "RelationsAnswer"][1]
+    assert "LOCATED_IN_OR_OUTSIDE_OF: the name joins two verbs" in second
+    assert [r.name for r in result.ontology.relations] == ["LOCATED_IN"]
 
 
 @pytest.mark.parametrize(
@@ -326,7 +361,7 @@ def test_a_name_that_is_not_shared_marks_the_type() -> None:
             if output_type.__name__ == "Identity":
                 return output_type.model_validate({"answer": "each_has_its_own"})
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "RelationsAnswer":
+            if isinstance(answer, RelationsAnswer):
                 return answer.model_copy(update={"main": "Room"})
             return answer
 
@@ -341,7 +376,7 @@ def test_a_repair_is_kept_if_it_raises_the_score() -> None:
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "Plan" and "Draft:" not in text:
+            if isinstance(answer, Plan) and "Draft:" not in text:
                 return answer.model_copy(update={"types": answer.types[:1]})
             return answer
 
@@ -408,7 +443,7 @@ def test_an_attribute_that_no_document_has_is_dropped() -> None:
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
             answer = await super().ask(instructions, text, output_type, run)
-            if output_type.__name__ == "Details" and "type Pump" in text:
+            if isinstance(answer, Details) and "type Pump" in text:
                 made_up = answer.attributes[0].model_copy(
                     update={"name": "serial_number"}
                 )
@@ -422,6 +457,25 @@ def test_an_attribute_that_no_document_has_is_dropped() -> None:
     assert [a.name for a in result.ontology.types[0].attributes] == ["tag", "pressure"]
 
 
+def test_an_attribute_without_a_number_in_its_cells_is_text() -> None:
+    """runic would drop each value, because it cannot be read as a number."""
+    table = RECORDS[2]
+    header, rows = table.data["header"], table.data["rows"]
+    words = [[row[0], *["low" for _ in row[1:]]] for row in rows]
+    records = [
+        *RECORDS[:2],
+        table.model_copy(update={"data": {"header": header, "rows": words}}),
+    ]
+    model = Fake()
+
+    result = asyncio.run(propose("demo", ["en"], QUESTIONS, records, model))
+
+    pressure = result.ontology.types[0].attributes[1]
+    assert (pressure.name, pressure.type, pressure.unit) == ("pressure", "text", None)
+    # The question to the model stays the same
+    assert any("pressure (number, bar)" in t for s, t in model.asked if s == "Details")
+
+
 def test_an_attribute_with_a_renamed_column_keeps_its_source() -> None:
     """runic uses "type" itself, so the attribute gets another name."""
 
@@ -429,13 +483,12 @@ def test_an_attribute_with_a_renamed_column_keeps_its_source() -> None:
         async def ask[T: BaseModel](
             self, instructions: str, text: str, output_type: type[T], run: int
         ) -> T | None:
-            name = output_type.__name__
             answer = await super().ask(instructions, text, output_type, run)
-            if name == "TableAnswer":
+            if isinstance(answer, TableAnswer):
                 tag, pressure = answer.columns
                 renamed = pressure.model_copy(update={"name": "type"})
                 return answer.model_copy(update={"columns": [tag, renamed]})
-            if name == "Details" and "type Pump" in text:
+            if isinstance(answer, Details) and "type Pump" in text:
                 first, second = answer.attributes
                 renamed = second.model_copy(update={"name": "type"})
                 return answer.model_copy(update={"attributes": [first, renamed]})

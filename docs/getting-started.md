@@ -10,7 +10,17 @@ task init
 
 ## Run the app
 
-The app needs Postgres and a `.env` file. `task init` creates the file. Set the database and admin values in it, create the database, and then run:
+The app needs Postgres and a `.env` file. Copy the template, and create two keys:
+
+```bash
+cp -n .env.default .env
+uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Enter the first key as `run-db-encryption-key` and the second as `REFLEX_SECRET_KEY` in `.env`. The dev container creates its own `.env`, so you can leave out this step there.
+
+Set the database and admin values in the file, create the database, and then run:
 
 ```bash
 uv run appkit-auth init-db
@@ -23,6 +33,9 @@ AppKit Auth maintains its own authentication tables and upgrades them when the
 app starts. `appkit-auth init-db` prepares them before the administrator is
 created. `task db:upgrade` creates the tables of Runewright, e.g., for projects.
 Run it again after each update of the code.
+
+Before you can start an analysis, sign in as the administrator and
+[add a model](operations/models.md#add-a-model).
 
 If an existing database has an `alembic_version` entry for `appkit_user`,
 `appkit_user_1_18`, or `appkit_auth_2_0`, its project migration history must

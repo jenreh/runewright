@@ -41,6 +41,12 @@ uv run runewright ontology check examples/pump-station.ontology.yaml
 
 See [the command line](docs/cli.md) and the [build phases](docs/development/phases.md).
 
+## In appkit-host
+
+Runewright runs alone with `task run`, and it is also a plugin of
+[appkit-host](https://github.com/jenreh/appkit-host), which serves several apps with one
+login. See [Deployment](docs/operations/deployment.md#in-appkit-host).
+
 ## Tasks
 
 Run `task` to list all commands. `Taskfile.dist.yml` only includes the files in

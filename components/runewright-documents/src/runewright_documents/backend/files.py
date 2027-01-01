@@ -65,11 +65,11 @@ class DocumentFiles:
     def __init__(self, folder: Path, max_bytes: int) -> None:
         """Connect the folder. It is created with the first file."""
         self.folder = folder
-        self._max_bytes = max_bytes
+        self.max_bytes = max_bytes
 
     def receive(self) -> IncomingFile:
         """Begin with a new file."""
-        return IncomingFile(self.folder / _INCOMING, self._max_bytes)
+        return IncomingFile(self.folder / _INCOMING, self.max_bytes)
 
     def find(self, project_id: int, hash_: str, ending: str) -> Path:
         """Return where a file is kept."""

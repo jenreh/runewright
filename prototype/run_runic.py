@@ -218,8 +218,11 @@ def documents(
     )
 
 
-def build(run: Path, ontology: Path) -> tuple[GraphRAG, list[ParsedDocument], object]:
+def build(
+    run: Path, ontology: Path
+) -> tuple[GraphRAG, list[ParsedDocument], FalkorDBDriver, tuple[FalkorDB, Path, Path]]:
     spec = Ontology.from_file(ontology).spec
+    assert spec is not None, "an ontology from a file has its spec"
     docs, keys, subjects = documents(run)
     store = Path(
         tempfile.mkdtemp(prefix=f"vectors-{run.name}-")
@@ -255,8 +258,8 @@ def build(run: Path, ontology: Path) -> tuple[GraphRAG, list[ParsedDocument], ob
         subject_of=lambda d: subjects[d.source],
     )
     rag.bootstrap_schema()
-    rag.keep = (db, store, known)  # the database stops when nobody holds it
-    return rag, docs, driver
+    # The caller holds the database, because it stops when nobody does.
+    return rag, docs, driver, (db, store, known)
 
 
 def right(c: dict, text: str) -> bool:
@@ -269,10 +272,10 @@ if __name__ == "__main__":
     run, ontology, what = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     first = int(sys.argv[4]) if len(sys.argv) > 4 else None
     start = time.time()
-    rag, docs, driver = build(run, ontology)
+    rag, docs, driver, (_db, store, known) = build(run, ontology)
     reports = [rag.ingest_parsed(d) for d in docs]
     shutil.copy(
-        rag.keep[1] / "vectors-contextual.npz", rag.keep[2]
+        store / "vectors-contextual.npz", known
     ) if "VECTORS" in os.environ else None
     one = lambda q: driver.execute(q, {}).rows[0][0]  # noqa: E731
     old, count = (
@@ -311,6 +314,8 @@ if __name__ == "__main__":
         def one_question(c: dict) -> dict:
             plan = rag._retrieval._plan(c["text"], "auto")  # noqa: SLF001
             a = rag.query(c["text"])
+            assert plan is not None
+            assert a.context is not None
             seen = " ".join(
                 [
                     *(x.text for x in a.context.chunks),
@@ -354,7 +359,7 @@ if __name__ == "__main__":
         cases = read(run, "lists.yaml")[:first]
         with ThreadPoolExecutor(12) as pool:
             answers = list(pool.map(lambda c: rag.query(c["text"], mode="list"), cases))
-        rows = []
+        rows: list[dict[str, Any]] = []
         for c, a in zip(cases, answers, strict=False):
             items = [i.name for i in a.items or []]
             found, good = score(c, items)

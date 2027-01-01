@@ -4,10 +4,15 @@ from typing import Final
 
 import reflex as rx
 
-_SIDES: Final = (
-    "M17.17 3.17L26.52 8.57M27.69 10.6L27.69 21.4M26.52 23.43L17.17 28.82"
-    "M14.83 28.82L5.48 23.43M4.31 21.4L4.31 10.6M5.48 8.57L14.83 3.17"
+SIDES: Final = (
+    "M17.17 3.17L26.52 8.57",
+    "M27.69 10.6L27.69 21.4",
+    "M26.52 23.43L17.17 28.82",
+    "M14.83 28.82L5.48 23.43",
+    "M4.31 21.4L4.31 10.6",
+    "M5.48 8.57L14.83 3.17",
 )
+"""From the top to the right and around, on a field of 32 by 32."""
 
 
 def hexagon(
@@ -27,7 +32,9 @@ def hexagon(
         color: Color of the sides.
     """
     return rx.el.svg(
-        rx.el.path(d=_SIDES, fill="none", stroke=color, stroke_width=line_width),
+        rx.el.path(
+            d="".join(SIDES), fill="none", stroke=color, stroke_width=line_width
+        ),
         *children,
         view_box="0 0 32 32",
         width=size,

@@ -116,9 +116,9 @@ def people_dialog() -> rx.Component:
 
 def delete_dialog() -> rx.Component:
     return kit.dialog(
-        mn.text(text("projects.delete_what")),
         rx.form(
             mn.stack(
+                mn.text(text("projects.delete_what")),
                 mn.text_input(
                     name="name",
                     label=text("projects.type_name"),

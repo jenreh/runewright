@@ -7,10 +7,12 @@ from typing import Any
 
 import pytest
 import reflex as rx
-from reflex.components.core.cond import Cond
 from reflex_base.registry import RegistrationContext
+from reflex_components_core.core.cond import Cond
 
-from app.app import app  # noqa: F401
+from tests.support.components import first_event, walk
+
+from runewright_app.main import app  # noqa: F401
 
 
 def _login_page() -> tuple[Callable[[], rx.Component], dict[str, Any]]:
@@ -18,12 +20,6 @@ def _login_page() -> tuple[Callable[[], rx.Component], dict[str, Any]]:
         if options.get("route") == "/login":
             return page, options
     raise AssertionError("The login page is not registered")
-
-
-def _components(component: rx.Component) -> Iterator[rx.Component]:
-    yield component
-    for child in component.children:
-        yield from _components(child)
 
 
 def _sso_tiles(
@@ -35,6 +31,7 @@ def _sso_tiles(
     if isinstance(component, Cond):
         condition = str(component.cond)
     for child in component.children:
+        assert isinstance(child, rx.Component)
         yield from _sso_tiles(child, condition)
 
 
@@ -45,7 +42,9 @@ def test_login_identifies_the_brand_and_heads_the_form() -> None:
 
     assert 'alt:"Runewright"' in rendered
     title = next(
-        c for c in _components(component) if c.tag == "Title" and str(c.order) == "1"
+        c
+        for c in walk(component)
+        if c.tag == "Title" and str(getattr(c, "order", None)) == "1"
     )
     assert "Willkommen" in str(title)
 
@@ -65,10 +64,8 @@ def test_login_has_labeled_fields_and_supports_password_managers() -> None:
     assert 'autoComplete:"current-password"' in rendered
     assert 'type:"email"' in rendered
     assert "autoFocus:true" in rendered
-    form = next(c for c in _components(component) if "on_submit" in c.event_triggers)
-    assert form.event_triggers["on_submit"].events[0].handler == (
-        LoginState.login_with_password
-    )
+    form = next(c for c in walk(component) if "on_submit" in c.event_triggers)
+    assert first_event(form, "on_submit").handler == (LoginState.login_with_password)
     assert "error_message" in rendered
     assert "is_loading" in rendered
     assert 'href:"/password-reset"' in rendered
@@ -90,7 +87,7 @@ def test_login_shows_a_provider_only_when_it_is_available() -> None:
     for (tile, condition), (name, flag) in zip(tiles, expected.items(), strict=True):
         assert name in str(tile)
         assert re.findall(r"enable_[a-z]+(?:_oauth)?", condition) == [flag]
-        assert str(tile.type) == '"button"'
+        assert str(getattr(tile, "type", None)) == '"button"'
         assert "on_click" in tile.event_triggers
 
 
@@ -110,9 +107,9 @@ def test_login_starts_the_oauth_login_of_the_provider(name: str, provider: str) 
     tile = next(
         tile
         for tile, _ in _sso_tiles(page())
-        if f"Mit {name} anmelden" in str(tile.aria_label)
+        if f"Mit {name} anmelden" in str(getattr(tile, "aria_label", None))
     )
-    click = tile.event_triggers["on_click"].events[0]
+    click = first_event(tile, "on_click")
     routes = {
         options.get("route")
         for _, options in RegistrationContext.ensure_context().decorated_pages
@@ -147,8 +144,8 @@ def test_login_signs_in_with_a_passkey() -> None:
     component = page()
 
     clicks = [
-        c.event_triggers["on_click"].events[0].handler
-        for c in _components(component)
+        first_event(c, "on_click").handler
+        for c in walk(component)
         if "on_click" in c.event_triggers
     ]
     assert LoginState.login_with_passkey in clicks
@@ -159,8 +156,6 @@ def test_login_suggests_saved_passkeys_in_the_email_field() -> None:
     from appkit_user.authentication.states import LoginState
 
     page, _ = _login_page()
-    form = next(c for c in _components(page()) if "on_submit" in c.event_triggers)
+    form = next(c for c in walk(page()) if "on_submit" in c.event_triggers)
 
-    assert form.event_triggers["on_mount"].events[0].handler == (
-        LoginState.offer_passkey_autofill
-    )
+    assert first_event(form, "on_mount").handler == (LoginState.offer_passkey_autofill)

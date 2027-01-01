@@ -6,8 +6,8 @@ from reflex.istate.data import ReflexURL, RouterData
 
 from tests.support.projects import EDITOR, OWNER, READER, STRANGER, run
 
-from app.navigation import Place, Tab, place_of
-from app.states.frame_state import FrameState
+from runewright_app.navigation import Place, Tab, place_of
+from runewright_app.states.frame_state import FrameState
 
 
 @pytest.mark.parametrize(
@@ -34,6 +34,7 @@ async def state(signed_in, slug) -> FrameState:
 
 async def _go(state: FrameState, path: str) -> None:
     root = state.parent_state
+    assert root is not None
     root.router = RouterData(url=ReflexURL(f"http://localhost:8080{path}"))
     await run(state, "refresh")
 

@@ -57,7 +57,7 @@ def test_the_cloud_needs_the_agreement_of_the_customer(sign_in: SignIn) -> None:
     dialog.get_by_role("button", name="Create project").click()
     expect(jo.get_by_text("Confirm that the customer has agreed")).to_be_visible()
 
-    jo.get_by_label("The customer has agreed that Anthropic").check()
+    jo.get_by_label("The customer has agreed that a hosted provider").check()
     finish_project(jo, "Chiller")
     jo.get_by_role("link", name="Chiller").click()
     jo.wait_for_url("**/p/chiller/documents")

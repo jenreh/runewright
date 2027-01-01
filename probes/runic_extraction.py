@@ -12,18 +12,21 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
+import llm
+from pydantic import BaseModel
+from redislite import FalkorDB
+from runic.ogm.driver.falkordb import FalkorDBDriver
+from runic.rag import Block, GraphRAG, Ontology, ParsedDocument, RagSettings, Subject
+from runic.rag.adapters import OntologyExtractor
+from runic.rag.ontology_file import load_ontology
+from small_model import ALIAS, RUNS, TEXT
+
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "prototype")]
-import llm  # noqa: E402
-from pydantic import BaseModel  # noqa: E402
-from redislite import FalkorDB  # noqa: E402
-from runic.ogm.driver.falkordb import FalkorDBDriver  # noqa: E402
-from runic.rag import Block, GraphRAG, Ontology, ParsedDocument, RagSettings, Subject  # noqa: E402
-from runic.rag.adapters import OntologyExtractor  # noqa: E402
-from runic.rag.ontology_file import load_ontology  # noqa: E402
 
-os.environ.setdefault("RUNIC", str(Path(sys.modules["runic.rag"].__file__).parents[2]))
-from small_model import ALIAS, RUNS, TEXT  # noqa: E402
+runic_file = sys.modules["runic.rag"].__file__
+assert runic_file is not None
+os.environ.setdefault("RUNIC", str(Path(runic_file).parents[2]))
 
 FILE = HERE.parent / "examples/pump-station.ontology.yaml"
 
@@ -79,7 +82,8 @@ def one(run: int) -> None:
         settings=settings,
         ontology=Ontology.from_spec(spec),
         embedder=NoMeaning(),
-        extractor=OntologyExtractor(settings, spec, agent=model),
+        # A stand-in with the part of an Agent that runic calls.
+        extractor=OntologyExtractor(settings, spec, agent=model),  # ty: ignore[invalid-argument-type]
     )
     rag.bootstrap_schema()
     document = ParsedDocument(

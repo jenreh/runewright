@@ -260,6 +260,80 @@ def _dialog() -> rx.Component:
     )
 
 
+def _docks() -> rx.Component:
+    """Each state of the dock, in the order of the board."""
+    names = ("Read", "Propose", "Consolidate", "Test", "Workshop", "Release")
+
+    def dock(
+        *buttons: rx.Component, state: str, title: str, line: str, at: int
+    ) -> rx.Component:
+        steps = [
+            {
+                "title": name,
+                "percent": 100 if number < at else 60 if number == at else 0,
+                "is_current": number == at,
+            }
+            for number, name in enumerate(names)
+        ]
+        has_cost = state in {"running", "paused"}
+        return kit.run_dock(
+            *buttons,
+            state=state,
+            title=title,
+            line=line,
+            steps=steps,
+            count="58 of 89 passages" if has_cost else "",
+            cost="$0.21",
+        )
+
+    return kit.card(
+        mn.stack(
+            kit.idle_dock(
+                kit.main_button("Start a run"), line="Version 0.2.0 keeps all limits"
+            ),
+            dock(
+                kit.second_button("Open run"),
+                state="running",
+                title="Testing version 0.3.0",
+                line="Reading Pump station, page 26",
+                at=3,
+            ),
+            dock(
+                kit.second_button("Resume"),
+                state="paused",
+                title="Lena paused the test",
+                line="Continues at passage 59",
+                at=3,
+            ),
+            dock(
+                kit.main_button("Decide now"),
+                state="turn",
+                title="Your team is next",
+                line="3 decisions before the workshop",
+                at=4,
+            ),
+            dock(
+                kit.second_button("Keep results"),
+                kit.main_button("Raise the limit"),
+                state="stopped",
+                title="Stopped at your limit of $0.20",
+                line="Saved up to passage 52",
+                at=3,
+            ),
+            dock(
+                kit.second_button("Download"),
+                kit.main_button("Open run"),
+                state="finished",
+                title="Version 0.3.0 is released",
+                line="Model classes and rules are ready",
+                at=6,
+            ),
+            gap="sm",
+        ),
+        title="Process dock",
+    )
+
+
 def gallery() -> rx.Component:
     """Return the page."""
     return mn.box(
@@ -275,6 +349,7 @@ def gallery() -> rx.Component:
             _table(),
             _views(),
             _dialog(),
+            _docks(),
             gap="lg",
         ),
         padding="var(--rw-space-24)",

@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
-from compile_ontology import load  # noqa: E402
+from compile_ontology import load
 
 if __name__ == "__main__":
     graph, o = (

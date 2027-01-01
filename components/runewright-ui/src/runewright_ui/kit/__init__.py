@@ -13,6 +13,7 @@ from runewright_ui.kit.buttons import (
 )
 from runewright_ui.kit.choices import choices
 from runewright_ui.kit.dialogs import dialog, dialog_buttons
+from runewright_ui.kit.dock import idle_dock, run_dock
 from runewright_ui.kit.hexagon import hexagon
 from runewright_ui.kit.labels import FactState, counter, kind_label, state_label
 from runewright_ui.kit.long_name import long_name
@@ -35,6 +36,7 @@ __all__ = [
     "empty_view",
     "hexagon",
     "icon_button",
+    "idle_dock",
     "kind_label",
     "loading_lines",
     "loading_page",
@@ -44,6 +46,7 @@ __all__ = [
     "person",
     "quiet_button",
     "remove_button",
+    "run_dock",
     "second_button",
     "state_label",
     "table",

@@ -112,6 +112,36 @@ class RecordRepository(BaseRepository[RecordEntity, AsyncSession]):
         )
         return (await session.scalars(query)).all()
 
+    async def find_by_document(
+        self, session: AsyncSession, document_id: int
+    ) -> Sequence[RecordEntity]:
+        """Return all records of a document in their order."""
+        query = (
+            select(RecordEntity)
+            .where(RecordEntity.document_id == document_id)
+            .order_by(RecordEntity.id)
+        )
+        return (await session.scalars(query)).all()
+
+    async def count_characters(
+        self, session: AsyncSession, project_id: int
+    ) -> dict[int, int]:
+        """Return the length of all passages for each document of a project."""
+        record = RecordEntity.record
+        query = (
+            select(
+                RecordEntity.document_id,
+                func.sum(func.length(record["text"].as_string())),
+            )
+            .join(DocumentEntity, DocumentEntity.id == RecordEntity.document_id)
+            .where(
+                DocumentEntity.project_id == project_id,
+                record["kind"].as_string() == "prose",
+            )
+            .group_by(RecordEntity.document_id)
+        )
+        return {row[0]: row[1] for row in await session.execute(query)}
+
     async def count_by_document(self, session: AsyncSession, document_id: int) -> int:
         """Return how many records a document has."""
         query = select(func.count()).where(RecordEntity.document_id == document_id)

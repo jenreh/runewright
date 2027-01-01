@@ -1,3 +1,4 @@
+import pytest
 from runewright.evidence import Evidence
 from runewright.proposing.candidates import (
     batches,
@@ -7,8 +8,10 @@ from runewright.proposing.candidates import (
 )
 from runewright.proposing.domain import (
     Column,
+    Layout,
     Link,
     PassageAnswer,
+    Role,
     TableMapping,
     Thing,
 )
@@ -56,13 +59,13 @@ def test_kinds_are_counted_by_documents() -> None:
     assert kinds["pump"].examples[0] == "P-1"
 
 
-def _mapping(layout: str, *columns: Column, kind: str = "pump") -> TableMapping:
+def _mapping(layout: Layout, *columns: Column, kind: str = "pump") -> TableMapping:
     return TableMapping(
         record="t1", document="d1", layout=layout, kind=kind, columns=list(columns)
     )
 
 
-def _column(label: str, role: str, target_kind: str = "") -> Column:
+def _column(label: str, role: Role, target_kind: str = "") -> Column:
     return Column(
         label=label,
         name=label.lower().replace(" ", "_"),
@@ -123,3 +126,26 @@ def test_a_data_sheet_gives_attributes_of_one_kind() -> None:
 
     assert found.things == []
     assert [(a.kind, a.name) for a in found.attributes] == [("pump", "pressure")]
+
+
+@pytest.mark.parametrize(
+    ("layout", "header", "rows", "label", "words"),
+    [
+        ("rows_are_things", ["Tag", "State"], [["P-1", "New"], ["P-2", ""]], "State", True),
+        ("rows_are_things", ["Tag", "State"], [["P-1", "New"], ["P-2", "7 A"]], "State", False),
+        ("name_value_sheet", ["Property", "Value"], [["State", "New"]], "State", True),
+        ("name_value_sheet", ["State", "New"], [], "State", True),
+        ("columns_are_things", ["Ann", "Bob"], [["a@x.de", "b@x.de"]], "a@x.de | b@x.de", True),
+        # Nothing is known about a column without values
+        ("name_value_sheet", ["Pay + bonus in %", "+ bonus in %"], [], "Pay + bonus in %", False),
+        ("name_value_sheet", ["Pay"], [["+ bonus in %"]], "+ bonus in %", False),
+        ("rows_are_things", ["Tag", "State"], [["P-1", ""]], "State", False),
+        ("rows_are_things", ["Tag", "Sta- te"], [["P-1", "New"]], "State", False),
+    ],
+)  # fmt: skip
+def test_a_column_of_words_is_noticed(layout, header, rows, label, words) -> None:
+    mapping = _mapping(layout, _column(label, "measured_value"))
+
+    (found,) = table_candidates(_table(header, rows), mapping).attributes
+
+    assert (found.type, found.only_words) == ("number", words)

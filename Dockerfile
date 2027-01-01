@@ -9,8 +9,10 @@ FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# git is only here because uv gets runic from its repository until the next release.
 RUN apt-get update \
     && apt-get -y upgrade \
+    && apt-get -y install --no-install-recommends git \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -27,8 +29,8 @@ ENV PORT=$PORT \
 
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --create-home --shell /usr/sbin/nologin app \
-    && mkdir -p ${WORK} /cache/uv /cache/npm /data/documents \
-    && chown app:app ${WORK} /cache/uv /cache/npm /data/documents
+    && mkdir -p ${WORK} /cache/uv /cache/npm /data/documents /data/runs \
+    && chown app:app ${WORK} /cache/uv /cache/npm /data/documents /data/runs
 WORKDIR ${WORK}
 USER app
 
@@ -47,8 +49,7 @@ RUN --mount=type=cache,id=uv-cache-uid10001,target=/cache/uv,uid=10001,gid=10001
 COPY --chown=app:app alembic.ini start.sh rxconfig.py ${WORK}/
 COPY --chown=app:app configuration ${WORK}/configuration
 COPY --chown=app:app assets ${WORK}/assets
-COPY --chown=app:app alembic ${WORK}/alembic
-COPY --chown=app:app app ${WORK}/app
+COPY --chown=app:app runewright_app ${WORK}/runewright_app
 
 RUN --mount=type=cache,id=uv-cache-uid10001,target=/cache/uv,uid=10001,gid=10001 \
     uv sync --frozen --no-dev && \

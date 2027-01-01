@@ -1,6 +1,6 @@
 """The content of an ontology file and the checks of its format.
 
-The format and the checks follow runic (``runic/rag/ontology_file.py``), so a file
+The format and the checks follow runic (``runic/rag/ontology/file.py``), so a file
 that Runewright accepts is a file that runic loads.
 """
 
@@ -19,37 +19,49 @@ _TYPE_NAME = re.compile(r"[A-Z][A-Za-z0-9]{1,47}")
 _RELATION_NAME = re.compile(r"[A-Z][A-Z0-9_]{1,47}")
 _FIELD_NAME = re.compile(r"[a-z][a-z0-9_]{0,47}")
 
-# Fields that runic sets itself on things, passages, documents and relations.
+# Fields that runic sets itself on things, chunks, documents and relations.
 _RUNIC_FIELDS = frozenset(
     [
         "aliases",
         "alias_text",
         "canonical_key",
+        "chunks",
         "confidence",
         "corrections",
         "created_at",
+        "described_by",
         "description",
+        "document_names",
+        "document_relations",
         "documents",
+        "elements",
         "embedding",
         "embedding_model",
+        "extraction_status",
+        "extraction_subject",
         "id",
         "kind",
         "labels",
         "language",
+        "many_things",
         "media_type",
         "mentions",
         "method",
         "model",
         "name",
         "ontology_version",
+        "own_text",
         "page",
         "pages",
         "passages",
         "previous",
         "following",
         "quotes",
+        "referenced_elements",
+        "referenced_sections",
         "rel_type",
         "related",
+        "related_documents",
         "review",
         "section_path",
         "sections",
@@ -67,11 +79,35 @@ _RUNIC_FIELDS = frozenset(
     ]
 )
 _RUNIC_TYPES = frozenset(
-    ["Entity", "Chunk", "ContentDocument", "ContentSection", "ContentPage"]
+    [
+        "Entity",
+        "Chunk",
+        "ContentDocument",
+        "ContentSection",
+        "ContentElement",
+        "ContentPage",
+        "EntityCommunity",
+    ]
 )
 _RUNIC_RELATIONS = frozenset(
-    ["HAS_SECTION", "HAS_PAGE", "HAS_CHUNK", "NEXT_CHUNK", "MENTIONS", "RELATES_TO"]
+    [
+        "HAS_SECTION",
+        "HAS_ELEMENT",
+        "HAS_PAGE",
+        "HAS_CHUNK",
+        "NEXT_SECTION",
+        "NEXT_ELEMENT",
+        "NEXT_CHUNK",
+        "CROSS_REFERENCES",
+        "RELATED_DOCUMENT",
+        "MENTIONS",
+        "RELATES_TO",
+        "HAS_SUBCOMMUNITY",
+        "HAS_COMMUNITY_MEMBER",
+    ]
 )
+# runic compares these with a day, to leave out documents that are not valid.
+_VALIDITY = frozenset(["valid_from", "valid_to"])
 
 type Status = Literal["proposed", "agreed", "rejected"]
 type AttributeType = Literal["text", "number", "date", "yes_no"]
@@ -106,10 +142,13 @@ class Attribute(DomainModel):
 
 
 class MetadataField(Attribute):
-    """A field of the project that no document states, e.g. the customer."""
+    """A field of the project that no document states, e.g. the customer.
 
-    applies_to: list[Literal["document", "passage", "thing", "relation"]] = Field(
-        min_length=1
+    ``passage`` is the older word for ``chunk``, and runic reads both.
+    """
+
+    applies_to: list[Literal["document", "chunk", "passage", "thing", "relation"]] = (
+        Field(min_length=1)
     )
 
 
@@ -141,7 +180,11 @@ class EntityType(DomainModel):
 
 
 class RelationType(DomainModel):
-    """A type of relation and the pairs of types that it may connect."""
+    """A type of relation and the pairs of types that it may connect.
+
+    ``document_relation`` says that the relation is also one between the documents with
+    the names of its two ends, e.g. ``annex_of`` if its source is an annex of its target.
+    """
 
     id: str
     name: str
@@ -149,6 +192,10 @@ class RelationType(DomainModel):
     pairs: list[tuple[str, str]] = Field(min_length=1)
     definition: str
     attributes: list[Attribute] = Field(default_factory=list)
+    # An empty field is not part of the digest, so the digest of an older file stays.
+    document_relation: (
+        Literal["replaces", "annex_of", "amends", "drops", "references"] | None
+    ) = Field(default=None, exclude_if=lambda kind: kind is None)
     status: Status
 
 
@@ -252,6 +299,11 @@ class Ontology(DomainModel):
                     field.name not in _RUNIC_FIELDS,
                     f"{owner}: runic sets the field {field.name} itself",
                 )
+        for field in self.metadata:
+            _require(
+                field.name not in _VALIDITY or field.type == "date",
+                f"metadata: {field.name} needs the type date",
+            )
 
     def _check_questions(self) -> None:
         """Every step of a path must exist, in either direction."""

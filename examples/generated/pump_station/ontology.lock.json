@@ -1,8 +1,8 @@
 {
   "ontology": "pump-station",
   "version": "0.4.0",
-  "digest": "7e52ab6caafc8c83fde5dfad7efff06617b9271bc7384a5c946f6c5cf35df5aa",
-  "revision": "a9ef3f5d1bcc",
+  "digest": "5cef5aca6913548243505b76edf0cff9a267d39240831ecd293ef1285426836d",
+  "revision": "a5bda68032e7",
   "indexes": [
     [
       "fulltext",
@@ -54,7 +54,35 @@
       "range",
       "Chunk",
       [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "Chunk",
+      [
+        "version"
       ]
     ],
     [
@@ -75,6 +103,13 @@
       "range",
       "ContentDocument",
       [
+        "product"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
         "source"
       ]
     ],
@@ -83,6 +118,34 @@
       "ContentDocument",
       [
         "valid_from"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "valid_to"
+      ]
+    ],
+    [
+      "range",
+      "ContentDocument",
+      [
+        "version"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
+      [
+        "id"
+      ]
+    ],
+    [
+      "range",
+      "ContentElement",
+      [
+        "source"
       ]
     ],
     [
@@ -97,6 +160,13 @@
       "ContentPage",
       [
         "source"
+      ]
+    ],
+    [
+      "range",
+      "ContentSection",
+      [
+        "chapter_id"
       ]
     ],
     [

@@ -1,6 +1,6 @@
 """An event that repeats while a page is open."""
 
-from typing import Any
+from typing import Annotated, Any
 
 import reflex as rx
 
@@ -12,7 +12,7 @@ class _Timer(rx.Component):
     tag = "Timer"
 
     seconds: rx.Var[int]
-    on_tick: rx.EventHandler[rx.event.no_args_event_spec]  # ty: ignore[invalid-type-form]
+    on_tick: Annotated[rx.EventHandler, rx.event.no_args_event_spec]
 
 
 def timer(*, seconds: int | rx.Var[int], on_tick: Any) -> rx.Component:

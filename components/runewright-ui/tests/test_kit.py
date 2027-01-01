@@ -1,12 +1,15 @@
 """The components follow the rules in section 8 of the design system."""
 
 import re
+from typing import cast
 
 import pytest
 import reflex as rx
 from runewright.base import DomainModel
 from runewright_ui import kit
 from runewright_ui.kit import FactState
+from runewright_ui.kit.people import Size
+from runewright_ui.texts import text
 
 
 class Visitor(DomainModel):
@@ -140,7 +143,8 @@ def test_a_state_label_says_who_did_it(state: FactState, words: str) -> None:
 
 
 def test_a_state_label_can_come_from_the_state() -> None:
-    label = str(kit.state_label(KitState.state, person=KitState.person, language="de"))
+    state = cast("rx.Var[str]", KitState.state)  # a var on class access
+    label = str(kit.state_label(state, person=KitState.person, language="de"))
 
     assert "Vom Modell gefunden" in label
     assert "Entwurf" in label
@@ -237,7 +241,7 @@ def test_a_person_always_has_the_same_color(user_id: int, color: int) -> None:
 
 
 @pytest.mark.parametrize("size", [24, 28, 30, 34])
-def test_a_person_has_one_of_four_sizes(size: int) -> None:
+def test_a_person_has_one_of_four_sizes(size: Size) -> None:
     circle = str(kit.person("Lena K.", 1, size=size))
 
     assert f"rw-person-{size}" in circle
@@ -267,6 +271,53 @@ def test_choices_are_cards_with_a_title_and_a_text() -> None:
     assert '"What to do"' in cards
     for part in ('value:"test"', '"Test with questions"', '"Compare the answers"'):
         assert part in cards
+
+
+def test_a_choice_can_be_locked_with_its_reason_in_the_text() -> None:
+    cards = str(
+        kit.choices(
+            ("read", "Read the documents", "Fill the graph"),
+            ("test", "Test with questions", "This needs the graph"),
+            label="What to do",
+            default_value="read",
+            locked={"test"},
+        )
+    )
+
+    assert re.findall(r'"?disabled"?:(true|false)', cards) == ["false", "true"]
+
+
+def test_a_dock_without_a_run_only_has_a_line_and_a_button() -> None:
+    dock = str(kit.idle_dock("the button", line="Version 0.2.0 keeps all limits"))
+
+    for part in ("the button", "Version 0.2.0 keeps all limits", text("dock.idle")):
+        assert part in dock
+    assert f'"aria-label":"{text("dock.title")}"' in dock
+
+
+def test_the_dock_says_what_runs_and_how_far_it_is() -> None:
+    steps = [
+        {"title": "Read", "percent": 100, "is_current": False},
+        {"title": "Test", "percent": 60, "is_current": True},
+    ]
+    dock = str(
+        kit.run_dock(
+            "the button",
+            state="stopped",
+            title="Stopped at your limit",
+            line="Saved up to passage 6",
+            steps=steps,
+            count="6 of 10 passages",
+            cost="$0.20",
+        )
+    )
+
+    assert '"data-state":"stopped"' in dock
+    for part in ("the button", "Saved up to passage 6", "6 of 10 passages", "$0.20"):
+        assert part in dock
+    # The side of the ring, the bar and the name all show which step is meant.
+    assert dock.count('?.["is_current"]') == 2
+    assert 'role:"status"' in dock, "a screen reader says what changed"
 
 
 def test_a_dialog_can_be_closed_with_a_named_button() -> None:

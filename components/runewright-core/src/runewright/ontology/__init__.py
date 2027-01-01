@@ -17,4 +17,8 @@ from runewright.ontology.domain import (
     is_type_name,
 )
 from runewright.ontology.findings import Finding, find_problems
-from runewright.ontology.repositories import OntologyError, load_ontology
+from runewright.ontology.repositories import (
+    OntologyError,
+    dump_ontology,
+    load_ontology,
+)

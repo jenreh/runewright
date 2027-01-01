@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "probes"))
 from compile_ontology import OntologyFile, load  # noqa: E402
 from consolidate import norm  # noqa: E402
 from extract import main_type  # noqa: E402
-from llm import SPENT, TEXT, ask_all, many, obj, one_of  # noqa: E402
+from llm import SPENT, TEXT, ask_all, ask_every, many, obj, one_of  # noqa: E402
 from project import LANGUAGE, fill, read, settings, spoken  # noqa: E402
 
 ANSWER = """Answer the question in one or two {language} sentences. Use only the facts. If the question asks for several things, name every one that the facts show. If the facts do not contain the answer, set answer to "nicht enthalten".
@@ -46,7 +46,7 @@ def found(
     prompt = fill(FIND, project, languages=languages) + "\n".join(
         f"- {q.id}: {q.text}" for q in o.questions
     )
-    out = ask_all(
+    out = ask_every(
         [
             (
                 prompt,
@@ -105,7 +105,7 @@ def near(driver: Any, start: list[str]) -> list[str]:
 class Search:
     """Plain text search (BM25). Words are cut to seven letters, so most German endings do not matter. `items` are (document, text to search, text to show)."""
 
-    def __init__(self, items: list[tuple[str, str, str]]):
+    def __init__(self, items: list[tuple[str, str, Any]]):
         self.items = [(d, Counter(self.words(t)), show) for d, t, show in items]
         self.often = Counter(w for _, b, _ in self.items for w in b)
         self.mean = sum(b.total() for _, b, _ in self.items) / max(1, len(self.items))
@@ -185,7 +185,7 @@ def build(o: OntologyFile, rows: list[dict], subj: dict) -> tuple[dict, dict]:
         for a in [*s["aliases"], *s.get("titles", []), s["name"]]
     }
     nodes: dict[str, dict] = {}
-    edges: dict[tuple, dict] = {}
+    edges: dict[tuple, list] = {}
     votes: dict[tuple, Counter] = defaultdict(Counter)
     for x in rows:
         for e in x["entities"]:
@@ -259,7 +259,11 @@ def build(o: OntologyFile, rows: list[dict], subj: dict) -> tuple[dict, dict]:
                 )
             if a != b:
                 edges.setdefault((a, r["rel_type"], b), []).append(
-                    [doc, x["page"], under_heading(x, r["quote"][:300])]
+                    [
+                        doc,
+                        x["page"],
+                        under_heading(x, r["quote"][:300]),
+                    ]
                 )
     return nodes, edges
 
@@ -385,7 +389,7 @@ if __name__ == "__main__":
     rows = [
         json.loads(x) for x in (folder / "extracted-all.jsonl").read_text().splitlines()
     ]
-    subj = json.loads((folder / "subjects.json").read_text())
+    subj: dict[str, dict] = json.loads((folder / "subjects.json").read_text())
     records = [
         json.loads(x) for x in (folder / "evidence.jsonl").read_text().splitlines()
     ]

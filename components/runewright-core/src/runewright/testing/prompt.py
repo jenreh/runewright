@@ -1,7 +1,8 @@
 """What the model reads for one passage. Runic asks, so a test shows what it gets."""
 
 from runic.rag import Subject as RunicSubject
-from runic.rag.adapters import ontology_extraction as runic
+from runic.rag.extraction import ontology_extractor as runic
+from runic.rag.extraction.read_chunk import chunk_prompt
 
 from runewright.evidence import Evidence
 from runewright.ontology import Ontology
@@ -31,4 +32,4 @@ def instructions(ontology: Ontology, subject: Subject) -> str:
 
 def passage(record: Evidence) -> str:
     """Return the passage, which the text inside it cannot close."""
-    return runic.passage_prompt(record.section, record.text)
+    return chunk_prompt(record.section, record.text)

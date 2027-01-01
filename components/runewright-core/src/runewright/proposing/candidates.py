@@ -4,11 +4,14 @@ import re
 from collections import Counter
 from itertools import zip_longest
 
+from runic.rag.extraction.units import read_number
+
 from runewright.evidence import Evidence
 from runewright.proposing.domain import (
     Column,
     FieldFound,
     Kind,
+    Layout,
     Named,
     PassageAnswer,
     TableCandidates,
@@ -68,13 +71,31 @@ def group_kinds(things: list[Named]) -> dict[str, Kind]:
     return kinds
 
 
-def _field(kind: str, column: Column, record: str) -> FieldFound:
+def _values(record: Evidence, layout: Layout, label: str) -> list[str]:
+    """Return the values of the column or property *label*, if they can be found."""
+    header, rows = record.data["header"], record.data["rows"]
+    if layout == "rows_are_things":
+        named = [pair for row in rows for pair in zip(header, row, strict=False)]
+    else:
+        lines = [line for line in [header, *rows] if line]
+        # Without titles, the model takes the whole line as the title
+        if whole := [x for x in lines if len(x) > 1 and " | ".join(x) == label]:
+            return [cell for line in whole for cell in line if cell.strip()]
+        named = [(line[0], cell) for line in lines for cell in line[1:]]
+    # An empty form only repeats the title
+    return [c for name, c in named if name == label and c.strip() and c not in label]
+
+
+def _field(kind: str, column: Column, record: Evidence, layout: Layout) -> FieldFound:
+    values = _values(record, layout, column.label)
     return FieldFound(
-        record=record,
+        record=record.id,
         kind=kind,
         name=column.name,
         type="number" if column.role == "measured_value" else "text",
         unit=column.unit,
+        # As runic reads them later. It drops a value that is not a number.
+        only_words=bool(values) and all(read_number(v) is None for v in values),
     )
 
 
@@ -122,7 +143,7 @@ def table_candidates(record: Evidence, mapping: TableMapping) -> TableCandidates
                     things.append((target, row[i], document))
                     links[(kind, _relation(column), target, document)] = None
         fields = [
-            _field(kind, c, record.id)
+            _field(kind, c, record, mapping.layout)
             for c in mapping.columns
             if c.role in ATTRIBUTE_ROLES
         ]
@@ -131,7 +152,7 @@ def table_candidates(record: Evidence, mapping: TableMapping) -> TableCandidates
             things = [(kind, name, document) for name in header[1:] if name]
         for column in mapping.columns:
             if column.role in ATTRIBUTE_ROLES:
-                fields.append(_field(kind, column, record.id))
+                fields.append(_field(kind, column, record, mapping.layout))
             elif column.role == "reference" and column.target_kind:
                 links[(kind, _relation(column), column.target_kind, document)] = None
     return TableCandidates(things=things, attributes=fields, links=list(links))

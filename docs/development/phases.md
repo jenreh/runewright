@@ -12,7 +12,7 @@ ends with something that can be used.
 | 4 | The subject of each document, the roles of table columns, proposing and consolidating a draft from the project questions | `propose` | done, tried once on invented documents |
 | 5 | Corrections by hand, release and export | `correct`, `release`, `export` | done |
 | 6 | Drawings and plans | `read` | done for PDF files with text, tried only on invented drawings |
-| 7 | The app, as in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md) | `serve` | started: design system, projects, the frame of a project, and documents |
+| 7 | The app, as in the [UI spec](https://github.com/jenreh/runewright/blob/main/spec/ui-spec.md) | `serve` | started: design system, projects, the frame of a project, documents and runs |
 
 Some points are not covered by the finished phases:
 
@@ -28,11 +28,13 @@ Some points are not covered by the finished phases:
   need the graph and follow with it.
 - The log of the decisions in a workshop (`decisions.jsonl`) comes with the app
   in phase 7. Until then, a person sets the `status` in the ontology file.
-- Phase 7 has the steps U1 to U3 of the UI spec. Of the five pages of a project, only
-  Documents is built. The others say that they are not built yet, and so does "Share".
-  "Start a run" only opens the page Runs. The card of a project shows its questions
-  instead of an ontology, and no state or test result, because the app has no runs yet.
-  For the same reason, "Waiting for you" is always empty.
+- Phase 7 has the steps U1 to U3 and U5 of the UI spec. Of the five pages of a project,
+  Documents and Runs are built. The others say that they are not built yet, and so does
+  "Share". The card of a project still shows its questions instead of an ontology, and no
+  state or test result. "Waiting for you" is always empty.
+- A run of the app drafts a version or reads the documents with it. It measures the
+  limits of the concept, but it does not answer the test questions, because this needs the
+  graph. The app has no page to change a draft yet, so a person downloads it.
 - The app reads a document after the upload. In PDF files it finds only tables with lines.
   It shows PowerPoint files and images, but does not read them. It does not notice bad
   text on a scan.

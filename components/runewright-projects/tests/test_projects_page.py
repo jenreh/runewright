@@ -28,9 +28,10 @@ def test_the_page_has_all_parts(key: str) -> None:
     assert text(key) in PAGE
 
 
-def test_the_cloud_profile_names_the_provider() -> None:
-    assert "Anthropic receives the text of the documents." in PAGE
-    assert text("projects.agreement", provider="Anthropic") in PAGE
+def test_the_cloud_profile_names_no_provider() -> None:
+    """An editor chooses the model of each run, so it can be any of them."""
+    assert "Anthropic" not in PAGE
+    assert text("projects.agreement") in PAGE
 
 
 @pytest.mark.parametrize(

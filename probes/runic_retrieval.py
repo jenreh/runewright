@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 sys.path[:0] = [
@@ -167,7 +167,7 @@ def holds(c: dict, found: list[str]) -> bool:
     return all(re.search(p, "\n".join(found)) for p in c["expect"])
 
 
-def words(q: str, stop: list[str] = ()) -> str:
+def words(q: str, stop: Sequence[str] = ()) -> str:
     return "|".join(
         dict.fromkeys(
             w for w in re.findall(r"\w+", q.lower()) if len(w) > 1 and w not in stop
@@ -234,14 +234,14 @@ def again(drv: FalkorDBDriver, change: Change, many: int) -> Find:
 
 def fused(q: str, k: int) -> list[str]:
     """Passages from the word search and passages of the things that were found, joined by rank as in runic (RRF)."""
-    points = Counter()
+    points: defaultdict[str, float] = defaultdict(float)
     for found in (
         again(driver_de, lambda q: words(q, GERMAN), 200)(q, 60),
         [x.split("\n", 1)[1] for x in by_fit(q, 60)],
     ):
         for i, x in enumerate(found):
             points[x] += 1 / (61 + i)
-    return [x for x, _ in points.most_common(k)]
+    return sorted(points, key=points.__getitem__, reverse=True)[:k]
 
 
 class PassageRetriever:
@@ -286,10 +286,12 @@ def inside_runic(q: str, k: int) -> list[str]:
         retrievers={"fulltext": PassageRetriever(driver)},
         reranker=RRFReranker(),
         synthesizer=NoAnswer(),
-        embedder=None,
+        embedder=None,  # ty: ignore[invalid-argument-type]  # the probe has no vectors
         settings=store._settings.model_copy(update={"top_k": k}),  # noqa: SLF001
     )
-    return [c.text for c in service.query(q, mode="hybrid").context.chunks]
+    found = service.query(q, mode="hybrid").context
+    assert found is not None
+    return [c.text for c in found.chunks]
 
 
 def context(q: str, k: int) -> list[str]:

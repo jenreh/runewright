@@ -6,7 +6,7 @@ version: "3"
 # there is shipped with the project. This block is the switchboard: an include is
 # active when uncommented and inert when commented. Enable a feature later by
 # uncommenting its block (and providing the files it needs, e.g. terraform/,
-# alembic/). Copier pre-selected the set below from the answers you gave when the
+# runewright_app/migrations/). Copier pre-selected the set below from the answers you gave when the
 # project was generated.
 #
 # The qa, docker and terraform taskfiles can be included more than once, each time

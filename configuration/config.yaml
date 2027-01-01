@@ -26,9 +26,16 @@ app:
     echo: False # Set to True to enable SQL logging
 
   documents:
-    folder: .runewright/documents # must stay when the app is updated, see the docs
+    folder: documents # in .runewright, must stay when the app is updated, see the docs
     max_megabytes: 100 # for one file
     max_files: 500 # for one project
+
+  runs:
+    folder: runs # in .runewright: stored answers of the models, they quote the documents
+    cost_limit: 5 # dollars for a new run, an editor can change it for each run
+    passages_at_once: 4 # use 1 if a local model answers one request after the other
+    local_hosts: [] # other computers that may get the text of a local project
+    starts_worker: true # false if python -m runewright_app.worker runs as a service of its own
 
   authentication:
     session_timeout: 25 # minutes

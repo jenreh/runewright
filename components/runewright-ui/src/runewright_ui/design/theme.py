@@ -54,7 +54,6 @@ _COMPONENTS: Final[dict[str, Any]] = {
             "radius": "xl",
             "shadow": "xl",
             "yOffset": 86,
-            "overlayProps": {"color": COLORS["ink"], "backgroundOpacity": 0.5},
         }
     },
     "Tooltip": {"defaultProps": {"radius": "sm", "openDelay": 300}},
@@ -96,8 +95,3 @@ def create_runewright_theme() -> ThemeDict:
         respect_reduced_motion=True,
         components=_COMPONENTS,
     )
-
-
-def set_runewright_theme() -> None:
-    """Give the theme to the app. Call this before ``rx.App()`` is created."""
-    mn.set_app_theme(create_runewright_theme())
