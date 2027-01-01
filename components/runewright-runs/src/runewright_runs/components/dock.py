@@ -5,7 +5,7 @@ from typing import Any, Final
 import reflex as rx
 from runewright_ui import kit
 from runewright_ui.addresses import page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 from runewright_ui.timer import timer
 
 from runewright_runs.components.dialogs import limit_dialog, new_run_dialog

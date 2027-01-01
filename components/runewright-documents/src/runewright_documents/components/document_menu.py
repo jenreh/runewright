@@ -4,7 +4,7 @@ from typing import Any
 
 import appkit_mantine as mn
 import reflex as rx
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_documents.state.edit_state import EditState
 

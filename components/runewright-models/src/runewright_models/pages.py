@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import reflex as rx
 from appkit_apps import Page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_models import MODELS_PAGE
 from runewright_models.components.models_page import models_page_content

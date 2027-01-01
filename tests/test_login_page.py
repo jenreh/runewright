@@ -56,8 +56,9 @@ def test_login_has_labeled_fields_and_supports_password_managers() -> None:
     component = page()
     rendered = str(component)
 
-    assert 'label:"E-Mail"' in rendered
-    assert 'label:"Passwort"' in rendered
+    labels = [str(getattr(c, "label", "")) for c in walk(component)]
+    for names in (("E-Mail", "Email"), ("Passwort", "Password")):
+        assert any(all(f'"{name}' in label for name in names) for label in labels)
     assert 'name:"username"' in rendered
     assert 'name:"password"' in rendered
     assert 'autoComplete:"username webauthn"' in rendered
@@ -70,6 +71,15 @@ def test_login_has_labeled_fields_and_supports_password_managers() -> None:
     assert "is_loading" in rendered
     assert 'href:"/password-reset"' in rendered
     assert json.dumps("Passwort vergessen?")[1:-1] in rendered
+
+
+def test_login_offers_both_languages() -> None:
+    page, _ = _login_page()
+    rendered = str(page())
+
+    assert "rw-language" in rendered
+    for word in ("Willkommen", "Passwort", "Password", "Sign in"):
+        assert word in rendered
 
 
 def test_login_shows_a_provider_only_when_it_is_available() -> None:

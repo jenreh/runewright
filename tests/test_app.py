@@ -8,6 +8,7 @@ import pytest
 from appkit_user.authentication.route_access import is_public_route
 from runewright_ui.design.styles import RULES, TOKENS
 from runewright_ui.design.theme import create_runewright_theme
+from runewright_ui.language import SpeakLanguage
 
 from runewright_app.main import app
 
@@ -35,6 +36,10 @@ def test_every_page_links_the_favicon() -> None:
 @pytest.mark.parametrize("route", ["/design", "/profile", "/admin/models"])
 def test_a_page_needs_a_session(route: str) -> None:
     assert not is_public_route(route)
+
+
+def test_every_event_speaks_the_language_of_its_person() -> None:
+    assert any(isinstance(each, SpeakLanguage) for each in app._middlewares)
 
 
 def test_the_color_mode_follows_the_system() -> None:

@@ -7,7 +7,7 @@ import reflex as rx
 from reflex_components_core.react_router import link
 from runewright_ui import kit
 from runewright_ui.addresses import page
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_runs.components.steps import steps
 from runewright_runs.state.control_state import ControlState

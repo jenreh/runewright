@@ -5,7 +5,8 @@ from typing import Any, Literal
 import appkit_mantine as mn
 import reflex as rx
 
-from runewright_ui.texts import Language, text
+from runewright_ui.language import text
+from runewright_ui.texts import Language
 
 _ICON_SIZE = 18
 
@@ -74,8 +75,8 @@ def remove_button(
     what: str | rx.Var[str],
     *,
     on_confirm: Any,
-    language: Language = "en",
-    detail: str = "",
+    language: Language | None = None,
+    detail: str | rx.Var[str] | None = None,
     **props: Any,
 ) -> rx.Component:
     """A button that removes something after a second click.
@@ -93,7 +94,7 @@ def remove_button(
         mn.alert_dialog.trigger(trigger),
         mn.alert_dialog.content(
             mn.alert_dialog.title(text("remove.question", language, what=what)),
-            *([mn.alert_dialog.description(detail)] if detail else []),
+            *([mn.alert_dialog.description(detail)] if detail is not None else []),
             mn.alert_dialog.footer(
                 cancel_label=text("action.cancel", language),
                 action_label=remove,

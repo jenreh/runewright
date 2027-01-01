@@ -6,7 +6,8 @@ import appkit_mantine as mn
 import reflex as rx
 
 from runewright_ui.kit.buttons import second_button
-from runewright_ui.texts import Language, text
+from runewright_ui.language import text
+from runewright_ui.texts import Language
 
 
 def dialog(
@@ -14,7 +15,7 @@ def dialog(
     title: str | rx.Var[str],
     opened: bool | rx.Var[bool],
     on_close: Any,
-    language: Language = "en",
+    language: Language | None = None,
     **props: Any,
 ) -> rx.Component:
     """A dialog with a title and a button that closes it."""
@@ -29,7 +30,7 @@ def dialog(
 
 
 def dialog_buttons(
-    action: rx.Component, *, on_cancel: Any, language: Language = "en"
+    action: rx.Component, *, on_cancel: Any, language: Language | None = None
 ) -> rx.Component:
     """The last line of a dialog: "Cancel" and the *action*."""
     return mn.box(

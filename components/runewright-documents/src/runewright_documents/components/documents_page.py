@@ -5,7 +5,7 @@ from typing import Any, Final
 import appkit_mantine as mn
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 from runewright_ui.timer import timer
 
 from runewright_documents.components.dialogs import delete_dialog, subject_dialog

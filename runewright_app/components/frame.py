@@ -17,7 +17,7 @@ from runewright_runs.state.runs_state import RunsState
 from runewright_ui import kit
 from runewright_ui.addresses import page
 from runewright_ui.design.provider import with_design
-from runewright_ui.texts import text
+from runewright_ui.language import LanguageState, switch_language, text
 from runewright_ui.timer import timer
 
 from runewright_app.navigation import Tab
@@ -213,6 +213,11 @@ def _account() -> rx.Component:
                 left_section=rx.icon("sun_moon", size=16),
                 on_click=rx.toggle_color_mode,
             ),
+            mn.menu.item(
+                text("language.other"),
+                left_section=rx.icon("languages", size=16),
+                on_click=switch_language(),
+            ),
             mn.menu.divider(),
             mn.menu.item(
                 text("frame.sign_out"),
@@ -254,6 +259,7 @@ def app_frame(
             _header(right=right),
             rx.el.main(content, class_name="rw-main"),
             class_name="rw-frame",
+            custom_attrs={"lang": LanguageState.language},
         )
     )
 
@@ -316,6 +322,7 @@ def project_frame(tab: Tab) -> Callable[[rx.Component], rx.Component]:
             rx.cond(_PROJECT, project_dock(is_run_page=tab is Tab.RUNS)),
             timer(seconds=_REFRESH_SECONDS, on_tick=FrameState.refresh),
             class_name="rw-frame",
+            custom_attrs={"lang": LanguageState.language},
         )
         return with_design(view)
 

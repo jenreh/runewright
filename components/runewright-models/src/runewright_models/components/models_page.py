@@ -6,7 +6,7 @@ import appkit_mantine as mn
 import reflex as rx
 from appkit_user.authentication.components.components import requires_admin
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_models.components.model_dialog import model_dialog
 from runewright_models.state.models_state import ModelsState

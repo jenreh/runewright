@@ -37,7 +37,11 @@ def table(*children: Any, **props: Any) -> rx.Component:
 
 
 def empty_view(
-    title: str, description: str, *, icon: str, action: rx.Component | None = None
+    title: str | rx.Var[str],
+    description: str | rx.Var[str],
+    *,
+    icon: str,
+    action: rx.Component | None = None,
 ) -> rx.Component:
     """Say why a view is empty and offer one action."""
     return mn.empty_state(

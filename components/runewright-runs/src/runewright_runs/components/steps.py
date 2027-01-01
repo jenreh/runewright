@@ -4,7 +4,7 @@ from typing import Any, Final
 
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_runs.state.runs_state import RunsState
 

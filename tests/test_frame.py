@@ -26,6 +26,14 @@ def test_every_frame_has_the_way_home_and_the_account(frame: str) -> None:
     assert "login_state.logout" in frame
 
 
+def test_the_account_menu_switches_the_language() -> None:
+    menu = PLAIN[PLAIN.index("toggleColorMode") - 2000 :]
+
+    assert "rw-language" in menu
+    assert '"Deutsch"' in menu
+    assert '"English"' in menu
+
+
 def test_a_frame_can_have_a_button_of_its_page() -> None:
     assert "the button" in str(app_frame("the content", right="the button"))
 
@@ -93,4 +101,5 @@ def test_a_page_that_does_not_exist_yet_says_so() -> None:
     view = str(unbuilt_view(Tab.ONTOLOGY))
 
     assert text("frame.unbuilt") in view
-    assert "Ontology will be here in a later version." in view
+    assert '"Ontology"' in view
+    assert " will be here in a later version." in view

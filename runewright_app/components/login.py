@@ -6,7 +6,7 @@ from appkit_auth.configuration import OAuthProvider
 from appkit_user.authentication.states import LoginState
 from reflex.event import EventType
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import LanguageState, switch_language, text
 
 _LOGO_WIDTH = "175px"
 _LOGO_INSET = "5rem"
@@ -59,8 +59,8 @@ def _password_form() -> rx.Component:
             ),
             mn.text_input(
                 name="username",
-                label=text("login.email", "de"),
-                placeholder=text("login.email_placeholder", "de"),
+                label=text("login.email"),
+                placeholder=text("login.email_placeholder"),
                 required=True,
                 # "webauthn" lets the browser suggest passkeys here.
                 custom_attrs={
@@ -71,23 +71,23 @@ def _password_form() -> rx.Component:
             ),
             mn.password_input(
                 name="password",
-                label=text("login.password", "de"),
+                label=text("login.password"),
                 required=True,
                 visibility_toggle_focusable=True,
                 visibility_toggle_button_props={
-                    "aria-label": text("login.password_visibility", "de")
+                    "aria-label": text("login.password_visibility")
                 },
                 custom_attrs={"autoComplete": "current-password"},
             ),
             kit.main_button(
-                text("login.submit", "de"),
+                text("login.submit"),
                 type="submit",
                 full_width=True,
                 mt="xs",
                 loading=LoginState.is_loading,
             ),
             mn.anchor(
-                text("login.forgot_password", "de"),
+                text("login.forgot_password"),
                 href="/password-reset",
                 size="sm",
                 ta="center",
@@ -133,7 +133,7 @@ def _sso_tile(name: str, on_click: EventType[()]) -> rx.Component:
         flex="0 0 auto",
         p="sm",
         radius="sm",
-        aria_label=text("login.provider", "de", provider=name),
+        aria_label=text("login.provider", provider=name),
         class_name="rw-login-sso-tile",
         on_click=on_click,
         loading=LoginState.is_loading,
@@ -149,7 +149,7 @@ def _passkey_tile() -> rx.Component:
 
 def _sso_options(*tiles: rx.Component) -> rx.Component:
     return mn.stack(
-        mn.divider(label=text("login.or", "de"), label_position="center"),
+        mn.divider(label=text("login.or"), label_position="center"),
         mn.group(
             *tiles,
             gap="sm",
@@ -193,12 +193,12 @@ def login_view() -> rx.Component:
             mn.stack(
                 mn.stack(
                     mn.title(
-                        text("login.heading", "de"),
+                        text("login.heading"),
                         order=1,
                         class_name="rw-login-heading",
                     ),
                     mn.text(
-                        text("login.introduction", "de"),
+                        text("login.introduction"),
                         size="md",
                         c="dimmed",
                         class_name="rw-login-introduction",
@@ -208,6 +208,12 @@ def login_view() -> rx.Component:
                 ),
                 _password_form(),
                 _single_sign_on(),
+                kit.quiet_button(
+                    text("language.other"),
+                    icon="languages",
+                    type="button",
+                    on_click=switch_language(),
+                ),
                 gap="var(--rw-space-32)",
                 w=_FORM_WIDTH,
                 maw="100%",
@@ -222,6 +228,6 @@ def login_view() -> rx.Component:
         direction={"base": "column", "md": "row"},
         mih="100dvh",
         bg="var(--rw-surface)",
-        custom_attrs={"role": "main"},
+        custom_attrs={"role": "main", "lang": LanguageState.language},
         class_name="rw-login",
     )

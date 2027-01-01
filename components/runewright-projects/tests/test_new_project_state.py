@@ -20,14 +20,14 @@ async def state(signed_in, slug) -> NewProjectState:
 
 
 async def test_five_questions_are_enough_to_begin(state) -> None:
-    assert (state.progress, state.is_ready) == ("No question yet", False)
+    assert (state.progress, state.is_ready) == ("none", False)
 
     for question in QUESTIONS[:4]:
         await run(state, "add_question", {"question": f"  {question} "})
-    assert (state.progress, state.is_ready) == ("4 of 5 questions", False)
+    assert (state.progress, state.is_ready) == ("some", False)
 
     await run(state, "add_question", {"question": QUESTIONS[4]})
-    assert (state.progress, state.is_ready) == ("5 questions, ready to begin", True)
+    assert (state.progress, state.is_ready) == ("ready", True)
     assert state.questions == QUESTIONS
     assert state.last_questions == [
         {"number": "4", "text": QUESTIONS[3]},
@@ -73,7 +73,7 @@ async def test_a_new_project_gets_a_card(state, projects) -> None:
 
     assert not state.is_dialog_open
     assert "Chiller" in [card.name for card in state.cards]
-    assert state.progress == "Project created. Add your documents next."
+    assert state.progress == "created"
     assert not state.is_ready
     created = await projects.open(OWNER, "chiller")
     assert (created.languages, created.profile) == (["en"], "local")
@@ -81,7 +81,7 @@ async def test_a_new_project_gets_a_card(state, projects) -> None:
 
     await run(state, "add_question", {"question": "Which room is it in?"})
     assert state.questions == ["Which room is it in?"]
-    assert state.progress == "1 of 5 questions"
+    assert state.progress == "some"
 
 
 async def test_a_new_project_says_what_is_missing(state, projects) -> None:

@@ -292,7 +292,7 @@ def test_a_dock_without_a_run_only_has_a_line_and_a_button() -> None:
 
     for part in ("the button", "Version 0.2.0 keeps all limits", text("dock.idle")):
         assert part in dock
-    assert f'"aria-label":"{text("dock.title")}"' in dock
+    assert re.search(rf'"aria-label":[^,]+"{text("dock.title")}"', dock)
 
 
 def test_the_dock_says_what_runs_and_how_far_it_is() -> None:
@@ -333,8 +333,9 @@ def test_a_dialog_can_be_closed_with_a_named_button() -> None:
         )
     )
 
-    for part in ("the content", '"Rename the pump"', '"aria-label"] : "Close"'):
+    for part in ("the content", '"Rename the pump"'):
         assert part in dialog
+    assert re.search(r'"aria-label"\] : [^,]+"Close"', dialog)
     assert dialog.index('"Cancel"') < dialog.index('"Rename"')
     assert '"rw-dialog-buttons"' in dialog
 

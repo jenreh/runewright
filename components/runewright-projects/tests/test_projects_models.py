@@ -19,6 +19,7 @@ from runewright_projects.backend.overview import (
     picture,
     time_ago,
 )
+from runewright_ui.texts import speak
 
 QUESTIONS = [f"Which machines stand in room {number}?" for number in range(1, 6)]
 VALUES = {
@@ -224,3 +225,12 @@ def test_the_team_stays_short() -> None:
 )
 def test_a_recent_time_is_said_in_words(ago: timedelta, words: str) -> None:
     assert time_ago(NOW - ago, NOW) == words
+
+
+def test_an_old_date_is_written_as_the_language_does() -> None:
+    then = datetime(2026, 3, 5, tzinfo=UTC)
+    try:
+        speak("de")
+        assert time_ago(then, datetime(2026, 9, 1, tzinfo=UTC)) == "05.03.2026"
+    finally:
+        speak("en")

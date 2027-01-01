@@ -14,6 +14,7 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
 from pydantic_ai.models.openrouter import OpenRouterModel
@@ -42,8 +43,9 @@ def _spec(provider: str, model: str, address: str = "", **values: Any) -> ModelS
 
 AZURE_OPENAI = _spec("azure-openai", "gpt-5-mini", resource="contoso")
 AZURE_CLAUDE = _spec("azure-anthropic", "claude-haiku-5-5", resource="contoso")
-AWS_OPENAI = _spec("aws-openai", "openai.gpt-oss-120b", region="eu-central-1")
+AWS_OPENAI = _spec("aws-bedrock", "openai.gpt-oss-120b-1:0", region="eu-central-1")
 AWS_CLAUDE = _spec("aws-anthropic", "anthropic.claude-haiku-5-5", region="eu-central-1")
+AWS_NEMOTRON = _spec("aws-bedrock", "nvidia.nemotron-nano-3-30b", region="eu-central-1")
 GOOGLE: dict[str, Any] = {
     "project": "runes-1",
     "region": "europe-west1",
@@ -58,11 +60,14 @@ CLOUDS = [
     AWS_CLAUDE,
     GOOGLE_OPENAI,
     GOOGLE_CLAUDE,
+    AWS_NEMOTRON,
 ]
 
 
 def _key_of(model: Model) -> object:
     """The key with which the client of a model signs its requests."""
+    if isinstance(model, BedrockConverseModel):
+        return model.client._request_signer._auth_token.token
     assert isinstance(model, AnthropicModel | OpenAIChatModel | OpenAIResponsesModel)
     client = model.client
     assert not isinstance(client, AsyncAnthropicVertex)  # signs in without a key
@@ -123,8 +128,8 @@ def test_every_service_has_an_adapter(spec, kind) -> None:
         ),
         (
             AWS_OPENAI,
-            OpenAIResponsesModel,
-            "https://bedrock-mantle.eu-central-1.api.aws/v1/",
+            BedrockConverseModel,
+            "https://bedrock-runtime.eu-central-1.amazonaws.com",
         ),
         (
             AWS_CLAUDE,
@@ -142,6 +147,11 @@ def test_every_service_has_an_adapter(spec, kind) -> None:
             AnthropicModel,
             "https://europe-west1-aiplatform.googleapis.com/v1/",
         ),
+        (
+            AWS_NEMOTRON,
+            BedrockConverseModel,
+            "https://bedrock-runtime.eu-central-1.amazonaws.com",
+        ),
     ],
     ids=_name,
 )
@@ -153,12 +163,29 @@ def test_a_cloud_gets_the_text_in_the_chosen_place(
     monkeypatch.setenv("ANTHROPIC_BEDROCK_MANTLE_BASE_URL", "https://elsewhere.test/")
     monkeypatch.setenv("ANTHROPIC_VERTEX_BASE_URL", "https://elsewhere.test/")
     monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://elsewhere.test/")
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://elsewhere.test/")
+    monkeypatch.setenv("AWS_ENDPOINT_URL_BEDROCK_RUNTIME", "https://elsewhere.test/")
 
     model = connect(spec)
 
     assert isinstance(model, kind)
     assert (model.model_name, str(model.base_url)) == (spec.model, address)
     assert not is_local(spec)
+
+
+def test_a_model_on_bedrock_has_as_long_as_every_hosted_one() -> None:
+    """Its service takes no limit with a request, so the client has it."""
+    model = connect(AWS_NEMOTRON)
+
+    assert isinstance(model, BedrockConverseModel)
+    assert model.client.meta.config.read_timeout == 120
+
+
+def test_a_wrong_profile_of_aws_is_an_error_of_the_model(monkeypatch) -> None:
+    monkeypatch.setenv("AWS_PROFILE", "no-such-profile")
+
+    with pytest.raises(ModelError, match="no-such-profile"):
+        connect(AWS_NEMOTRON)
 
 
 def test_the_global_place_of_google_has_an_address_of_its_own() -> None:
@@ -171,7 +198,7 @@ def test_the_global_place_of_google_has_an_address_of_its_own() -> None:
 @pytest.mark.parametrize("wrong", ["evil.test/#", "a.b", "a@b", "a b", "a\n"])
 def test_a_place_cannot_change_the_address(field, wrong) -> None:
     with pytest.raises(ValidationError):
-        _spec("aws-openai", "openai.gpt-oss-120b", **{field: wrong})
+        _spec("aws-bedrock", AWS_NEMOTRON.model, **{field: wrong})
 
 
 def test_every_service_says_what_a_person_has_to_enter() -> None:
@@ -181,8 +208,8 @@ def test_every_service_says_what_a_person_has_to_enter() -> None:
         "openrouter": (),
         "azure-openai": ("resource",),
         "azure-anthropic": ("resource",),
-        "aws-openai": ("region",),
         "aws-anthropic": ("region",),
+        "aws-bedrock": ("region",),
         "google-openai": ("project", "region"),
         "google-anthropic": ("project", "region"),
         "ollama": ("address",),
@@ -201,6 +228,7 @@ def test_every_service_says_what_a_person_has_to_enter() -> None:
         (AZURE_CLAUDE, "ANTHROPIC_FOUNDRY_API_KEY"),
         (AWS_OPENAI, "AWS_BEARER_TOKEN_BEDROCK"),
         (AWS_CLAUDE, "AWS_BEARER_TOKEN_BEDROCK"),
+        (AWS_NEMOTRON, "AWS_BEARER_TOKEN_BEDROCK"),
     ],
     ids=_name,
 )
@@ -230,7 +258,8 @@ def test_the_key_for_openai_goes_to_no_other_service(monkeypatch) -> None:
     [
         (_spec("clippy", "paper"), "clippy is not a known service"),
         (_spec("openrouter", "gpt-5-mini"), "must be prefixed"),
-        (_spec("aws-openai", "gpt-oss-120b", region="eu-west-1"), "not an OpenAI"),
+        # The library knows that the interface of AWS does not have this one.
+        (_spec("aws-bedrock", "openai.gpt-5.4", region="eu-west-1"), "not served"),
     ],
 )
 def test_a_wrong_name_is_an_error_of_the_model(spec, problem) -> None:
@@ -258,6 +287,16 @@ def test_a_wrong_name_is_an_error_of_the_model(spec, problem) -> None:
 def test_only_a_model_on_an_own_computer_is_local(spec, expected) -> None:
     assert is_local(spec, ["models.internal"]) is expected
     assert isinstance(connect(spec, ["models.internal"]), LocalModel) is expected
+
+
+@pytest.mark.parametrize("name", ["gemma3:12b", "gemma4:cloud"])
+def test_ollama_is_asked_as_ollama(monkeypatch, name) -> None:
+    """It reads some fields of a request in another way than OpenAI."""
+    monkeypatch.setenv("OLLAMA_API_KEY", "for-ollama-com-only")
+    model = connect(_spec("ollama", name, OLLAMA, api_key=None))
+
+    assert model.system == "ollama"
+    assert _key_of(model) != "for-ollama-com-only"
 
 
 # ── The sign-in of Google ──────────────────────────────────────────────────

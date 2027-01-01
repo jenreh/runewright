@@ -99,16 +99,39 @@ icon_for("Unknown word")  # "shapes"
 
 ## Add a text
 
-Texts of the components are in `texts/en.json` and `texts/de.json`, and `text` returns them:
+All texts are in `texts/en.json` and `texts/de.json`. Add each new text to both files. A
+test fails if one is missing.
+
+Two functions with the name `text` return them. Which one you need depends on where the
+text is used:
+
+| Import | Use it in | Result |
+|---|---|---|
+| `from runewright_ui.language import text` | Components and pages | A Reflex variable with both languages. The browser shows the chosen one. |
+| `from runewright_ui.texts import text` | States and `backend/` | A string in the language of the person whose event runs |
 
 ```python
-from runewright_ui.texts import text
-
-text("action.cancel", "de")  # "Abbrechen"
-text("remove.question", what="GB-7")  # "Remove GB-7?"
+text("action.cancel")  # in the chosen language
+text("action.cancel", "de")  # always in German
+text("remove.question", what="GB-7")
 ```
 
-Add each new text to both files. A test fails if one is missing.
+A component cannot test the result with `if`, because only the browser knows the
+language. Use `rx.cond` instead.
+
+## Switch the language
+
+A person switches between English and German in the account menu or on the login page. The
+browser stores the choice as `rw-language`, and the app starts in English without it. The
+page then loads again, because the states also hold sentences that the server wrote.
+`SpeakLanguage` is a middleware of Reflex. It tells the server the language before each event.
+
+A sentence that the server writes must be written again when the page loads. If nothing
+does this, keep only a key in the state and let the component choose the text, as
+`NewProjectState.progress` does.
+
+The texts of appkit are not in our language files and stay in German, e.g., the user
+management, the details on the profile page and the errors of the login.
 
 ## Change a color or a size
 

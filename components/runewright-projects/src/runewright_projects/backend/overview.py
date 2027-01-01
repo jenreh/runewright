@@ -155,4 +155,4 @@ def time_ago(then: datetime, now: datetime) -> str:
         return _counted("time.hours", int(seconds // _HOUR))
     if seconds < 2 * _DAY:
         return text("time.yesterday")
-    return f"{then.day} {then:%B %Y}"
+    return text("time.date", then=then)

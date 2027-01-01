@@ -3,7 +3,7 @@
 import appkit_mantine as mn
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_documents.backend.models import LONGEST_SUBJECT
 from runewright_documents.state.edit_state import EditState

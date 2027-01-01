@@ -5,7 +5,7 @@ from typing import Any, Final
 import appkit_mantine as mn
 import reflex as rx
 from runewright_ui import kit
-from runewright_ui.texts import text
+from runewright_ui.language import text
 
 from runewright_projects.backend.models import ENOUGH_QUESTIONS, LONGEST_QUESTION
 from runewright_projects.state.new_project_state import NewProjectState
@@ -17,6 +17,19 @@ _QUESTIONS: Final[Any] = NewProjectState.questions
 def _question(question: rx.vars.ObjectVar[dict[str, str]]) -> rx.Component:
     return rx.el.li(
         rx.el.span(question["number"]), question["text"], key=question["number"]
+    )
+
+
+def _progress() -> rx.Component:
+    """Say how far the new project is."""
+    values = {"count": _QUESTIONS.length(), "enough": ENOUGH_QUESTIONS}
+    return rx.match(
+        NewProjectState.progress,
+        *(
+            (step, text(f"projects.progress.{step}", **values))
+            for step in ("none", "some", "ready", "created")
+        ),
+        "",
     )
 
 
@@ -51,7 +64,7 @@ def start_card() -> rx.Component:
                     custom_attrs={"aria-hidden": True},
                 ),
                 rx.el.span(
-                    NewProjectState.progress,
+                    _progress(),
                     class_name="rw-progress",
                     custom_attrs={"role": "status"},
                 ),
